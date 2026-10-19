@@ -96,24 +96,28 @@ learning-ecosystem/
 
 ## 6. Core domain model
 
-### Skill dimensions (draft; finalise in Phase 0)
+### Skill dimensions (12 keys, adopted 2026-10-19)
 
-| key | Name | Main activities |
-|---|---|---|
-| `sustained_attention` | Sustained attention | Watch the pond |
-| `impulse_control` | Impulse control | Stars not clouds, Wait for the bell |
-| `distractibility` | Resistance to distraction | Distraction garden |
-| `working_memory` | Working memory | Copy the pattern, Follow instructions |
-| `auditory_comprehension` | Listening comprehension | Story and questions, Follow instructions |
-| `reading_comprehension` | Reading comprehension | Read and answer |
-| `articulation` | Articulation / phonology | Speak this line, Name the picture, Which word? |
-| `expressive_language` | Expressive language | Retell the story, Name the picture |
-| `social_communication` | Conversation & turn-taking | Chat with a character, What would you do? |
-| `emotion_recognition` | Emotion recognition | How does she feel? |
-| `self_confidence` | Confidence & persistence | About me, Oops try again, Level choice |
-| `sensory_regulation` | Sensory comfort | Sensory setup, Mood check-in |
+From `docs/activity-map-research.md`; the code's source of truth is `backend/app/scoring/dimensions.py`. 9 are scored in week 1, 2 are audio-captured and scored later, 1 is reserved.
 
-> **2026-10-19:** this draft table is superseded by the 12-key model in `docs/activity-map-research.md` (adopted as the target; see decision log). Kept here until the code is updated to match.
+| key | Name | Week-1 status | Week-1 sources |
+|---|---|---|---|
+| `sustained_attention` | Sustained attention | scored | Watch the pond ×2 (clean trials) |
+| `impulse_control` | Impulse control | scored | Stars not clouds ×2 |
+| `working_memory` | Working memory | scored | Copy the pattern ×2 (`wm_visuospatial`), Follow instructions (`wm_verbal`) |
+| `auditory_comprehension` | Listening comprehension | scored | Story and questions; Follow instructions if the vocabulary check passes |
+| `reading_comprehension` | Reading comprehension | scored for readers only | Read and answer (decoding-gated; below sentence level = no score) |
+| `speech_perception` | Hearing sound contrasts | scored | Which word? |
+| `emotion_recognition` | Emotion recognition | scored | How does she feel? ×2 |
+| `social_problem_solving` | Social problem solving | scored | What would you do? (once the reviewer-panel rubric exists) |
+| `self_confidence` | Confidence & persistence | scored (provisional composite) | Oops try again ×3; About me and Level choice once their content exists |
+| `articulation` | Articulation / phonology | captured, scored later | Name the picture audio |
+| `expressive_language` | Expressive language | captured, scored later | Speak this line, Name the picture, Retell the story audio |
+| `social_communication` | Conversation & turn-taking | reserved | none in week 1 (after the Phase 3 speech pipeline) |
+
+Not dimensions: `distractibility` is the `distractor_cost` evidence sub-score of `sustained_attention`, and sensory comfort is a comfort-preferences profile, not a score (the old `sensory_regulation` key is gone).
+
+Confidence = estimated reliability: a reference reliability r₀ at n₀ trials, adjusted to the child's trial count with Spearman–Brown, times data-quality factors, with every component in `evidence` (`scoring/common.py`). So `confidence ≥ 0.5` means "estimated reliability ≥ .5". All r₀/n₀ values are tagged [LIT]/[DP] placeholders until the test-retest pilot.
 
 ### Modules
 
@@ -176,6 +180,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `plan_modules` | plan_id, module, weight |
 | `week1_progress` | child_id, day_index, completed_at |
 | `safety_flags` | id, child_id, rule, evidence jsonb, status (open/reviewed/referred/dismissed), reviewer_id?, updated_at |
+| `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
 
 ### API (v0)
 
@@ -197,6 +202,9 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | GET | `/children/{id}/plan` | current plan + rationale |
 | PUT | `/children/{id}/plan` | therapist override |
 | POST | `/media/upload-url` | pre-signed URL (checks consent) |
+| POST | `/children/{id}/support-signals` | guardian/teacher speech concern, guardian/therapist sensory input (later, optional; never onboarding) |
+| GET | `/children/{id}/support-signals` | list a child's support signals |
+| PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
 
 Auth: JWT with roles `guardian`, `teacher`, `therapist`, `admin`. Can be stubbed until Phase 2.
 
@@ -206,12 +214,15 @@ Auth: JWT with roles `guardian`, `teacher`, `therapist`, `admin`. Can be stubbed
 # plan_engine/rules.py
 RULES = [
     Rule("low_attention",   when=lambda p: p.low("sustained_attention") or p.low("impulse_control"), add={"focus_attention": 1.0}),
-    Rule("speech_need",     when=lambda p: p.low("articulation") or p.low("expressive_language"),   add={"speech_language": 1.0}),
-    Rule("social_need",     when=lambda p: p.low("social_communication") or p.low("emotion_recognition"), add={"social_emotional": 1.0}),
+    Rule("speech_need",     when=lambda p: p.has_confirmed("speech_concern"), add={"speech_language": 1.0}),
+    Rule("social_need",     when=lambda p: p.low("social_problem_solving") or p.low("emotion_recognition"), add={"social_emotional": 1.0}),
     Rule("confidence_need", when=lambda p: p.low("self_confidence"), add={"confidence_builder": 1.0}),
-    Rule("sensory_need",    when=lambda p: p.sensory_sensitive(),    add={"routine_sensory": 0.5}),
+    Rule("sensory_need",    when=lambda p: p.has_confirmed("sensory_need"), add={"routine_sensory": 0.5}),
 ]
-# p.low(dim) = score < 40 AND confidence >= 0.5
+# p.low(dim) = score < 40 AND confidence >= 0.5 (confidence = estimated reliability)
+# p.has_confirmed(kind) = a confirmed support_signals row of that kind (2026-10-19):
+#   speech_concern from a guardian/teacher, confirmed by a human reviewer — never low speech_perception;
+#   sensory_need from a guardian/therapist (confirmed on arrival) or an app_pattern a human confirmed.
 # Normalise → keep top 3 → weights sum to 1 → store the rules that fired as the rationale.
 # Fallback when nothing fires: confidence_builder 0.5 + focus_attention 0.5.
 ```
@@ -370,7 +381,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 6. [x] Week-1 schedule + `GET /children/{id}/today`
 7. [x] Scoring extractor for `stars_not_clouds`
 8. [x] Plan engine v0 + fake-child tests
-9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev
+9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev — rewritten for the whole 2026-10-19 week-1 design; handover to the Flutter dev still pending
 
 ## 14. Build log
 
@@ -383,6 +394,45 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-10-19 (week-1 redesign implemented)
+- Built: brought the backend in line with the adopted week-1 design (`docs/activity-map-research.md` + the 2026-10-19 decision rows).
+  - **Schedule:** `week1/schedule.py` follows the report's 7-day table. That is 15 activities (the tower mini-game logs two keys, `oops_try_again` + `level_choice`), and five tasks repeat on days 4–7. Removed from week 1: `wait_for_the_bell`, `chat_with_a_character`, the standalone `distraction_garden`, and `mood_check_in` (mood is session-level now, via `sessions.mood_before/mood_after`).
+  - **Skill model:** 12 keys in a new `scoring/dimensions.py` — 9 scored, `articulation`/`expressive_language` captured only, `social_communication` reserved. `recompute_scores` refuses any other dimension.
+  - **Remaps:** `which_word` → `speech_perception` (chance-corrected); new `what_would_you_do` extractor → `social_problem_solving`. Its scene rubric is empty until the reviewer panel sets it, so it writes no score yet.
+  - **Distractor condition:** `watch_the_pond` scores clean trials only. `distractor_cost` is an evidence sub-score, and the half-decrement is exploratory evidence only.
+  - **Deleted extractors:** `name_the_picture` (latency score), `distraction_garden`, `wait_for_the_bell`, `mood_check_in`, `sensory_setup`.
+  - **Other extractor changes:**
+    - `stars_not_clouds`: impulse_control only; RT CV is evidence only.
+    - `follow_instructions`: partial credit → `wm_verbal`; `auditory_comprehension` only after a passed vocabulary check; repeat requests are no longer a penalty.
+    - `copy_the_pattern`: span averaged across runs.
+    - `story_and_questions`: first-attempt score plus sub-scores.
+    - `read_and_answer` (v2 payload): decoding-gated; below sentence level = no score.
+    - `how_does_she_feel` (v2 payload): correctness from target/selected on the server, per-emotion evidence.
+    - `oops_try_again`: per-setback persistence index.
+  - **Confidence:** `scoring/common.py` replaces `confidence_from_trials` with `reliability_confidence`: r₀ at n₀, adjusted with Spearman–Brown, capped, times quality factors (completion from `quit.trials_remaining`, anticipatory responses under 200 ms). Every component is stored in `evidence.confidence_components`, and each task's r₀/n₀ carries a [LIT]/[DP] tag.
+  - **One row per dimension:** `recompute_scores` combines several tasks into a single row per dimension (confidence-weighted, components kept in evidence). Previously working_memory and auditory_comprehension got one row per task, and the plan engine read whichever sorted last.
+  - **Plan rules:** `speech_need` and `sensory_need` read a new **`support_signals`** table (migration `a7e3c91d5b20`) through `Profile.has_confirmed()`. `social_need` reads `social_problem_solving` OR `emotion_recognition`.
+    - A guardian/teacher speech concern starts `pending_review` and fires only after `PATCH /support-signals/{id}` confirms it with a `reviewer_id` (rule #8). Low `speech_perception` never fires it.
+    - Guardian/therapist sensory input is confirmed on arrival. An `app_pattern` needs a human to confirm it.
+    - Valid kind × origin pairs are DB-CHECKed. The API refuses `app_pattern`. Confirmed signal IDs go into `plans.rationale.support_signals`.
+    - None of this is an onboarding question (rule #10).
+  - **Catalog and registry:** `plan_engine/catalog.py` drops the deferred activities and `mood_check_in`. `REGISTERED_ACTIVITIES` drops `distraction_garden` and `mood_check_in`. The safety rule `very_low_sensory_regulation` is removed.
+  - **Docs:** rewrote `docs/activity-signal-map.md` and refreshed the §6 skill table, tables, API and plan-rule sections here.
+- Files: `backend/app/week1/schedule.py`, `backend/app/scoring/{common,dimensions,service,stars_not_clouds,watch_the_pond,follow_instructions,copy_the_pattern,story_and_questions,read_and_answer,which_word,how_does_she_feel,oops_try_again,what_would_you_do}.py` (5 extractors deleted), `backend/app/plan_engine/{rules,service,catalog}.py`, `backend/app/safety/rules.py`, `backend/app/models/{support,__init__}.py`, `backend/app/schemas/{support,events}.py`, `backend/app/support/service.py`, `backend/app/api/support_signals.py`, `backend/app/main.py`, `backend/alembic/versions/a7e3c91d5b20_create_support_signals_table.py`, `backend/tests/` (new: `test_scoring_common.py`, `test_scoring_service.py`, `test_scoring_what_would_you_do.py`, `test_support_signals_api.py`; rewritten: the schedule, plan-engine and per-extractor tests), `docs/activity-signal-map.md`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: fresh Postgres → `alembic upgrade head`, `downgrade -1` → `upgrade head`, `alembic check` shows no drift. 252 tests pass. ruff, black and mypy are clean.
+- Next:
+  - (a) Content: the `what_would_you_do` scene rubric (Pakistani reviewer panel); `about_me` items and their keying; `level_choice` calibration plus its extractor; then the `self_confidence` facet weights (20/40/40 for 5–7 → 33/33/33 for 11–12).
+  - (b) `stars_not_clouds`/`watch_the_pond` v2 per-trial events so d′, commission per no-go trial and omissions can be scored.
+  - (c) The comfort-pattern detector that opens `app_pattern` signals. Its thresholds are open, with no novelty baseline yet.
+  - (d) Gate `support_signals` endpoints by role once auth lands.
+  - (e) A mood valence scale (−2..+2) on `sessions.mood_before/after`, which are still free strings.
+  - (f) Hand the signal map to the Flutter dev. Payload changes that need a version bump: `read_and_answer` v2, `how_does_she_feel` v2, `watch_the_pond` `distractor`, `oops_try_again` `setback_id`, `follow_instructions` `phase: vocab_check`, `story_and_questions` sub-score fields.
+  - (g) Licences for CAFE, MAIN and USAT are still unchecked.
+- Notes/gotchas:
+  - Confidence values drop sharply under the new function. A 12-trial run that used to read 0.6 now reads about 0.22, so the plan engine will use the fallback (confidence_builder + focus_attention) much more often until a child has full runs. The report predicted this.
+  - Rule #2 ("every activity emits events mapped to a skill dimension") is now strained by `sensory_setup`: it maps only to the comfort profile and, through a confirmed pattern, to `routine_sensory`, never to a score. Worth an explicit wording exception if the owner agrees.
+  - On this Windows machine, Python's default file encoding is cp1252, so `Path.write_text()` without `encoding="utf-8"` corrupts em dashes. Use the edit tools or pass the encoding explicitly.
 
 ### 2026-10-19 (activity-map decisions)
 - Built: no code — committed the week-1 activity-map research report (`docs/activity-map-research.md`, written 2026-10-05, plus its per-area notes in `research/week1-activity-map/`) and got the owner's calls on its four open decisions: adopt the revised week-1 design as the target; `speech_need` = guardian/teacher concern under human review now, human-rated audio later; `social_need` reads `social_problem_solving` OR `emotion_recognition`; `sensory_need` = guardian/therapist input OR human-confirmed comfort pattern. All logged in §11.

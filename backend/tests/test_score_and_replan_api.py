@@ -44,8 +44,10 @@ def test_score_computes_scores_and_regenerates_plan() -> None:
     child_id = uuid.uuid4()
     db = SessionLocal()
     try:
-        # 12 impulsive taps on "cloud" -> low, confident impulse_control -> low_attention rule fires
-        db.add_all([make_tap(child_id, "cloud", 350) for _ in range(12)])
+        # Two full runs (160 taps), all on "cloud" -> low impulse_control with estimated
+        # reliability ~.79 -> low_attention rule fires. (A short run would stay below the
+        # confidence >= 0.5 gate.)
+        db.add_all([make_tap(child_id, "cloud", 350) for _ in range(160)])
         db.commit()
     finally:
         db.close()

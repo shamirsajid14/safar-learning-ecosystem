@@ -33,10 +33,11 @@ class Rule:
 # Every rule here is the same shape (one dimension, very low, confident) so there's no
 # per-rule predicate to define yet - add a `when` callable (like plan_engine.rules.Rule)
 # the day a rule needs to combine dimensions or look outside skill scores.
+# sensory_regulation is no longer scored (2026-10-19), so it has no rule here; comfort
+# patterns reach a human through support_signals instead.
 RULES: list[Rule] = [
     Rule("very_low_self_confidence", dimension="self_confidence"),
     Rule("very_low_emotion_recognition", dimension="emotion_recognition"),
-    Rule("very_low_sensory_regulation", dimension="sensory_regulation"),
 ]
 
 

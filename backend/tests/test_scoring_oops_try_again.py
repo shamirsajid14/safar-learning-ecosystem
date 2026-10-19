@@ -8,15 +8,33 @@ def test_no_retries_or_quits_returns_no_scores() -> None:
     assert score_oops_try_again([], uuid.uuid4()) == []
 
 
-def test_retries_score_higher_than_quits() -> None:
+def test_persistence_index_counts_setbacks_followed_by_a_retry() -> None:
     child_id = uuid.uuid4()
+    day_3, day_5, day_7 = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    retry = {"setback_id": "s1", "time_to_retry_ms": 1000}
     events = [
-        make_event(child_id, "oops_try_again", "retry", {"time_to_retry_ms": 1000})
-        for _ in range(3)
-    ] + [make_event(child_id, "oops_try_again", "quit", {}) for _ in range(1)]
+        # Setback 1: retried three times - still one setback with a retry.
+        *[make_event(child_id, "oops_try_again", "retry", retry, day_3) for _ in range(3)],
+        # Setback 2: retried once.
+        make_event(child_id, "oops_try_again", "retry", {"setback_id": "s2"}, day_5),
+        # Setback 3: chose "do something else" - a comfort signal, never a fail.
+        make_event(child_id, "oops_try_again", "quit", {"setback_id": "s3"}, day_7),
+    ]
 
-    scores = score_oops_try_again(events, child_id)
+    persistence = score_oops_try_again(events, child_id)[0]
 
-    assert scores[0].dimension == "self_confidence"
-    assert scores[0].score == 75.0
-    assert scores[0].evidence["avg_time_to_retry_ms"] == 1000.0
+    assert persistence.dimension == "self_confidence"
+    assert persistence.score == 66.7
+    assert persistence.evidence["n_setbacks"] == 3
+    assert persistence.evidence["retries_counted"] == 4
+    assert persistence.evidence["avg_time_to_retry_ms"] == 1000.0
+    # [DP] r0 .5 at the 3 week-1 setbacks.
+    assert persistence.confidence == 0.5
+
+
+def test_v1_events_without_setback_id_count_as_their_own_setback() -> None:
+    child_id = uuid.uuid4()
+    events = [make_event(child_id, "oops_try_again", "retry", {}) for _ in range(3)] + [
+        make_event(child_id, "oops_try_again", "quit", {})
+    ]
+    assert score_oops_try_again(events, child_id)[0].score == 75.0

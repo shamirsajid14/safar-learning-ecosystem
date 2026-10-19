@@ -14,6 +14,7 @@ from app.api import (
     profile,
     scoring,
     sessions,
+    support_signals,
     today,
 )
 from app.storage import ensure_bucket_exists
@@ -38,3 +39,4 @@ app.include_router(sessions.router)
 app.include_router(activity_runs.router)
 app.include_router(today.router)
 app.include_router(media.router)
+app.include_router(support_signals.router)

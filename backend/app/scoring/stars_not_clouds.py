@@ -1,16 +1,33 @@
+"""stars_not_clouds: frequent-go go/no-go, the impulse_control anchor. Played twice in
+week 1 (days 1 and 4); trials from both runs are pooled, so the repeat lengthens the test
+and the reliability-based confidence credits it."""
+
 import statistics
 import uuid
 
 from app.models import SignalEvent, SkillScore
-from app.scoring.common import confidence_from_trials
+from app.scoring.common import (
+    ReferenceReliability,
+    completion_factor,
+    fast_response_factor,
+    reliability_confidence,
+)
 
 ACTIVITY = "stars_not_clouds"
+
+# [LIT] Clark et al. 2023 fishing game, go/no-go phase: omega ~.64-.67 for the 5-6-year
+# version at ~80 scored trials (.83-.85 overall sample). The youngest band's value is used
+# for every band until pilot ICCs exist. [DP] cap .85 after the repeat run.
+RELIABILITY = ReferenceReliability(
+    r0=0.65, n0=80, source="[LIT] Clark et al. 2023, ages 5-6 omega", cap=0.85
+)
 
 
 def score_stars_not_clouds(
     events: list[SignalEvent], child_id: uuid.UUID, is_baseline: bool = False
 ) -> list[SkillScore]:
-    taps = [e for e in events if e.activity == ACTIVITY and e.event_type == "tap"]
+    activity_events = [e for e in events if e.activity == ACTIVITY]
+    taps = [e for e in activity_events if e.event_type == "tap"]
 
     # Correctness is derived from `target`, not trusted from the client's own `correct`
     # field — scoring must be server-authoritative (PROJECT.md rule #7: explainable/traceable).
@@ -22,56 +39,49 @@ def score_stars_not_clouds(
     if not valid_taps:
         return []
 
-    scores = [_impulse_control_score(child_id, valid_taps, false_alarms, is_baseline)]
-
-    reaction_times = [
-        e.payload["reaction_ms"] for e in go_taps if e.payload.get("reaction_ms") is not None
+    false_alarm_rate = len(false_alarms) / len(valid_taps)
+    go_reaction_times = [
+        e.payload["reaction_ms"]
+        for e in go_taps
+        if isinstance(e.payload.get("reaction_ms"), (int, float))
     ]
-    if len(reaction_times) >= 2:
-        scores.append(_sustained_attention_score(child_id, go_taps, reaction_times, is_baseline))
 
-    return scores
-
-
-def _impulse_control_score(
-    child_id: uuid.UUID,
-    taps: list[SignalEvent],
-    false_alarms: list[SignalEvent],
-    is_baseline: bool,
-) -> SkillScore:
-    false_alarm_rate = len(false_alarms) / len(taps)
-    return SkillScore(
-        child_id=child_id,
-        dimension="impulse_control",
-        score=round(100.0 * (1 - false_alarm_rate), 1),
-        confidence=confidence_from_trials(len(taps)),
-        is_baseline=is_baseline,
-        evidence={
-            "event_ids": [str(e.event_id) for e in taps],
-            "n_taps": len(taps),
-            "false_alarms": len(false_alarms),
+    confidence, components = reliability_confidence(
+        len(valid_taps),
+        RELIABILITY,
+        quality={
+            "completion": completion_factor(activity_events, len(valid_taps)),
+            "fast_responses": fast_response_factor(go_reaction_times),
         },
     )
 
+    return [
+        SkillScore(
+            child_id=child_id,
+            dimension="impulse_control",
+            score=round(100.0 * (1 - false_alarm_rate), 1),
+            confidence=confidence,
+            is_baseline=is_baseline,
+            evidence={
+                "activity": ACTIVITY,
+                "event_ids": [str(e.event_id) for e in valid_taps],
+                "n_runs": len({e.activity_run_id for e in valid_taps}),
+                "n_taps": len(valid_taps),
+                "false_alarms": len(false_alarms),
+                # RT variability is a skill signal for sustained attention, never a marker.
+                # Kept as evidence, not folded into a score, until the pilot shows it is
+                # reliable enough on its own.
+                "go_rt_cv": _coefficient_of_variation(go_reaction_times),
+                "confidence_components": components,
+            },
+        )
+    ]
 
-def _sustained_attention_score(
-    child_id: uuid.UUID,
-    go_taps: list[SignalEvent],
-    reaction_times: list[float],
-    is_baseline: bool,
-) -> SkillScore:
-    reaction_std = statistics.stdev(reaction_times)
-    # ms-of-variability-to-points scaling is a placeholder, same caveat as above.
-    score = max(0.0, 100.0 - reaction_std / 10.0)
-    return SkillScore(
-        child_id=child_id,
-        dimension="sustained_attention",
-        score=round(score, 1),
-        confidence=confidence_from_trials(len(reaction_times)),
-        is_baseline=is_baseline,
-        evidence={
-            "event_ids": [str(e.event_id) for e in go_taps],
-            "n_go_responses": len(reaction_times),
-            "reaction_time_std_ms": round(reaction_std, 1),
-        },
-    )
+
+def _coefficient_of_variation(values: list[float]) -> float | None:
+    if len(values) < 2:
+        return None
+    mean = statistics.fmean(values)
+    if mean <= 0:
+        return None
+    return round(statistics.stdev(values) / mean, 3)

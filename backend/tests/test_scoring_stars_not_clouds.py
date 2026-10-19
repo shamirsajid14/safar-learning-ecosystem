@@ -24,15 +24,14 @@ def test_no_taps_returns_no_scores() -> None:
     assert score_stars_not_clouds([], uuid.uuid4()) == []
 
 
-def test_perfect_impulse_control() -> None:
+def test_only_impulse_control_is_scored() -> None:
     child_id = uuid.uuid4()
     events = [make_tap(child_id, "star", 400) for _ in range(10)]
 
     scores = score_stars_not_clouds(events, child_id)
 
-    impulse = next(s for s in scores if s.dimension == "impulse_control")
-    assert impulse.score == 100.0
-    assert impulse.confidence == 0.5  # 10 of 20 trials needed for full confidence
+    assert [s.dimension for s in scores] == ["impulse_control"]
+    assert scores[0].score == 100.0
 
 
 def test_false_alarms_lower_impulse_control_score() -> None:
@@ -41,57 +40,58 @@ def test_false_alarms_lower_impulse_control_score() -> None:
         make_tap(child_id, "cloud", 350) for _ in range(5)
     ]
 
-    scores = score_stars_not_clouds(events, child_id)
+    impulse = score_stars_not_clouds(events, child_id)[0]
 
-    impulse = next(s for s in scores if s.dimension == "impulse_control")
     assert impulse.score == 50.0
     assert impulse.evidence["false_alarms"] == 5
     assert impulse.evidence["n_taps"] == 10
 
 
-def test_sustained_attention_needs_at_least_two_go_responses() -> None:
+def test_one_full_run_sits_at_r0_and_the_repeat_raises_it() -> None:
+    # [LIT] r0 .65 at 80 trials: one 80-trial run sits at .65, two runs (160) at ~.79.
     child_id = uuid.uuid4()
-    events = [make_tap(child_id, "star", 400), make_tap(child_id, "cloud", 300)]
+    one_run = [make_tap(child_id, "star", 400) for _ in range(80)]
+    two_runs = one_run + [make_tap(child_id, "star", 400) for _ in range(80)]
 
-    scores = score_stars_not_clouds(events, child_id)
+    assert score_stars_not_clouds(one_run, child_id)[0].confidence == 0.65
+    assert score_stars_not_clouds(two_runs, child_id)[0].confidence == 0.79
 
-    assert {s.dimension for s in scores} == {"impulse_control"}
 
-
-def test_sustained_attention_scores_reaction_time_consistency() -> None:
+def test_a_short_run_has_low_confidence() -> None:
     child_id = uuid.uuid4()
-    consistent = [make_tap(child_id, "star", 400) for _ in range(10)]
-    variable = [
-        make_tap(child_id, "star", ms) for ms in [200, 900, 250, 850, 300, 800, 220, 880, 260, 820]
-    ]
+    events = [make_tap(child_id, "cloud", 400) for _ in range(12)]
+    assert score_stars_not_clouds(events, child_id)[0].confidence < 0.5
 
-    consistent_score = next(
-        s.score
-        for s in score_stars_not_clouds(consistent, child_id)
-        if s.dimension == "sustained_attention"
-    )
-    variable_score = next(
-        s.score
-        for s in score_stars_not_clouds(variable, child_id)
-        if s.dimension == "sustained_attention"
-    )
 
-    assert consistent_score > variable_score
+def test_anticipatory_go_taps_cut_confidence() -> None:
+    child_id = uuid.uuid4()
+    calm = [make_tap(child_id, "star", 400) for _ in range(80)]
+    hasty = [make_tap(child_id, "star", 100) for _ in range(40)] + calm[:40]
+
+    calm_score = score_stars_not_clouds(calm, child_id)[0]
+    hasty_score = score_stars_not_clouds(hasty, child_id)[0]
+
+    assert hasty_score.confidence < calm_score.confidence
+    assert hasty_score.evidence["confidence_components"]["quality"]["fast_responses"] == 0.5
+
+
+def test_rt_variability_is_evidence_not_a_score() -> None:
+    child_id = uuid.uuid4()
+    events = [make_tap(child_id, "star", ms) for ms in (300, 500, 300, 500)]
+    impulse = score_stars_not_clouds(events, child_id)[0]
+    assert impulse.evidence["go_rt_cv"] is not None
 
 
 def test_malformed_target_excluded_not_just_from_numerator() -> None:
     child_id = uuid.uuid4()
-    # 5 genuine false alarms, plus 5 taps with an unusable target (typo'd, or missing entirely).
-    # Before the fix these still counted in the denominator, deflating the false-alarm rate.
     events = (
         [make_tap(child_id, "cloud", 350) for _ in range(5)]
         + [make_tap(child_id, "banana", 400) for _ in range(3)]
         + [_tap_with_missing_target(child_id) for _ in range(2)]
     )
 
-    scores = score_stars_not_clouds(events, child_id)
+    impulse = score_stars_not_clouds(events, child_id)[0]
 
-    impulse = next(s for s in scores if s.dimension == "impulse_control")
     assert impulse.score == 0.0
     assert impulse.evidence["n_taps"] == 5
 
