@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 import pytest
 from sqlalchemy import delete
@@ -7,6 +8,7 @@ from app.db import SessionLocal
 from app.models import SignalEvent, SkillScore
 from app.scoring.dimensions import SCORED_DIMENSIONS, SKILL_DIMENSIONS
 from app.scoring.service import EXTRACTORS, combine_components, recompute_scores
+from tests.fixtures.children import real_child
 from tests.fixtures.events import make_event
 
 
@@ -120,3 +122,68 @@ def test_recompute_writes_one_row_per_dimension() -> None:
         db.execute(delete(SignalEvent).where(SignalEvent.child_id == child_id))
         db.commit()
         db.close()
+
+
+def _facet_events(child_id: uuid.UUID) -> list[SignalEvent]:
+    run = uuid.uuid4()
+    return [
+        # oops_try_again: 3 setbacks, all retried -> 100, confidence .5
+        *[
+            make_event(child_id, "oops_try_again", "retry", {"setback_id": f"s{i}"}, run)
+            for i in range(3)
+        ],
+        # level_choice: 6 choices one step below the supported level -> 50, confidence .5
+        make_event(
+            child_id,
+            "level_choice",
+            "response",
+            {"phase": "round", "level": "fun", "success": True},
+            run,
+        ),
+        *[
+            make_event(
+                child_id,
+                "level_choice",
+                "response",
+                {"phase": "choice", "choice_point": i, "chosen_level": "practice"},
+                run,
+            )
+            for i in range(6)
+        ],
+    ]
+
+
+def test_self_confidence_facets_combine_with_age_band_weights() -> None:
+    # Born on 1 January six years ago -> 5 or 6 years old -> band 5_7. about_me has no keyed
+    # items yet, so only two facets exist and their 40/40 weights renormalise to 50/50.
+    with real_child(date_of_birth=date(date.today().year - 6, 1, 1)) as child_id:
+        db = SessionLocal()
+        try:
+            db.add_all(_facet_events(child_id))
+            db.commit()
+            scores = recompute_scores(db, child_id)
+            confidence = next(s for s in scores if s.dimension == "self_confidence")
+
+            assert confidence.evidence["method"] == "composite_v1_declared_weights"
+            assert {c["activity"]: c["weight"] for c in confidence.evidence["components"]} == {
+                "oops_try_again": 0.5,
+                "level_choice": 0.5,
+            }
+            assert confidence.score == 75.0
+            assert confidence.confidence == 0.5
+            db.rollback()
+        finally:
+            db.close()
+
+
+def test_declared_weights_replace_confidence_weights() -> None:
+    combined = combine_components(
+        [
+            _score("self_confidence", 100, 0.7, "oops_try_again"),
+            _score("self_confidence", 0, 0.3, "about_me"),
+        ],
+        weights_by_activity={"about_me": 0.2, "oops_try_again": 0.4, "level_choice": 0.4},
+    )
+    # oops 0.4 vs about_me 0.2 -> 2/3 vs 1/3.
+    assert combined.score == 66.7
+    assert combined.confidence == round((0.7 * 2 + 0.3) / 3, 2)

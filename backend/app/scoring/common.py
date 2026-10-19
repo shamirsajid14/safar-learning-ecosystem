@@ -15,6 +15,7 @@ placeholder until the test-retest pilot replaces it.
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from statistics import NormalDist
 from typing import Any
 
 from app.models import SignalEvent
@@ -87,6 +88,26 @@ def reliability_confidence(
         "quality_product": round(quality_product, 3),
         "confidence": confidence,
     }
+
+
+def d_prime(hits: int, n_signal: int, false_alarms: int, n_noise: int) -> float:
+    """Signal-detection sensitivity d' = z(hit rate) - z(false-alarm rate), with the
+    log-linear correction ((x + .5) / (n + 1)) so 0% and 100% rates stay finite."""
+    hit_rate = (hits + 0.5) / (n_signal + 1)
+    fa_rate = (false_alarms + 0.5) / (n_noise + 1)
+    z = NormalDist().inv_cdf
+    return z(hit_rate) - z(fa_rate)
+
+
+# [DP] Pre-declared anchors for mapping d' onto 0-100 within an age-band version:
+# d' 0 (chance) -> 0, d' >= 3 -> 100. Clark et al.'s age-adjusted versions sat at
+# d' 1.24-1.84 [LIT], and those came from progressively harder versions, so they are not
+# developmental norms.
+D_PRIME_FOR_FULL_SCORE = 3.0
+
+
+def d_prime_score(value: float) -> float:
+    return round(max(0.0, min(100.0, 100.0 * value / D_PRIME_FOR_FULL_SCORE)), 1)
 
 
 def fast_response_factor(reaction_times_ms: Iterable[float | int | None]) -> float:

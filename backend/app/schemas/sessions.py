@@ -1,14 +1,19 @@
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.sessions import MOOD_VALENCE_MAX, MOOD_VALENCE_MIN
+
+# Mood valence, -2..+2 (models/sessions.py). Context only, never scored.
+MoodValence = Annotated[int, Field(ge=MOOD_VALENCE_MIN, le=MOOD_VALENCE_MAX)]
 
 
 class SessionCreateIn(BaseModel):
     child_id: UUID
     device_info: dict[str, Any] = {}
-    mood_before: str | None = None
+    mood_before: MoodValence | None = None
 
 
 class SessionUpdateIn(BaseModel):
@@ -19,7 +24,7 @@ class SessionUpdateIn(BaseModel):
     metadata, not a state transition.
     """
 
-    mood_after: str | None = None
+    mood_after: MoodValence | None = None
 
 
 class SessionOut(BaseModel):
@@ -30,5 +35,5 @@ class SessionOut(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     device_info: dict[str, Any]
-    mood_before: str | None
-    mood_after: str | None
+    mood_before: int | None
+    mood_after: int | None

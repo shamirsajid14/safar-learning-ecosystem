@@ -10,3 +10,5 @@ class TodayOut(BaseModel):
     day_index: int | None
     activities: list[str]
     plan_id: UUID | None = None
+    # Week 1 only: earlier skipped activities offered once more, optional, after today's.
+    reoffer: list[str] = []

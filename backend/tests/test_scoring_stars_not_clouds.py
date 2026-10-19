@@ -103,3 +103,57 @@ def test_is_baseline_flag_propagates() -> None:
     scores = score_stars_not_clouds(events, child_id, is_baseline=True)
 
     assert all(s.is_baseline for s in scores)
+
+
+def _trial(child_id: uuid.UUID, trial_type: str, responded: bool) -> SignalEvent:
+    return SignalEvent(
+        event_id=uuid.uuid4(),
+        child_id=child_id,
+        session_id=uuid.uuid4(),
+        activity_run_id=uuid.uuid4(),
+        activity="stars_not_clouds",
+        activity_version="2.0.0",
+        event_type="response",
+        ts_client=datetime.now(UTC),
+        payload={
+            "trial_type": trial_type,
+            "responded": responded,
+            "reaction_ms": 400 if responded else None,
+        },
+    )
+
+
+def test_v2_scores_d_prime_and_logs_per_trial_rates() -> None:
+    child_id = uuid.uuid4()
+    events = (
+        [_trial(child_id, "go", True) for _ in range(57)]
+        + [_trial(child_id, "go", False) for _ in range(3)]
+        + [_trial(child_id, "nogo", True) for _ in range(5)]
+        + [_trial(child_id, "nogo", False) for _ in range(15)]
+    )
+
+    impulse = score_stars_not_clouds(events, child_id)[0]
+
+    assert impulse.evidence["payload_version"] == 2
+    assert impulse.evidence["commission_rate"] == 0.25
+    assert impulse.evidence["omission_rate"] == 0.05
+    assert 0 < impulse.score < 100
+    assert impulse.evidence["n_go_trials"] + impulse.evidence["n_nogo_trials"] == 80
+
+
+def test_v2_never_tapping_does_not_score_high() -> None:
+    # The v1 gap: no cloud taps at all looked like perfect impulse control.
+    child_id = uuid.uuid4()
+    events = [_trial(child_id, "go", False) for _ in range(60)] + [
+        _trial(child_id, "nogo", False) for _ in range(20)
+    ]
+    assert score_stars_not_clouds(events, child_id)[0].score == 0.0
+
+
+def test_v2_takes_precedence_over_v1_taps() -> None:
+    child_id = uuid.uuid4()
+    events = [make_tap(child_id, "cloud", 300) for _ in range(5)] + [
+        _trial(child_id, "go", True),
+        _trial(child_id, "nogo", False),
+    ]
+    assert score_stars_not_clouds(events, child_id)[0].evidence["payload_version"] == 2

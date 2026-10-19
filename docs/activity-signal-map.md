@@ -4,6 +4,14 @@ For each activity: the event types it emits, the shape of `payload` for each, an
 
 **Status: rewritten 2026-10-19 for the adopted week-1 design** (`docs/activity-map-research.md`; decision log rows dated 2026-10-19). The research basis for every choice below is in that report. Every reliability figure, trial count and threshold is a placeholder tagged **[LIT]** (literature estimate from a different population), **[DP]** (design proposal) or **[CALC]** (illustrative calculation), until a test-retest pilot replaces it.
 
+## When scores are recomputed
+
+`POST /children/{id}/score` and the moment day 7 completes both run the same pipeline (`app/scoring/pipeline.py`):
+1. Recompute scores.
+2. Run the comfort-pattern detector.
+3. Regenerate the plan.
+4. Run `flag_serious_signals()`, which only queues a human review.
+
 ## How a score's confidence is computed
 
 Every extractor uses `app/scoring/common.py`:
@@ -35,7 +43,7 @@ When several tasks feed one dimension, `recompute_scores` writes **one** row per
 | `speech_perception` | scored (**new**) | which_word |
 | `emotion_recognition` | scored | how_does_she_feel ×2 |
 | `social_problem_solving` | scored (**new**) | what_would_you_do (once the reviewer-panel rubric exists) |
-| `self_confidence` | scored (provisional composite) | oops_try_again ×3 today; about_me and level_choice once their content exists |
+| `self_confidence` | scored (provisional composite) | oops_try_again ×3, level_choice ×6; about_me once its items are keyed. Facet weights by age band |
 | `articulation` | captured, no week-1 score | name_the_picture audio |
 | `expressive_language` | captured, no week-1 score | speak_this_line, name_the_picture, retell_the_story audio |
 | `social_communication` | reserved | none in week 1 |
@@ -62,8 +70,9 @@ The authoritative list is `app/scoring/dimensions.py`. `recompute_scores` raises
 
 - **The tower mini-game** is one game that logs two activity keys, each with its own activity run: `oops_try_again`, then `level_choice`.
 - **Mood** is session-level. Send it as `mood_before` on `POST /sessions` and `mood_after` on `PATCH /sessions/{id}`.
-  - Proposed valence scale [DP]: −2..+2. Ages 5–7 get 2 faces, 8–10 get 5 faces, 11–12 get 5 faces plus an optional arousal choice.
+  - It is an integer valence from −2 to +2 [DP], enforced by the API (422 otherwise) and by a DB check. Ages 5–7 see 2 faces (map happy → +1, not happy → −1), 8–10 see 5 faces, 11–12 see 5 faces plus an optional arousal choice. The app maps the face to the number.
   - Mood is never scored. It is a covariate and a delivery trigger.
+- **Re-offers:** during week 1, `GET /children/{id}/today` also returns `reoffer`. That is a list of activities skipped on an earlier day, never completed, and not yet re-offered. Each is offered once, optionally, after the day's activities. Log the run with today's `day_index`. Re-offers never block the gate, and a quit is not re-offered.
 - **Not in week 1:**
   - `wait_for_the_bell` and `chat_with_a_character` are deferred. They stay registered, but are not scheduled, scored or catalogued.
   - `distraction_garden` is gone; it is now a condition inside `watch_the_pond`.
@@ -77,12 +86,13 @@ Go/no-go, two runs (days 1 and 4).
 
 | event_type | payload | feeds |
 |---|---|---|
-| `tap` | `{"target": "star"\|"cloud", "reaction_ms": int}` | `impulse_control` |
+| `response` (**v2**, one per trial, withheld trials too) | `{"trial_type": "go"\|"nogo", "responded": bool, "reaction_ms": int\|null}` | `impulse_control` |
+| `tap` (v1, legacy) | `{"target": "star"\|"cloud", "reaction_ms": int}` | `impulse_control` |
 
-- **Score:** 100 × (1 − cloud taps / valid taps). Correctness comes from `target` on the server; the client's `correct` flag is ignored.
-- **Evidence:** RT coefficient of variation on star taps (`go_rt_cv`). It is a skill signal, never a marker, and is not scored.
+- **Score (v2):** d′ mapped onto 0–100. d′ 0 maps to 0 and d′ ≥ 3 maps to 100 [DP], with a log-linear correction. A child who never taps can't score high, which closes the v1 gap.
+- **Evidence (v2):** commission rate per no-go trial (the most stable go/no-go measure, ICC .76 [LIT Hedge]), omission rate, and RT CV on hits (`go_rt_cv`). RT CV is a skill signal, never a marker.
+- **Score (v1):** used only when no v2 trials exist. It is 100 × (1 − cloud taps / valid taps), with correctness taken from `target`.
 - **Confidence:** r₀ .65 at n₀ 80 [LIT Clark et al. 2023, ages 5–6 ω], cap .85. Quality factors: completion and fast responses.
-- **Follow-up:** commission rate per no-go *trial* and d′ need per-trial events (withheld no-go trials currently emit nothing). That will be a v2 payload.
 
 ## `watch_the_pond` — scored, `app/scoring/watch_the_pond.py`
 
@@ -90,10 +100,12 @@ Rare-target CPT, two runs (days 2 and 6). It hosts the distractor condition.
 
 | event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"time_bucket": int, "correct": bool, "distractor": bool}` | `sustained_attention` |
+| `response` (**v2**, one per trial) | `{"trial_type": "target"\|"nontarget", "responded": bool, "reaction_ms": int\|null, "time_bucket": int, "distractor": bool}` | `sustained_attention` |
+| `response` (v1, legacy) | `{"time_bucket": int, "correct": bool, "distractor": bool}` | `sustained_attention` |
 
+- **v2:** correctness is worked out on the server (responded == is target). The score is d′ on clean trials mapped onto 0–100 [DP]. Omission rate (the largest CPT effect, δ 1.34 [LIT Huang-Pollock]) and commission rate go to evidence.
 - **Distractors:** about 10% of trials [LIT Forster] carry a visual pop-up or novel sound (`distractor: true`). The schedule is fixed and the same for every child, with a different fixed set on each run.
-- **Score:** 100 × accuracy on clean trials only.
+- **Score (v1):** 100 × accuracy on clean trials only.
 - **Evidence:**
   - `distractor_cost`: clean accuracy minus distractor accuracy, in points. Provisional; it replaces the old `distractibility` dimension.
   - `exploratory_half_decrement`: first half minus second half, per run. Logged only, because it rests on about 15 targets per half [CALC].
@@ -206,17 +218,21 @@ Persistence after a setback, inside the tower mini-game, three setbacks (days 3,
 - **Confidence:** r₀ .5 at n₀ 3 setbacks [DP], cap .7.
 - **Follow-up:** down-weight setbacks that coincide with low mood or calm mode.
 
-## `level_choice` — not built (content pending)
+## `level_choice` — scored, `app/scoring/level_choice.py`
 
-Choice points inside the tower mini-game (days 3, 5 and 7, 2 per day).
+Choice points inside the tower mini-game (days 3, 5 and 7, 2 per day). The tower's rounds are logged under this key too, so the server can work out the supported level itself.
 
 | event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"choice_point": int, "chosen_level": "practice"\|"fun"\|"big_challenge", "door_position": int}` | `self_confidence` (facet: challenge calibration) |
+| `response` (round) | `{"phase": "round", "level": "practice"\|"fun"\|"big_challenge", "success": bool}` | supported level |
+| `response` (choice) | `{"phase": "choice", "choice_point": int, "chosen_level": "practice"\|"fun"\|"big_challenge", "door_position": int}` | `self_confidence` (facet: challenge calibration) |
 
-Planned score: a calibration index, chosen level minus the level the child's demonstrated tower success supports. Picking at or slightly above that level scores highest. This needs the tower rounds' success data and the calibration rule; the extractor is a follow-up.
+- **Supported level:** the highest level with ≥ 50% success [DP] among that run's rounds (that day's tower game). It is `practice` if there is none.
+- **Score:** points per choice by distance (chosen − supported) [DP]. 0 or +1 scores 100, −1 scores 50, ±2 scores 0. The score is the average across choices.
+- **Evidence:** every choice is listed. `same_door_every_time` flags a position streak (5–7-year-olds pick by position).
+- **Confidence:** r₀ .5 at n₀ 6 [DP], cap .7.
 
-## `about_me` — not built (content pending)
+## `about_me` — built, scores once items are keyed, `app/scoring/about_me.py`
 
 6–8 original two-picture behaviour items, half of them reverse-keyed, on day 5.
 
@@ -224,9 +240,21 @@ Planned score: a calibration index, chosen level minus the level the child's dem
 |---|---|---|
 | `response` | `{"item_id": str, "choice": "a"\|"b"}` | `self_confidence` (facet: self-perception) |
 
-Planned score: the share of confidence-keyed choices, with confidence capped at .3 / .5 / .7 by age band [DP] and lowered when an acquiescence run is detected. It needs the item set and its keying first.
+- **Score:** the share of confidence-keyed choices.
+- **Item keys:** `ITEM_KEYS` maps each item to its confidence-keyed choice. It is **empty until the items are authored and reviewed**, so production writes no score yet.
+- **Confidence:** r₀ .6 at n₀ 8 [DP], capped by age band at .3 / .5 / .7 for 5–7 / 8–10 / 11–12. An unknown band gets .3. It is halved when every answer picks the same side (acquiescence), given at least 4 items.
 
-The `self_confidence` composite weights are planned as 20/40/40 (about_me / oops / level) for ages 5–7 and 33/33/33 for ages 11–12 [DP], once all three facets exist. Today the score is `oops_try_again` alone.
+## `self_confidence` composite
+
+The facets are combined with pre-declared weights by age band [DP]. The facets present are renormalised, and each stays visible in `evidence.components`.
+
+| Band | about_me | oops_try_again | level_choice |
+|---|---|---|---|
+| 5–7 (and unknown) | .20 | .40 | .40 |
+| 8–10 | .27 | .365 | .365 |
+| 11–12 | .33 | .33 | .33 |
+
+With about_me's .3 cap for ages 5–7, all three facets at their week-1 confidences give a composite of about .46. So `confidence_need` stays below the gate for most young children until the facets are validated, which matches the report's caution.
 
 ## `speak_this_line` — capture only
 
@@ -268,7 +296,11 @@ Comfort preferences, set on day 1 and re-offered with one tap at each session st
 
 Settings drive delivery straight away and are logged as a measurement covariate. A frequent pattern, such as many calm-mode toggles or quits after loud tasks, can become an `app_pattern` support signal for a human to confirm (below).
 
-No detector exists yet. Its thresholds are open, because there is no baseline yet for how often typical children toggle settings out of novelty.
+The detector is `app/support/patterns.py`, rule `frequent_comfort_reduction_v1`. Its thresholds are [DP] placeholders, because there is no novelty baseline yet:
+- It counts at least 6 comfort reductions (calm mode on; sound, volume, animation or music turned low, off, down or quiet) across at least 3 sessions.
+- The first session, the day-1 setup, is excluded.
+- It only ever opens a `pending_review` signal.
+- Nothing new opens while one is pending or confirmed. After a dismissal, a new one opens only once the count has grown by another 6.
 
 ## Deferred (registered, not in week 1)
 

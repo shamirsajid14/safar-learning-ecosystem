@@ -171,7 +171,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `schools` | id, name, area |
 | `consents` | id, child_id, guardian_id, version, audio bool, video bool, teacher_share bool, granted_at, revoked_at? |
 | `teacher_inputs` (optional, later) | id, child_id, teacher_id, notes jsonb, submitted_at |
-| `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before?, mood_after? |
+| `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before? / mood_after? (valence −2..+2, context only, never scored) |
 | `activity_runs` | id, session_id, activity, activity_version, day_index?, status (started/completed/skipped/quit), started_at, ended_at |
 | `signal_events` | event_id PK, activity_run_id, child_id, event_type, ts_client, ts_server, payload jsonb |
 | `media_objects` | id, child_id, activity_run_id, kind (audio/video), storage_key, consent_id, created_at |
@@ -196,7 +196,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | POST | `/activity-runs` | start activity |
 | PATCH | `/activity-runs/{id}` | complete/skip/quit |
 | POST | `/events/batch` | ingest events (idempotent) |
-| GET | `/children/{id}/today` | activities for today (week-1 schedule or plan) |
+| GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus week-1 `reoffer` of earlier skips |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
 | POST | `/children/{id}/score` | (internal/dev) recompute scores |
 | GET | `/children/{id}/plan` | current plan + rationale |
@@ -394,6 +394,26 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-10-19 (week-1 follow-ups)
+- Built: the code-side follow-ups from the entry below, on top of it.
+  - **Confidence facets:** `about_me` (keyed self-perception items with age-band confidence caps .3/.5/.7 and an acquiescence check; `ITEM_KEYS` is empty until the items are authored) and `level_choice` (challenge calibration: each choice against the level that day's tower rounds support, computed on the server). `self_confidence` now combines its facets with pre-declared age-band weights (20/40/40 for 5–7, 27/36.5/36.5 for 8–10, 33/33/33 for 11–12). The band comes from the child's date of birth in `recompute_scores`.
+  - **Per-trial v2 payloads** for `stars_not_clouds` and `watch_the_pond`: d′ mapped onto 0–100 (anchors 0 → 0, ≥ 3 → 100 [DP]), with commission and omission rates in evidence. This closes the v1 gap where never tapping looked like perfect impulse control. v1 payloads still score as before.
+  - **Comfort-pattern detector** (`support/patterns.py`): opens a `pending_review` `app_pattern` sensory_need signal at ≥ 6 comfort reductions across ≥ 3 sessions, excluding the first session [DP]. It never confirms a signal itself.
+  - **One recompute pipeline** (`scoring/pipeline.py`): scores → pattern detector → plan → `flag_serious_signals()`, used by both `POST /score` and day-7 completion. So the 2026-10-05 decision "`flag_serious_signals()` runs after every recompute" is finally true; before this, nothing called it.
+  - **Mood:** `sessions.mood_before/after` is a −2..+2 valence (migration `b4d8f2a61c37`). Old free-text moods become NULL; downgrade casts back to text.
+  - **Re-offers:** `GET /today` returns `reoffer` in week 1: activities skipped on an earlier day, never completed, offered once and optionally (`week1/gate.py: activities_to_reoffer`).
+- Files: `backend/app/scoring/{about_me,level_choice,pipeline,service,common,stars_not_clouds,watch_the_pond}.py`, `backend/app/support/patterns.py`, `backend/app/api/{scoring,activity_runs,today}.py`, `backend/app/week1/gate.py`, `backend/app/models/sessions.py`, `backend/app/schemas/{sessions,today}.py`, `backend/alembic/versions/b4d8f2a61c37_mood_valence_on_sessions.py`, `backend/tests/` (new: `fixtures/children.py`, `test_scoring_about_me.py`, `test_scoring_level_choice.py`, `test_support_patterns.py`, `test_week1_reoffer.py`; extended: the common, stars, pond, service and sessions tests), `docs/activity-signal-map.md`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 282 tests pass. ruff, black and mypy are clean. Both new migrations round-trip (`downgrade -2` → `upgrade head`) and `alembic check` shows no drift. The mood migration was also checked against a real row: "calm" became NULL and "1" became 1.
+- Next:
+  - (a) Content only: the `about_me` items and keys, and the `what_would_you_do` scene rubric.
+  - (b) Auth/roles, so the support-signal endpoints (and everything else) check who is calling. This is Phase 2-sized work.
+  - (c) Use mood as a covariate. The report wants setbacks that coincide with low mood or calm mode down-weighted in `oops_try_again`; the data now exists, but extractors don't see session mood yet.
+  - (d) Scheduled 6-week re-evaluation.
+  - (e) Hand the signal map to the Flutter dev.
+- Notes/gotchas:
+  - For 5–7-year-olds, all three self_confidence facets at their week-1 confidences combine to about .46, below the .5 gate. So `confidence_need` mostly won't fire for the youngest band until the facets are validated. That follows from the report's own caps and weights; flagging it as a product effect.
+  - The d′ anchors are a design proposal, not norms. Clark's age-adjusted versions sat at d′ 1.24–1.84, so typical children may land around 40–60.
 
 ### 2026-10-19 (week-1 redesign implemented)
 - Built: brought the backend in line with the adopted week-1 design (`docs/activity-map-research.md` + the 2026-10-19 decision rows).

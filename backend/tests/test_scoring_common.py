@@ -5,6 +5,8 @@ import pytest
 from app.scoring.common import (
     ReferenceReliability,
     completion_factor,
+    d_prime,
+    d_prime_score,
     fast_response_factor,
     reliability_confidence,
     spearman_brown,
@@ -73,3 +75,16 @@ def test_completion_factor_uses_trials_remaining_on_quit() -> None:
     assert completion_factor(events, 10) == 0.25
     # A quit without trials_remaining costs nothing (still a comfort signal, rule #5).
     assert completion_factor([make_event(child_id, "x", "quit")], 10) == 1.0
+
+
+def test_d_prime_is_zero_at_chance_and_finite_at_extremes() -> None:
+    assert d_prime(10, 20, 10, 20) == pytest.approx(0.0)
+    perfect = d_prime(20, 20, 0, 20)
+    assert 3 < perfect < 5
+
+
+def test_d_prime_score_anchors() -> None:
+    assert d_prime_score(0.0) == 0.0
+    assert d_prime_score(-1.0) == 0.0
+    assert d_prime_score(1.5) == 50.0
+    assert d_prime_score(4.0) == 100.0

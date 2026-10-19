@@ -79,3 +79,46 @@ def test_two_runs_pool_into_higher_confidence() -> None:
     assert one.confidence == 0.65
     assert both.confidence > one.confidence
     assert both.evidence["n_runs"] == 2
+
+
+def _trial(
+    child_id: uuid.UUID, trial_type: str, responded: bool, distractor: bool = False
+) -> SignalEvent:
+    return make_event(
+        child_id,
+        "watch_the_pond",
+        "response",
+        {
+            "trial_type": trial_type,
+            "responded": responded,
+            "distractor": distractor,
+            "time_bucket": 0,
+        },
+    )
+
+
+def test_v2_derives_correctness_and_scores_d_prime() -> None:
+    child_id = uuid.uuid4()
+    events = (
+        [_trial(child_id, "target", True) for _ in range(15)]
+        + [_trial(child_id, "target", False) for _ in range(5)]
+        + [_trial(child_id, "nontarget", False) for _ in range(60)]
+        + [_trial(child_id, "target", False, distractor=True) for _ in range(4)]
+    )
+
+    pond = score_watch_the_pond(events, child_id)[0]
+
+    assert pond.evidence["payload_version"] == 2
+    assert pond.evidence["omission_rate"] == 0.25
+    assert pond.evidence["commission_rate"] == 0.0
+    assert pond.evidence["n_clean_trials"] == 80
+    assert pond.evidence["distractor_accuracy"] == 0.0
+    assert 0 < pond.score <= 100
+
+
+def test_v2_responding_to_everything_scores_zero() -> None:
+    child_id = uuid.uuid4()
+    events = [_trial(child_id, "target", True) for _ in range(20)] + [
+        _trial(child_id, "nontarget", True) for _ in range(60)
+    ]
+    assert score_watch_the_pond(events, child_id)[0].score == 0.0
