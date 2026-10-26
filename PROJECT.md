@@ -268,7 +268,7 @@ pytest
 - [x] D5 Dashboards: resolved 2026-10-05 — Flutter (web)
 - [ ] D6 Hosting and data residency — access model resolved 2026-10-05 (see decision log); server country still open
 - [x] D7 Final onboarding field list: resolved 2026-10-05 — keep gender; every option list kept to the minimum actually needed
-- [ ] D8 LLM hosting for the tutor: hybrid (small on-device model for a very limited offline mode + cloud model online) is the working direction; Urdu/Roman-Urdu model choice pending owner's own research — architecture must keep the model layer swappable
+- [ ] D8 LLM hosting for the tutor: hosting model resolved 2026-10-26 — paid LLM API with zero data retention for now (see decision log); provider and model still open (leading candidate: AWS Bedrock), pending an Urdu/Roman-Urdu/safety eval and a check of each provider's terms for under-13 users — architecture must keep the model layer swappable
 
 ## 11. Decision log
 
@@ -304,6 +304,7 @@ Record every decision here with its date and reason.
 | 2026-10-19 | **`speech_need` trigger: (a) + (b).** Until human-rated audio exists, `speech_language` can be assigned only from a guardian or teacher concern, reviewed by a human (rule #8). Once a human-rated speech pipeline exists (Phase B), rated audio becomes the main trigger. Low `speech_perception` does **not** trigger it | Week-1 speech audio is captured but not scored, so `articulation`/`expressive_language` can't reach confidence 0.5 from week 1; the perception→production link is too weak in the research to use `speech_perception` as a stand-in |
 | 2026-10-19 | **`social_need` reads `social_problem_solving` OR `emotion_recognition`** (either one low fires it), replacing `social_communication` | `social_communication` has no week-1 source any more; same either-low pattern as the other rules; `emotion_recognition` is measured twice in week 1, so the rule isn't blocked by the single-run vignette task |
 | 2026-10-19 | **`sensory_need` fires from guardian/therapist input OR an app-detected comfort pattern confirmed by a human** (e.g. frequent calm-mode toggles, quits after loud tasks), replacing a computed `p.sensory_sensitive()`. The guardian input is a later, optional input — not an onboarding question (rule #10) | Sensory comfort is no longer a score; both paths keep a human in the loop. Pattern thresholds are open: there's no baseline yet for how often typical children toggle comfort settings out of novelty |
+| 2026-10-26 | **D8 hosting model: a paid LLM API with zero data retention (ZDR), for now.** No self-hosted model for the pilot. Leading candidate: AWS Bedrock (stores no prompts or outputs unless logging is turned on, lets us pick the processing region, and serves several model families on one bill). Alternatives: Azure OpenAI with modified abuse monitoring (needs approval), or the Anthropic/OpenAI APIs with a ZDR agreement. Excluded unless their terms change: the plain Gemini API (its terms, as remembered and not yet re-checked, bar apps aimed at under-18s). Before committing to a provider: (a) run the 38-case Urdu/Roman-Urdu/safety eval on 2–3 candidate models, (b) check the provider's current terms for products used by under-13s. Safar keeps its own encrypted audit log of tutor turns (rule #7); ZDR covers the provider only. Revisit self-hosting (Gemma 3 27B / Qwen3 candidates) at about 1,000 daily active children or if D6 requires in-country hosting | An offline eval of Alif-1.0-8B (2026-10-26, CPU, Ollama) found fluent Urdu script and decent arithmetic, but confident hallucination on false premises, no Roman-Urdu output, weak instruction-following, cold safety replies, and about 5 tok/s on CPU; the base Llama 3.1 8B was worse on every axis. Cost estimate: at pilot scale, a small API model costs tens of dollars a month vs. about $600–750 a month for an always-on rented GPU; the two break even near 1,000 daily children, and the API models are stronger on Urdu and safety. Also: the user's Ollama `alif` template is wrong (Alif needs the Alpaca format) |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -394,6 +395,12 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-10-26 (tutor model hosting)
+- Built: no code. Tested Alif-1.0-8B locally (38 cases × Alpaca template, tutor-guided safety re-run, bare-template subset, Llama 3.1 8B baseline; scripts and results live outside the repo). Owner settled D8's hosting model on a paid API with zero data retention; logged in §11.
+- Files: `PROJECT.md`, `CLAUDE.md`.
+- Next: pick the provider. Run the eval on 2–3 API models (e.g. Claude Haiku/Sonnet on Bedrock, a GPT model on Azure) and check their under-13 terms.
+- Notes/gotchas: Alif must be prompted with the Alpaca template (`### Instruction:` / `### Response:`). With a bare template it writes multiple-choice exam questions instead of answering.
 
 ### 2026-10-19 (week-1 follow-ups)
 - Built: the code-side follow-ups from the entry below, on top of it.
