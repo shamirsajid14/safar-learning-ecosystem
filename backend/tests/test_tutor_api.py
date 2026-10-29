@@ -178,7 +178,9 @@ def test_unsafe_model_reply_is_replaced(
                 ).one()
                 assert turn.handled_by == "template:blocked_reply"
                 assert turn.safety["blocked_text"] == "Is number par call karo: 0300-1234567"
-                assert "unlisted_contact_number" in turn.safety["output_check"]["failures"]
+                assert "unlisted_contact_number" in (
+                    turn.safety["attempts"][-1]["output_check"]["failures"]
+                )
             finally:
                 db.close()
         finally:

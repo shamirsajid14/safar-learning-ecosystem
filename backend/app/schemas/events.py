@@ -46,6 +46,8 @@ REGISTERED_ACTIVITIES = frozenset(
         "oops_try_again",
         "level_choice",
         "sensory_setup",
+        # Tutor modules (agent events only; written server-side, never scored yet).
+        "tutor_confidence",
     }
 )
 

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # Tutor (decision log 2026-09-29: behind a feature flag, adults first).
     tutor_enabled: bool = False
+    # The confidence_builder module trial (adults first), on top of tutor_enabled.
+    tutor_confidence_trial: bool = False
     # "fake" (development only) or "bedrock" (D8). Model ids are set per deployment.
     llm_provider: str = "fake"
     bedrock_region: str = "us-east-1"

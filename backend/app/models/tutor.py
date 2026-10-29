@@ -2,7 +2,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    SmallInteger,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +34,10 @@ class TutorTurn(Base):
     __tablename__ = "tutor_turns"
     __table_args__ = (
         CheckConstraint("speaker IN ('child', 'tutor')", name="ck_tutor_turns_speaker"),
+        CheckConstraint(
+            "review_rating IS NULL OR review_rating BETWEEN 1 AND 5",
+            name="ck_tutor_turns_review_rating",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -45,3 +58,10 @@ class TutorTurn(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+    # Adult-trial review of a tutor reply (decision log 2026-09-29: adults before children).
+    review_rating: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

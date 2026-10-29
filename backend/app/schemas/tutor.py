@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,6 +9,9 @@ class TutorMessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     # Omit to start a new conversation; the reply returns its id.
     conversation_id: UUID | None = None
+    # Which module the tutor is coaching on. Only confidence_builder exists so far, and
+    # only while its trial is switched on; omit for a general learning chat.
+    module: Literal["confidence_builder"] | None = None
 
 
 class TutorMessageOut(BaseModel):
@@ -34,3 +37,10 @@ class TutorTurnOut(BaseModel):
     prompt_version: str | None
     safety: dict[str, Any]
     created_at: datetime
+    review_rating: int | None
+    review_note: str | None
+
+
+class TutorTurnReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    note: str | None = Field(default=None, max_length=2000)

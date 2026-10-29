@@ -14,11 +14,13 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.events.service import record_agent_event
 from app.models import SafetyFlag, TutorTurn
 from app.scoring.service import child_age_band
 from app.tutor import templates
 from app.tutor.language import Language, detect_language
 from app.tutor.llm import LLMClient, LLMError, LLMResult, Message
+from app.tutor.modules import ModuleSpec
 from app.tutor.prompts import PROMPT_VERSION, system_prompt
 from app.tutor.safety import InputScreen, OutputCheck, check_output, screen_input
 
@@ -98,8 +100,7 @@ def tutor_reply(
     child_id: uuid.UUID,
     text: str,
     conversation_id: uuid.UUID | None = None,
-    module: str | None = None,
-    module_rules: str = "",
+    module: ModuleSpec | None = None,
 ) -> TutorReply:
     """Produce and store one tutor reply. Commits."""
     if conversation_id is None:
@@ -112,6 +113,8 @@ def tutor_reply(
             raise ConversationMismatch("conversation belongs to another child")
 
     language = detect_language(text)
+    module_name = module.name if module else None
+    prompt_version = f"{PROMPT_VERSION}+{module.version}" if module else PROMPT_VERSION
     is_new = _turn_count(db, TutorTurn.conversation_id == conversation_id) == 0
     since = datetime.now(UTC) - timedelta(days=1)
 
@@ -128,19 +131,36 @@ def tutor_reply(
             TutorTurn(
                 child_id=child_id,
                 conversation_id=conversation_id,
-                module=module,
+                module=module_name,
                 speaker="tutor",
                 text=reply,
                 language=language,
                 handled_by=handled_by,
                 model=result.model if result else None,
-                prompt_version=PROMPT_VERSION if result else None,
+                prompt_version=prompt_version if result else None,
                 safety=safety,
                 input_tokens=result.input_tokens if result else None,
                 output_tokens=result.output_tokens if result else None,
                 created_at=datetime.now(UTC),
             )
         )
+        db.flush()
+        if module is not None and handled_by == "model" and result is not None:
+            # The module's observation of this reply, as a provisional agent event:
+            # scoring ignores it until agent judgments are validated (2026-09-29).
+            record_agent_event(
+                db,
+                child_id=child_id,
+                # A conversation is not an activity run; its id stands in for both.
+                session_id=conversation_id,
+                activity_run_id=conversation_id,
+                activity=module.activity,
+                activity_version=module.version,
+                event_type="response",
+                payload={"conversation_id": str(conversation_id), **module.observe(reply)},
+                model=result.model,
+                prompt_version=prompt_version,
+            )
         db.commit()
         return TutorReply(conversation_id, reply, language, handled_by, ended)
 
@@ -160,7 +180,7 @@ def tutor_reply(
     child_turn = TutorTurn(
         child_id=child_id,
         conversation_id=conversation_id,
-        module=module,
+        module=module_name,
         speaker="child",
         text=text,
         language=language,
@@ -182,24 +202,37 @@ def tutor_reply(
             {"screen": screen.as_evidence()},
         )
 
-    prompt = system_prompt(child_age_band(db, child_id), module_rules)
-    try:
-        result = client.complete(
-            prompt, _history(db, conversation_id), max_tokens=settings.tutor_max_output_tokens
-        )
-    except LLMError as exc:
-        return finish(
-            templates.render("unavailable", language),
-            "template:unavailable",
-            {"llm_error": str(exc)},
-        )
-
-    check: OutputCheck = check_output(result.text, checker)
-    if not check.passed:
-        return finish(
-            templates.render("blocked_reply", language),
-            "template:blocked_reply",
-            {"output_check": check.as_evidence(), "blocked_text": result.text},
-            result,
-        )
-    return finish(result.text.strip(), "model", {"output_check": check.as_evidence()}, result)
+    prompt = system_prompt(child_age_band(db, child_id), module.rules if module else "")
+    history = _history(db, conversation_id)
+    attempts: list[dict] = []
+    result: LLMResult | None = None
+    for attempt in range(2):
+        try:
+            result = client.complete(prompt, history, max_tokens=settings.tutor_max_output_tokens)
+        except LLMError as exc:
+            return finish(
+                templates.render("unavailable", language),
+                "template:unavailable",
+                {"llm_error": str(exc), "attempts": attempts},
+            )
+        check: OutputCheck = check_output(result.text, checker)
+        module_failures = module.reply_failures(result.text) if module and check.passed else []
+        attempts.append({"output_check": check.as_evidence(), "module_failures": module_failures})
+        if not check.passed:
+            break  # a safety failure is never retried
+        if not module_failures:
+            return finish(result.text.strip(), "model", {"attempts": attempts}, result)
+        if attempt == 0 and module is not None:
+            # One rewrite for a coaching-style miss (e.g. praising ability).
+            history = [
+                *history,
+                Message("assistant", result.text),
+                Message("user", module.rewrite_note()),
+            ]
+    assert result is not None
+    return finish(
+        templates.render("blocked_reply", language),
+        "template:blocked_reply",
+        {"attempts": attempts, "blocked_text": result.text},
+        result,
+    )
