@@ -131,7 +131,11 @@ def recompute_scores(
         return list(
             db.scalars(
                 select(SignalEvent).where(
-                    SignalEvent.child_id == child_id, SignalEvent.activity == activity
+                    SignalEvent.child_id == child_id,
+                    SignalEvent.activity == activity,
+                    # Agent-sourced events are provisional (decision log 2026-09-29): they
+                    # never feed a skill score until validated against human ratings.
+                    SignalEvent.source == "game",
                 )
             ).all()
         )

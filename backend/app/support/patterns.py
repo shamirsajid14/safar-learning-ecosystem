@@ -54,6 +54,7 @@ def detect_comfort_patterns(db: Session, child_id: uuid.UUID) -> list[SupportSig
             SignalEvent.child_id == child_id,
             SignalEvent.activity == "sensory_setup",
             SignalEvent.event_type == "setting_changed",
+            SignalEvent.source == "game",
         )
         .order_by(SignalEvent.ts_client)
     ).all()

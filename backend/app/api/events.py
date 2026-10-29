@@ -34,6 +34,9 @@ def ingest_events(batch: EventBatchIn, db: Session = Depends(get_db)) -> EventBa
             "event_type": event.event_type,
             "ts_client": event.ts_client,
             "payload": event.payload,
+            # The client can only ever submit game events; agent events are written
+            # server-side (app/events/service.py) with their model and prompt version.
+            "source": "game",
         }
         for event in valid_events
     ]
