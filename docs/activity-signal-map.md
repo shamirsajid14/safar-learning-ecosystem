@@ -325,3 +325,7 @@ Endpoints:
 The API refuses `app_pattern`; only a server-side detector may create those. The confirmed signal IDs are stored in the plan's `rationale.support_signals` (rule #7).
 
 Auth is still stubbed, so nothing yet checks the caller's role.
+
+## Server-only activity keys (2026-10-29)
+
+`tutor_confidence` is registered so the tutor can record agent events (`source = "agent"`, with `model` and `prompt_version`). The app never sends it: `POST /events/batch` stores everything it receives as `source = "game"`. Payload: `{"conversation_id": "...", "praise_type": "ability" | "effort" | "none"}`. Scoring ignores agent events until agent judgments are validated against therapist/teacher ratings.

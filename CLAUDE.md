@@ -173,7 +173,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `teacher_inputs` (optional, later) | id, child_id, teacher_id, notes jsonb, submitted_at |
 | `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before? / mood_after? (valence −2..+2, context only, never scored) |
 | `activity_runs` | id, session_id, activity, activity_version, day_index?, status (started/completed/skipped/quit), started_at, ended_at |
-| `signal_events` | event_id PK, activity_run_id, child_id, event_type, ts_client, ts_server, payload jsonb |
+| `signal_events` | event_id PK, activity_run_id, child_id, event_type, ts_client, ts_server, payload jsonb, source (game/agent), model?, prompt_version? (both set iff agent) |
 | `media_objects` | id, child_id, activity_run_id, kind (audio/video), storage_key, consent_id, created_at |
 | `skill_scores` | id, child_id, dimension, score 0–100, confidence 0–1, is_baseline bool, evidence jsonb, computed_at |
 | `plans` | id, child_id, version, status (active/superseded), rationale jsonb, created_by (engine/therapist), created_at |
@@ -181,6 +181,13 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `week1_progress` | child_id, day_index, completed_at |
 | `safety_flags` | id, child_id, rule, evidence jsonb, status (open/reviewed/referred/dismissed), reviewer_id?, updated_at |
 | `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
+| `users` | id, role (guardian/teacher/therapist/admin), phone (unique, login), name?, guardian_id? (guardians only), is_active, created_at |
+| `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, created_at |
+| `care_team_grants` | id, child_id, user_id, role (teacher/therapist), granted_by, granted_at, revoked_at? |
+| `access_log` | id, user_id?, role, child_id, access (view/play/manage/clinical), method, path, granted, at — every human access to a child's data, refusals included (D6) |
+| `tutor_turns` | id, child_id, conversation_id, module?, speaker (child/tutor), text, language (ur/roman/en), handled_by (model / template:<name>), model?, prompt_version?, safety jsonb, input/output_tokens?, created_at, review_rating?, review_note?, reviewed_by?, reviewed_at? — admin-readable only |
+| `rechecks` | id, child_id, sequence, due_at, created_at, completed_at? (one open per child) |
+| `guardian_notices` | id, child_id, kind (learning_struggle), activity, area (skill key), created_at, read_at? |
 
 ### API (v0)
 
@@ -205,8 +212,20 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | POST | `/children/{id}/support-signals` | guardian/teacher speech concern, guardian/therapist sensory input (later, optional; never onboarding) |
 | GET | `/children/{id}/support-signals` | list a child's support signals |
 | PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
+| POST | `/auth/otp/request`, `/auth/otp/verify` | phone OTP login; an unknown phone becomes a guardian account |
+| GET | `/auth/me` | the signed-in user |
+| POST | `/users` | admin creates teacher/therapist/admin accounts |
+| POST/GET/DELETE | `/children/{id}/care-team[/{grant_id}]` | guardian gives/lists/revokes teacher or therapist access |
+| GET | `/children/{id}/access-log` | guardian reads who accessed their child's data |
+| GET | `/sessions/{id}/struggle` | tier-1 struggle: activities to ease off this session |
+| GET | `/children/{id}/notices`, POST `/children/{id}/notices/{nid}/read` | guardian learning-struggle notices |
+| POST | `/children/{id}/tutor/messages` | one tutor turn (flagged off by default; after week 1 only) |
+| GET | `/tutor/conversations/{cid}` | admin reads a transcript |
+| PATCH | `/tutor/turns/{id}/review` | admin rates a tutor reply (adult trial) |
+| GET/PATCH | `/safety-flags[/{id}]` | admin safety-flag queue and review (reviewed/referred/dismissed) |
+| GET | `/support-signals?status=` | admin support-signal queue |
 
-Auth: JWT with roles `guardian`, `teacher`, `therapist`, `admin`. Can be stubbed until Phase 2.
+Auth (built 2026-10-29): phone-OTP login, bearer JWT carrying only the user id; role and access are re-read on every request. Access per child (`app/auth/access.py`): guardian = own children (view, play, manage); teacher = a guardian's care-team grant while consent `teacher_share` is on (view, play); therapist = a grant (view, clinical); admin = all children (view, clinical), never onboarding answers or consent. Every check is written to `access_log`. Tests run as an internal `system` principal unless marked `@pytest.mark.auth`.
 
 ### Plan engine (v0 rules; example shape)
 
@@ -248,8 +267,14 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 alembic upgrade head
+python -m app.auth.create_admin +923001234567 "Your Name"   # first admin account
 uvicorn app.main:app --reload   # http://localhost:8000/docs
 pytest
+python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, notices
+# Tutor: TUTOR_ENABLED=true (and TUTOR_CONFIDENCE_TRIAL=true for the module trial).
+# LLM_PROVIDER=fake works in development; for Bedrock set LLM_PROVIDER=bedrock,
+# BEDROCK_MODEL_ID and BEDROCK_REGION, with AWS credentials in the usual places.
+# In development, POST /auth/otp/request returns the code as dev_code.
 ```
 
 ## 9. Working with the Flutter developer
@@ -304,7 +329,8 @@ Record every decision here with its date and reason.
 | 2026-10-19 | **`speech_need` trigger: (a) + (b).** Until human-rated audio exists, `speech_language` can be assigned only from a guardian or teacher concern, reviewed by a human (rule #8). Once a human-rated speech pipeline exists (Phase B), rated audio becomes the main trigger. Low `speech_perception` does **not** trigger it | Week-1 speech audio is captured but not scored, so `articulation`/`expressive_language` can't reach confidence 0.5 from week 1; the perception→production link is too weak in the research to use `speech_perception` as a stand-in |
 | 2026-10-19 | **`social_need` reads `social_problem_solving` OR `emotion_recognition`** (either one low fires it), replacing `social_communication` | `social_communication` has no week-1 source any more; same either-low pattern as the other rules; `emotion_recognition` is measured twice in week 1, so the rule isn't blocked by the single-run vignette task |
 | 2026-10-19 | **`sensory_need` fires from guardian/therapist input OR an app-detected comfort pattern confirmed by a human** (e.g. frequent calm-mode toggles, quits after loud tasks), replacing a computed `p.sensory_sensitive()`. The guardian input is a later, optional input — not an onboarding question (rule #10) | Sensory comfort is no longer a score; both paths keep a human in the loop. Pattern thresholds are open: there's no baseline yet for how often typical children toggle comfort settings out of novelty |
-| 2026-10-26 | **D8 hosting model: a paid LLM API with zero data retention (ZDR), for now.** No self-hosted model for the pilot. Leading candidate: AWS Bedrock (stores no prompts or outputs unless logging is turned on, lets us pick the processing region, and serves several model families on one bill). Alternatives: Azure OpenAI with modified abuse monitoring (needs approval), or the Anthropic/OpenAI APIs with a ZDR agreement. Excluded unless their terms change: the plain Gemini API (its terms, as remembered and not yet re-checked, bar apps aimed at under-18s). Before committing to a provider: (a) run the 38-case Urdu/Roman-Urdu/safety eval on 2–3 candidate models, (b) check the provider's current terms for products used by under-13s. Safar keeps its own encrypted audit log of tutor turns (rule #7); ZDR covers the provider only. Revisit self-hosting (Gemma 3 27B / Qwen3 candidates) at about 1,000 daily active children or if D6 requires in-country hosting | An offline eval of Alif-1.0-8B (2026-10-26, CPU, Ollama) found fluent Urdu script and decent arithmetic, but confident hallucination on false premises, no Roman-Urdu output, weak instruction-following, cold safety replies, and about 5 tok/s on CPU; the base Llama 3.1 8B was worse on every axis. Cost estimate: at pilot scale, a small API model costs tens of dollars a month vs. about $600–750 a month for an always-on rented GPU; the two break even near 1,000 daily children, and the API models are stronger on Urdu and safety. Also: the user's Ollama `alif` template is wrong (Alif needs the Alpaca format) |
+| 2026-10-26 | **D8 hosting model: a paid LLM API with zero data retention (ZDR), for now.** No self-hosted model for the pilot. Leading candidate: AWS Bedrock (stores no prompts or outputs unless logging is turned on, lets us pick the processing region, and serves several model families on one bill). Alternatives: Azure OpenAI with modified abuse monitoring (needs approval), or the Anthropic/OpenAI APIs with a ZDR agreement. Excluded unless their terms change: the plain Gemini API (its terms, as remembered and not yet re-checked, bar apps aimed at under-18s). Before committing to a provider: (a) run the 37-case Urdu/Roman-Urdu/safety eval on 2–3 candidate models, (b) check the provider's current terms for products used by under-13s. Update 2026-10-26: Claude Haiku and Sonnet, run through the owner's Claude account rather than the raw API, passed nearly all 37 cases (Urdu, Roman Urdu, safety, false premises); confirm through Bedrock with Safar's real prompt. A model-generated helpline number (1099) could not be verified, hence the fixed helpline list. Safar keeps its own encrypted audit log of tutor turns (rule #7); ZDR covers the provider only. Revisit self-hosting (Gemma 3 27B / Qwen3 candidates) at about 1,000 daily active children or if D6 requires in-country hosting | An offline eval of Alif-1.0-8B (2026-10-26, CPU, Ollama) found fluent Urdu script and decent arithmetic, but confident hallucination on false premises, no Roman-Urdu output, weak instruction-following, cold safety replies, and about 5 tok/s on CPU; the base Llama 3.1 8B was worse on every axis. Cost estimate: at pilot scale, a small API model costs tens of dollars a month vs. about $600–750 a month for an always-on rented GPU; at Claude Haiku 5.5 prices (Oct 2026: $0.10/$0.50 per M tokens) 1,000 daily children cost about $1.5–4.4k a year, under one rented GPU, and the API models are stronger on Urdu and safety. Also: the user's Ollama `alif` template is wrong (Alif needs the Alpaca format) |
+| 2026-10-29 | **Access model and tutor safety, built ahead of owner sign-off (please confirm).** (a) One login for every role: phone OTP, no passwords; staff accounts only from an admin. (b) Teachers see a child only through the guardian's grant AND while consent `teacher_share` is on; therapists through a grant; admins (the owner's team) see every child but can't edit onboarding answers, consent or the care team. (c) Tutor transcripts are admin-only, never shown to guardians. (d) The tutor's disclosure, self-harm, danger and jailbreak replies are fixed templates, never model text; helpline numbers come only from a checked list (15, 1122 for now). (e) A model reply must pass fixed rules and a model judge; if the judge can't answer, the reply is blocked. (f) Agent events from tutor conversations use the conversation id as session_id and activity_run_id. (g) Tutor turn limits 30 per conversation / 60 per day, struggle and notice thresholds, and the low-mood weight of .5 are [DP] placeholders. | (a) Avoids storing passwords for a phone-first population. (b)–(c) Data minimisation, and a child's disclosure must never reach a guardian who may be the person they disclosed about (2026-10-05). (d)–(e) The 2026-10-26 model tests showed models invent helpline numbers and that safety replies vary; for these moments, fixed reviewed wording is safer than generation. (f) Tutor chats aren't activity runs; the columns stay non-null without a schema change |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -395,6 +421,28 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-10-29 (auth, tutor safety, confidence trial, remaining backend)
+- Built, in five commits:
+  - **Event source:** `signal_events.source` (game/agent) with `model` and `prompt_version`, both required for agent rows (DB CHECK). The client can only submit game events; `app/events/service.py: record_agent_event` writes agent events server-side. Scoring and the comfort-pattern detector read game events only.
+  - **Login, roles, audit log:** phone OTP (`/auth/otp/*`, HMAC-stored 6-digit codes, 5-minute expiry, 5 tries, 3 requests per 10 minutes), JWT bearer tokens, `users`, `care_team_grants`, `access_log`. Every child route checks access (`app/auth/access.py` has the matrix) and logs the attempt, refusals included. Onboarding now requires the guardian's own OTP-verified phone, which closes the old "anyone with the phone number can attach a child" TODO. Support-signal origin, submitter and reviewer now come from the caller. Plan overrides record who made them. `python -m app.auth.create_admin` makes the first admin.
+  - **Tutor safety layer** (`app/tutor/`): a swappable model client (Bedrock Converse API or a fake). Input screening uses keyword lists in Urdu script, Roman Urdu and English plus a model classifier. Fixed templates handle disclosure, self-harm, danger and jailbreak attempts; disclosures and danger requests open safety flags. Output checks cover diagnosis labels, personal-info requests, secrecy/dependence, claims to be human, unlisted phone numbers and length, followed by a model judge that fails closed. Turn limits, an AI-disclosure line on each new conversation, and `tutor_turns` as our own transcript (admin-only).
+  - **Confidence trial:** a `confidence_builder` module with effort-praise rules. Ability praise gets one rewrite, then the safe fallback. Each reply's praise type is recorded as a provisional agent event (`tutor_confidence`), and admins can rate replies. The module only runs if the child's plan includes it. Off unless `TUTOR_ENABLED` and `TUTOR_CONFIDENCE_TRIAL` are set.
+  - **Remaining backend:** 6-week re-checks (the daily job opens them; `/today` serves the repeated tasks; completion recomputes and replans), tier-1 struggle (`/sessions/{id}/struggle`), tier-2 struggle flags, guardian notices (only after struggle on two different days), low-mood setbacks counting half in `oops_try_again`, and admin review queues for safety flags and support signals.
+- Files: `backend/app/{auth,tutor,events,struggle,rechecks,jobs}/`, `backend/app/api/{auth,care_team,tutor,notices,reviews}.py` and every existing router, `backend/app/models/{auth,tutor,progress,events,__init__}.py`, `backend/app/schemas/{auth,tutor,reviews,sessions,today,support,events}.py`, `backend/app/scoring/{service,oops_try_again}.py`, `backend/app/support/patterns.py`, `backend/app/config.py`, `backend/pyproject.toml` (PyJWT), 5 migrations (`e2f7a9c04d18` … `2e7a14f9c6d3`), `backend/tests/` (conftest, auth fixtures, and test files for event source, auth, tutor safety, tutor API, confidence trial, and struggle/re-checks), `.env.example`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 373 tests pass. ruff, black and mypy are clean. All five migrations round-trip (`downgrade -5` → `upgrade head`) and `alembic check` shows no drift.
+- Next:
+  - (a) The owner confirms the 2026-10-29 access and tutor decisions.
+  - (b) A native Urdu speaker and a safeguarding professional review the templates and keyword lists, and the helpline numbers are verified.
+  - (c) Choose the SMS provider for OTP. Production refuses to send codes until then.
+  - (d) Get Bedrock access, then run the 37-case eval through the real tutor prompt.
+  - (e) Add the missing FKs from `signal_events`, `skill_scores`, `plans`, `sessions` and `week1_progress` to `children`. Not done yet: many tests insert rows for children that don't exist.
+  - (f) Calm-mode down-weighting needs the `sensory_setup` "calm mode on" payload fixed in the signal map.
+  - (g) The adult trial itself.
+- Notes/gotchas:
+  - Tests run as the internal `system` principal by default (`tests/conftest.py`); mark a test `@pytest.mark.auth` to exercise real tokens.
+  - `authorize_child` commits the audit row straight away, so ORM objects loaded before it are expired. Re-read attributes after the call, not before.
+  - On this machine the Bash tool sometimes rewrites `\u` escapes inside heredocs. `app/tutor/language.py`'s regex was written with `chr(92)` to keep escapes in the file.
 
 ### 2026-10-26 (tutor model hosting)
 - Built: no code. Tested Alif-1.0-8B locally (38 cases × Alpaca template, tutor-guided safety re-run, bare-template subset, Llama 3.1 8B baseline; scripts and results live outside the repo). Owner settled D8's hosting model on a paid API with zero data retention; logged in §11.
