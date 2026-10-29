@@ -37,3 +37,9 @@ class SessionOut(BaseModel):
     device_info: dict[str, Any]
     mood_before: int | None
     mood_after: int | None
+
+
+class StruggleOut(BaseModel):
+    session_id: UUID
+    # Tier 1 (decision log 2026-10-05): ease off these for the rest of the session.
+    ease_off: list[str]

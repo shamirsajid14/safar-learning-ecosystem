@@ -38,3 +38,21 @@ def test_v1_events_without_setback_id_count_as_their_own_setback() -> None:
         make_event(child_id, "oops_try_again", "quit", {})
     ]
     assert score_oops_try_again(events, child_id)[0].score == 75.0
+
+
+def test_setbacks_on_low_mood_days_count_half() -> None:
+    child_id = uuid.uuid4()
+    calm_day, low_day = uuid.uuid4(), uuid.uuid4()
+    retried = make_event(child_id, "oops_try_again", "retry", {"setback_id": "s1"})
+    retried.session_id = calm_day
+    gave_up = make_event(child_id, "oops_try_again", "quit", {"setback_id": "s2"})
+    gave_up.session_id = low_day
+
+    plain = score_oops_try_again([retried, gave_up], child_id)[0]
+    assert plain.score == 50.0
+
+    weighted = score_oops_try_again([retried, gave_up], child_id, low_mood_sessions={low_day})[0]
+    # 1 / (1 + 0.5): the low-mood "do something else" weighs half as much.
+    assert weighted.score == 66.7
+    assert weighted.evidence["low_mood_setbacks"] == 1
+    assert weighted.evidence["n_setbacks"] == 2

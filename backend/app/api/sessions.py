@@ -8,7 +8,12 @@ from app.auth.access import Access, Principal, authorize_child
 from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import ChildSession
-from app.schemas.sessions import SessionCreateIn, SessionOut, SessionUpdateIn
+from app.schemas.sessions import SessionCreateIn, SessionOut, SessionUpdateIn, StruggleOut
+from app.struggle.service import (
+    check_persistent_struggle,
+    guardian_notices_due,
+    tier1_activities,
+)
 
 router = APIRouter(tags=["sessions"])
 
@@ -51,7 +56,28 @@ def update_session(
         session.ended_at = datetime.now(UTC)
     if payload.mood_after is not None:
         session.mood_after = payload.mood_after
+    db.flush()
+
+    # A session just ended: check the over-time struggle signals for this child.
+    now = datetime.now(UTC)
+    check_persistent_struggle(db, session.child_id, now)
+    guardian_notices_due(db, session.child_id, now)
 
     db.commit()
     db.refresh(session)
     return session
+
+
+@router.get("/sessions/{session_id}/struggle", response_model=StruggleOut)
+def session_struggle(
+    session_id: UUID,
+    request: Request,
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
+) -> StruggleOut:
+    """Tier 1: activities to ease off for the rest of this session."""
+    session = db.get(ChildSession, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    authorize_child(db, principal, session.child_id, Access.PLAY, request)
+    return StruggleOut(session_id=session_id, ease_off=tier1_activities(db, session_id))

@@ -6,7 +6,7 @@ from typing import Final
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Child, SignalEvent, SkillScore
+from app.models import Child, ChildSession, SignalEvent, SkillScore
 from app.onboarding.age import age_band
 from app.scoring import (
     about_me,
@@ -140,9 +140,25 @@ def recompute_scores(
             ).all()
         )
 
+    low_mood = set(
+        db.scalars(
+            select(ChildSession.id).where(
+                ChildSession.child_id == child_id,
+                ChildSession.mood_before <= oops_try_again.LOW_MOOD,
+            )
+        ).all()
+    )
+
     produced: list[tuple[str, SkillScore]] = []
     for activity, extractor in EXTRACTORS:
-        produced += [(activity, s) for s in extractor(events_for(activity), child_id, is_baseline)]
+        if activity == oops_try_again.ACTIVITY:
+            # Mood is context for this facet only (2026-10-19 report).
+            scored = oops_try_again.score_oops_try_again(
+                events_for(activity), child_id, is_baseline, low_mood_sessions=low_mood
+            )
+        else:
+            scored = extractor(events_for(activity), child_id, is_baseline)
+        produced += [(activity, s) for s in scored]
     for activity, band_extractor in BAND_AWARE_EXTRACTORS:
         produced += [
             (activity, s) for s in band_extractor(events_for(activity), child_id, is_baseline, band)

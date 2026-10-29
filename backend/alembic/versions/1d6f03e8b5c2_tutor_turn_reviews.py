@@ -25,14 +25,19 @@ def upgrade() -> None:
     op.add_column(
         "tutor_turns", sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True)
     )
-    op.create_foreign_key(None, "tutor_turns", "users", ["reviewed_by"], ["id"])
+    op.create_foreign_key(
+        "tutor_turns_reviewed_by_fkey", "tutor_turns", "users", ["reviewed_by"], ["id"]
+    )
+    op.create_check_constraint(
+        "ck_tutor_turns_review_rating",
+        "tutor_turns",
+        "review_rating IS NULL OR review_rating BETWEEN 1 AND 5",
+    )
 
 
 def downgrade() -> None:
-    # WARNING: constraint name is None; this directive will fail as
-    # rendered.  Add a name, or use a naming convention; see
-    # https://alembic.sqlalchemy.org/en/latest/naming.html
-    op.drop_constraint(None, "tutor_turns", type_="foreignkey")
+    op.drop_constraint("ck_tutor_turns_review_rating", "tutor_turns", type_="check")
+    op.drop_constraint("tutor_turns_reviewed_by_fkey", "tutor_turns", type_="foreignkey")
     op.drop_column("tutor_turns", "reviewed_at")
     op.drop_column("tutor_turns", "reviewed_by")
     op.drop_column("tutor_turns", "review_note")

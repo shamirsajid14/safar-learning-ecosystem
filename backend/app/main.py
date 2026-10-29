@@ -11,9 +11,11 @@ from app.api import (
     events,
     health,
     media,
+    notices,
     onboarding,
     plans,
     profile,
+    reviews,
     scoring,
     sessions,
     support_signals,
@@ -48,3 +50,5 @@ app.include_router(today.router)
 app.include_router(media.router)
 app.include_router(support_signals.router)
 app.include_router(tutor.router)
+app.include_router(notices.router)
+app.include_router(reviews.router)

@@ -11,6 +11,7 @@ from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import ActivityRun, ChildSession
 from app.models.sessions import WEEK1_DAYS
+from app.rechecks.service import try_complete as try_complete_recheck
 from app.schemas.activity_runs import ActivityRunCreateIn, ActivityRunOut, ActivityRunUpdateIn
 from app.scoring.pipeline import recompute_and_replan
 from app.week1.gate import try_complete_day
@@ -48,10 +49,12 @@ def _advance_week1_gate(db: Session, run: ActivityRun) -> None:
     # Only week-1 runs carry a day_index; later program activities don't participate in
     # the gate. Idempotent, so it's safe to call on every terminal status, not just the
     # one that happens to finish the day.
-    if run.day_index is None:
-        return
     session = db.get(ChildSession, run.session_id)
     if session is None:
+        return
+    if run.day_index is None:
+        # Outside week 1, a finished run may complete an open 6-week re-check.
+        try_complete_recheck(db, session.child_id, datetime.now(UTC))
         return
 
     day_completed = try_complete_day(db, session.child_id, run.day_index)

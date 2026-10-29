@@ -4,6 +4,11 @@ one quietly harder round per day). Internally "persistence after difficulty".
 Persistence index = share of setbacks followed by at least one voluntary retry. Choosing
 "do something else" (a `quit` or `skip` against that setback) is a comfort signal and is
 rewarded the same in the game (rule #5); it only lowers the index, never adds a fail.
+
+Mood (2026-10-19 report): a setback met on a low-mood day says less about persistence,
+so setbacks in a session that started with mood <= LOW_MOOD count LOW_MOOD_WEIGHT. Mood
+itself is never scored. Calm-mode down-weighting is still to do: it needs the
+sensory_setup payload for "calm mode on" to be fixed in the signal map first.
 """
 
 import uuid
@@ -13,6 +18,9 @@ from app.scoring.common import ReferenceReliability, reliability_confidence
 
 ACTIVITY = "oops_try_again"
 MAX_RETRIES_COUNTED = 3
+# [DP] placeholders: valence -1 or -2 is a low-mood session; its setbacks count half.
+LOW_MOOD = -1
+LOW_MOOD_WEIGHT = 0.5
 
 # [DP] No source gives a minimum number of setback occasions for a reliable persistence
 # score. Placeholder: .5 at the 3 setbacks week 1 provides. self_confidence should be
@@ -24,7 +32,10 @@ RELIABILITY = ReferenceReliability(
 
 
 def score_oops_try_again(
-    events: list[SignalEvent], child_id: uuid.UUID, is_baseline: bool = False
+    events: list[SignalEvent],
+    child_id: uuid.UUID,
+    is_baseline: bool = False,
+    low_mood_sessions: set[uuid.UUID] | None = None,
 ) -> list[SkillScore]:
     relevant = [
         e for e in events if e.activity == ACTIVITY and e.event_type in ("retry", "quit", "skip")
@@ -39,12 +50,21 @@ def score_oops_try_again(
         setback_key = f"{event.activity_run_id}:{key}" if key is not None else str(event.event_id)
         setbacks.setdefault(setback_key, []).append(event)
 
+    low_mood_sessions = low_mood_sessions or set()
     persisted = 0
+    weighted_persisted = 0.0
+    total_weight = 0.0
+    low_mood_setbacks = 0
     retries_counted = 0
     for setback_events in setbacks.values():
+        low_mood = setback_events[0].session_id in low_mood_sessions
+        weight = LOW_MOOD_WEIGHT if low_mood else 1.0
+        low_mood_setbacks += low_mood
+        total_weight += weight
         retries = [e for e in setback_events if e.event_type == "retry"]
         if retries:
             persisted += 1
+            weighted_persisted += weight
         retries_counted += min(len(retries), MAX_RETRIES_COUNTED)
 
     retry_times = [
@@ -53,13 +73,15 @@ def score_oops_try_again(
         if e.event_type == "retry" and isinstance(e.payload.get("time_to_retry_ms"), (int, float))
     ]
 
-    confidence, components = reliability_confidence(len(setbacks), RELIABILITY)
+    # Down-weighted setbacks carry less information, so they lengthen the test less.
+    effective_setbacks = max(1, round(total_weight))
+    confidence, components = reliability_confidence(effective_setbacks, RELIABILITY)
 
     return [
         SkillScore(
             child_id=child_id,
             dimension="self_confidence",
-            score=round(100.0 * persisted / len(setbacks), 1),
+            score=round(100.0 * weighted_persisted / total_weight, 1),
             confidence=confidence,
             is_baseline=is_baseline,
             evidence={
@@ -68,6 +90,8 @@ def score_oops_try_again(
                 "event_ids": [str(e.event_id) for e in relevant],
                 "n_setbacks": len(setbacks),
                 "setbacks_with_retry": persisted,
+                "low_mood_setbacks": low_mood_setbacks,
+                "low_mood_weight": LOW_MOOD_WEIGHT,
                 "retries_counted": retries_counted,
                 "avg_time_to_retry_ms": (
                     round(sum(retry_times) / len(retry_times), 1) if retry_times else None
