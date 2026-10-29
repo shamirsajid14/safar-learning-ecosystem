@@ -2,10 +2,12 @@ from datetime import UTC, datetime
 from typing import cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import CursorResult, update
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access, Principal, authorize_child
+from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import ActivityRun, ChildSession
 from app.models.sessions import WEEK1_DAYS
@@ -17,11 +19,18 @@ router = APIRouter(tags=["activity-runs"])
 
 
 @router.post("/activity-runs", response_model=ActivityRunOut, status_code=201)
-def create_activity_run(payload: ActivityRunCreateIn, db: Session = Depends(get_db)) -> ActivityRun:
+def create_activity_run(
+    payload: ActivityRunCreateIn,
+    request: Request,
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
+) -> ActivityRun:
     # Checked up front for a clean 404 instead of letting the FK constraint surface as a
     # raw 500 from a bad/expired session_id.
-    if db.get(ChildSession, payload.session_id) is None:
+    session = db.get(ChildSession, payload.session_id)
+    if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
+    authorize_child(db, principal, session.child_id, Access.PLAY, request)
 
     run = ActivityRun(
         session_id=payload.session_id,
@@ -57,11 +66,18 @@ def _advance_week1_gate(db: Session, run: ActivityRun) -> None:
 
 @router.patch("/activity-runs/{run_id}", response_model=ActivityRunOut)
 def update_activity_run(
-    run_id: UUID, payload: ActivityRunUpdateIn, db: Session = Depends(get_db)
+    run_id: UUID,
+    payload: ActivityRunUpdateIn,
+    request: Request,
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
 ) -> ActivityRun:
     run = db.get(ActivityRun, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Activity run not found")
+    owner = db.get(ChildSession, run.session_id)
+    if owner is not None:
+        authorize_child(db, principal, owner.child_id, Access.PLAY, request)
 
     if run.status == payload.status:
         # Same terminal status as already recorded: a retried PATCH from an offline

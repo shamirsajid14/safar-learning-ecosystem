@@ -5,6 +5,8 @@ from fastapi import FastAPI
 
 from app.api import (
     activity_runs,
+    auth,
+    care_team,
     children,
     events,
     health,
@@ -17,11 +19,13 @@ from app.api import (
     support_signals,
     today,
 )
+from app.auth.tokens import check_secret_configured
 from app.storage import ensure_bucket_exists
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    check_secret_configured()
     ensure_bucket_exists()
     yield
 
@@ -29,6 +33,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Learning Ecosystem API", version="0.1.0", lifespan=lifespan)
 
 app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(care_team.router)
 app.include_router(events.router)
 app.include_router(profile.router)
 app.include_router(plans.router)

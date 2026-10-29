@@ -3,6 +3,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access
+from app.auth.deps import child_access
 from app.db import get_db
 from app.plan_engine.catalog import activities_for_modules
 from app.plan_engine.service import current_plan, modules_for_plan
@@ -13,7 +15,11 @@ from app.week1.schedule import activities_for_day
 router = APIRouter(tags=["today"])
 
 
-@router.get("/children/{child_id}/today", response_model=TodayOut)
+@router.get(
+    "/children/{child_id}/today",
+    response_model=TodayOut,
+    dependencies=[Depends(child_access(Access.VIEW))],
+)
 def get_today(child_id: UUID, db: Session = Depends(get_db)) -> TodayOut:
     day = current_day_index(db, child_id)
     if day is not None:

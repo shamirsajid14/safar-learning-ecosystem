@@ -1,3 +1,4 @@
+from app.models.auth import AccessLog, CareTeamGrant, OtpCode, User
 from app.models.base import Base
 from app.models.events import SignalEvent
 from app.models.identity import Child, Consent, Guardian, School
@@ -8,13 +9,16 @@ from app.models.sessions import ActivityRun, ChildSession, Week1Progress
 from app.models.support import SupportSignal
 
 __all__ = [
+    "AccessLog",
     "ActivityRun",
     "Base",
+    "CareTeamGrant",
     "Child",
     "ChildSession",
     "Consent",
     "Guardian",
     "MediaObject",
+    "OtpCode",
     "Plan",
     "PlanModule",
     "SafetyFlag",
@@ -22,5 +26,6 @@ __all__ = [
     "SignalEvent",
     "SkillScore",
     "SupportSignal",
+    "User",
     "Week1Progress",
 ]

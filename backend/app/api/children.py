@@ -7,6 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access
+from app.auth.deps import child_access
 from app.db import get_db
 from app.models import Child, Consent, School
 from app.onboarding.validation import (
@@ -47,7 +49,11 @@ def _validation_error(errors: list[tuple[str, str, Any]]) -> RequestValidationEr
     )
 
 
-@router.patch("/children/{child_id}", response_model=ChildOut)
+@router.patch(
+    "/children/{child_id}",
+    response_model=ChildOut,
+    dependencies=[Depends(child_access(Access.MANAGE))],
+)
 def update_child(child_id: UUID, payload: ChildUpdateIn, db: Session = Depends(get_db)) -> ChildOut:
     child = _get_child_or_404(db, child_id)
     updates = payload.model_dump(exclude_unset=True)
@@ -112,7 +118,11 @@ def update_child(child_id: UUID, payload: ChildUpdateIn, db: Session = Depends(g
     return ChildOut.model_validate(child)
 
 
-@router.post("/children/{child_id}/consent", response_model=ConsentOut)
+@router.post(
+    "/children/{child_id}/consent",
+    response_model=ConsentOut,
+    dependencies=[Depends(child_access(Access.MANAGE))],
+)
 def add_consent(
     child_id: UUID, payload: ConsentUpdateIn, db: Session = Depends(get_db)
 ) -> ConsentOut:

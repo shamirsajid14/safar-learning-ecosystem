@@ -135,9 +135,7 @@ def test_scoring_ignores_agent_events() -> None:
         db.commit()
         assert recompute_scores(db, child_id) == []
 
-        db.add(
-            make_event(child_id, "which_word", "response", {"target": "pal", "selected": "pal"})
-        )
+        db.add(make_event(child_id, "which_word", "response", {"target": "pal", "selected": "pal"}))
         db.commit()
         scores = recompute_scores(db, child_id)
         assert [s.dimension for s in scores] == ["speech_perception"]

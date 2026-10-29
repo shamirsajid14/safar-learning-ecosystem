@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access, Principal, check_child_access
+from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import SignalEvent
 from app.schemas.events import REGISTERED_ACTIVITIES, EventBatchIn, EventBatchResult
@@ -10,14 +12,28 @@ router = APIRouter(tags=["events"])
 
 
 @router.post("/events/batch", response_model=EventBatchResult)
-def ingest_events(batch: EventBatchIn, db: Session = Depends(get_db)) -> EventBatchResult:
+def ingest_events(
+    batch: EventBatchIn,
+    request: Request,
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
+) -> EventBatchResult:
     if not batch.events:
         return EventBatchResult(accepted=0, duplicates=0, rejected=0)
 
+    # Each child in the batch is checked (and the check logged) once.
+    allowed = {
+        child_id: check_child_access(db, principal, child_id, Access.PLAY, request)
+        for child_id in {e.child_id for e in batch.events}
+    }
+
     # PROJECT.md §6: "Reject events whose activity is not registered." Rejected per-event
     # rather than failing the whole batch, so one bad event doesn't cost the others their
-    # place in an offline queue's retry.
-    valid_events = [e for e in batch.events if e.activity in REGISTERED_ACTIVITIES]
+    # place in an offline queue's retry. Events for a child the caller can't play as are
+    # rejected the same way.
+    valid_events = [
+        e for e in batch.events if e.activity in REGISTERED_ACTIVITIES and allowed[e.child_id]
+    ]
     rejected = len(batch.events) - len(valid_events)
 
     if not valid_events:

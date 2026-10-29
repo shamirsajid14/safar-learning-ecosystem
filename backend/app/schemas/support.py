@@ -33,7 +33,8 @@ class SupportSignalReviewIn(BaseModel):
     """PATCH /support-signals/{id}: the human review (rule #8). The reviewer is logged."""
 
     status: Literal["confirmed", "dismissed"]
-    reviewer_id: UUID
+    # Ignored for signed-in users: the reviewer is always the caller.
+    reviewer_id: UUID | None = None
 
 
 class SupportSignalOut(BaseModel):
