@@ -7,6 +7,7 @@ from app.models.safety import SafetyFlag
 from app.models.scoring import Plan, PlanModule, SkillScore
 from app.models.sessions import ActivityRun, ChildSession, Week1Progress
 from app.models.support import SupportSignal
+from app.models.tutor import TutorTurn
 
 __all__ = [
     "AccessLog",
@@ -26,6 +27,7 @@ __all__ = [
     "SignalEvent",
     "SkillScore",
     "SupportSignal",
+    "TutorTurn",
     "User",
     "Week1Progress",
 ]

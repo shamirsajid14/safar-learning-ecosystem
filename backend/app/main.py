@@ -18,6 +18,7 @@ from app.api import (
     sessions,
     support_signals,
     today,
+    tutor,
 )
 from app.auth.tokens import check_secret_configured
 from app.storage import ensure_bucket_exists
@@ -46,3 +47,4 @@ app.include_router(activity_runs.router)
 app.include_router(today.router)
 app.include_router(media.router)
 app.include_router(support_signals.router)
+app.include_router(tutor.router)
