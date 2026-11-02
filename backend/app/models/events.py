@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,7 +27,9 @@ class SignalEvent(Base):
     )
 
     event_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
-    child_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
+    child_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("children.id", ondelete="CASCADE"), index=True
+    )
     session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
     activity_run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
     activity: Mapped[str] = mapped_column(String, index=True)

@@ -5,31 +5,20 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.db import SessionLocal
 from app.events.service import record_agent_event
 from app.main import app
-from app.models import SignalEvent, SkillScore
+from app.models import SignalEvent
 from app.scoring.service import recompute_scores
 from tests.fixtures.events import make_event
 
 client = TestClient(app)
 
 
-def _cleanup(child_id: uuid.UUID) -> None:
-    db = SessionLocal()
-    try:
-        db.query(SkillScore).filter_by(child_id=child_id).delete()
-        db.execute(delete(SignalEvent).where(SignalEvent.child_id == child_id))
-        db.commit()
-    finally:
-        db.close()
-
-
-def test_client_events_are_stored_as_game_even_if_source_is_sent() -> None:
-    child_id = uuid.uuid4()
+def test_client_events_are_stored_as_game_even_if_source_is_sent(child_id: uuid.UUID) -> None:
     event = {
         "event_id": str(uuid.uuid4()),
         "child_id": str(child_id),
@@ -45,20 +34,16 @@ def test_client_events_are_stored_as_game_even_if_source_is_sent() -> None:
         "model": "fake",
         "prompt_version": "fake",
     }
+    assert client.post("/events/batch", json={"events": [event]}).status_code == 200
+    db = SessionLocal()
     try:
-        assert client.post("/events/batch", json={"events": [event]}).status_code == 200
-        db = SessionLocal()
-        try:
-            row = db.scalars(select(SignalEvent).where(SignalEvent.child_id == child_id)).one()
-            assert (row.source, row.model, row.prompt_version) == ("game", None, None)
-        finally:
-            db.close()
+        row = db.scalars(select(SignalEvent).where(SignalEvent.child_id == child_id)).one()
+        assert (row.source, row.model, row.prompt_version) == ("game", None, None)
     finally:
-        _cleanup(child_id)
+        db.close()
 
 
-def test_agent_event_records_model_and_prompt_version() -> None:
-    child_id = uuid.uuid4()
+def test_agent_event_records_model_and_prompt_version(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         eid = record_agent_event(
@@ -83,7 +68,6 @@ def test_agent_event_records_model_and_prompt_version() -> None:
         )
     finally:
         db.close()
-        _cleanup(child_id)
 
 
 def test_agent_event_without_provenance_is_refused() -> None:
@@ -102,10 +86,10 @@ def test_agent_event_without_provenance_is_refused() -> None:
         )
 
 
-def test_database_refuses_agent_row_without_model() -> None:
+def test_database_refuses_agent_row_without_model(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
-        event = make_event(uuid.uuid4(), "about_me", "response")
+        event = make_event(child_id, "about_me", "response")
         event.source = "agent"
         db.add(event)
         with pytest.raises(IntegrityError):
@@ -115,8 +99,7 @@ def test_database_refuses_agent_row_without_model() -> None:
         db.close()
 
 
-def test_scoring_ignores_agent_events() -> None:
-    child_id = uuid.uuid4()
+def test_scoring_ignores_agent_events(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         for _ in range(4):
@@ -142,4 +125,3 @@ def test_scoring_ignores_agent_events() -> None:
         db.rollback()
     finally:
         db.close()
-        _cleanup(child_id)

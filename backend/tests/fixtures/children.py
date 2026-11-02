@@ -3,22 +3,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 
-from sqlalchemy import delete
-
 from app.db import SessionLocal
-from app.models import (
-    ActivityRun,
-    Child,
-    ChildSession,
-    Guardian,
-    Plan,
-    PlanModule,
-    SafetyFlag,
-    SignalEvent,
-    SkillScore,
-    SupportSignal,
-    Week1Progress,
-)
+from app.models import Child, Guardian
 
 
 @contextmanager
@@ -48,23 +34,10 @@ def real_child(date_of_birth: date = date(2018, 1, 1)) -> Iterator[uuid.UUID]:
     try:
         yield child_id
     finally:
+        # Every child-owned table cascades from children.id, so this removes everything
+        # the test wrote for the child.
         db = SessionLocal()
         try:
-            plan_ids = [p.id for p in db.query(Plan).filter_by(child_id=child_id).all()]
-            db.query(PlanModule).filter(PlanModule.plan_id.in_(plan_ids)).delete(
-                synchronize_session=False
-            )
-            db.query(Plan).filter_by(child_id=child_id).delete()
-            db.query(SkillScore).filter_by(child_id=child_id).delete()
-            db.query(SafetyFlag).filter_by(child_id=child_id).delete()
-            db.query(SupportSignal).filter_by(child_id=child_id).delete()
-            db.query(Week1Progress).filter_by(child_id=child_id).delete()
-            db.execute(delete(SignalEvent).where(SignalEvent.child_id == child_id))
-            session_ids = [s.id for s in db.query(ChildSession).filter_by(child_id=child_id)]
-            db.query(ActivityRun).filter(ActivityRun.session_id.in_(session_ids)).delete(
-                synchronize_session=False
-            )
-            db.query(ChildSession).filter_by(child_id=child_id).delete()
             db.query(Child).filter_by(id=child_id).delete()
             db.query(Guardian).filter_by(id=guardian_id).delete()
             db.commit()

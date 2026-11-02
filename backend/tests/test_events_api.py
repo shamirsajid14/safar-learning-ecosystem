@@ -2,19 +2,16 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 
-from app.db import SessionLocal
 from app.main import app
-from app.models import SignalEvent
 
 client = TestClient(app)
 
 
-def _make_event(event_id: uuid.UUID) -> dict:
+def _make_event(event_id: uuid.UUID, child_id: uuid.UUID) -> dict:
     return {
         "event_id": str(event_id),
-        "child_id": str(uuid.uuid4()),
+        "child_id": str(child_id),
         "session_id": str(uuid.uuid4()),
         "activity_run_id": str(uuid.uuid4()),
         "activity": "stars_not_clouds",
@@ -25,25 +22,16 @@ def _make_event(event_id: uuid.UUID) -> dict:
     }
 
 
-def test_events_batch_is_idempotent() -> None:
-    event_ids = [uuid.uuid4(), uuid.uuid4()]
-    events = [_make_event(eid) for eid in event_ids]
+def test_events_batch_is_idempotent(child_id: uuid.UUID) -> None:
+    events = [_make_event(uuid.uuid4(), child_id) for _ in range(2)]
 
-    try:
-        first = client.post("/events/batch", json={"events": events})
-        assert first.status_code == 200
-        assert first.json() == {"accepted": 2, "duplicates": 0, "rejected": 0}
+    first = client.post("/events/batch", json={"events": events})
+    assert first.status_code == 200
+    assert first.json() == {"accepted": 2, "duplicates": 0, "rejected": 0}
 
-        second = client.post("/events/batch", json={"events": events})
-        assert second.status_code == 200
-        assert second.json() == {"accepted": 0, "duplicates": 2, "rejected": 0}
-    finally:
-        db = SessionLocal()
-        try:
-            db.execute(delete(SignalEvent).where(SignalEvent.event_id.in_(event_ids)))
-            db.commit()
-        finally:
-            db.close()
+    second = client.post("/events/batch", json={"events": events})
+    assert second.status_code == 200
+    assert second.json() == {"accepted": 0, "duplicates": 2, "rejected": 0}
 
 
 def test_events_batch_empty() -> None:
@@ -52,27 +40,18 @@ def test_events_batch_empty() -> None:
     assert response.json() == {"accepted": 0, "duplicates": 0, "rejected": 0}
 
 
-def test_events_batch_rejects_unregistered_activity() -> None:
-    valid_id = uuid.uuid4()
-    bad_event = _make_event(uuid.uuid4())
+def test_events_batch_rejects_unregistered_activity(child_id: uuid.UUID) -> None:
+    bad_event = _make_event(uuid.uuid4(), child_id)
     bad_event["activity"] = "not_a_real_activity"
-    events = [_make_event(valid_id), bad_event]
+    events = [_make_event(uuid.uuid4(), child_id), bad_event]
 
-    try:
-        response = client.post("/events/batch", json={"events": events})
-        assert response.status_code == 200
-        assert response.json() == {"accepted": 1, "duplicates": 0, "rejected": 1}
-    finally:
-        db = SessionLocal()
-        try:
-            db.execute(delete(SignalEvent).where(SignalEvent.event_id == valid_id))
-            db.commit()
-        finally:
-            db.close()
+    response = client.post("/events/batch", json={"events": events})
+    assert response.status_code == 200
+    assert response.json() == {"accepted": 1, "duplicates": 0, "rejected": 1}
 
 
-def test_events_batch_all_rejected_skips_insert() -> None:
-    bad_event = _make_event(uuid.uuid4())
+def test_events_batch_all_rejected_skips_insert(child_id: uuid.UUID) -> None:
+    bad_event = _make_event(uuid.uuid4(), child_id)
     bad_event["activity"] = "not_a_real_activity"
 
     response = client.post("/events/batch", json={"events": [bad_event]})

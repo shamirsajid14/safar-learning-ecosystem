@@ -20,8 +20,7 @@ def _delete_session(session_id: uuid.UUID) -> None:
         db.close()
 
 
-def test_create_session_starts_open_with_no_end_time() -> None:
-    child_id = uuid.uuid4()
+def test_create_session_starts_open_with_no_end_time(child_id: uuid.UUID) -> None:
     response = client.post(
         "/sessions",
         json={"child_id": str(child_id), "device_info": {"os": "android"}, "mood_before": 1},
@@ -39,8 +38,8 @@ def test_create_session_starts_open_with_no_end_time() -> None:
         _delete_session(uuid.UUID(response.json()["id"]))
 
 
-def test_create_session_defaults_device_info_to_empty_dict() -> None:
-    response = client.post("/sessions", json={"child_id": str(uuid.uuid4())})
+def test_create_session_defaults_device_info_to_empty_dict(child_id: uuid.UUID) -> None:
+    response = client.post("/sessions", json={"child_id": str(child_id)})
     try:
         assert response.status_code == 201
         assert response.json()["device_info"] == {}
@@ -48,8 +47,8 @@ def test_create_session_defaults_device_info_to_empty_dict() -> None:
         _delete_session(uuid.UUID(response.json()["id"]))
 
 
-def test_update_session_sets_ended_at_and_mood_after() -> None:
-    created = client.post("/sessions", json={"child_id": str(uuid.uuid4())})
+def test_update_session_sets_ended_at_and_mood_after(child_id: uuid.UUID) -> None:
+    created = client.post("/sessions", json={"child_id": str(child_id)})
     session_id = created.json()["id"]
     try:
         response = client.patch(f"/sessions/{session_id}", json={"mood_after": 2})
@@ -61,8 +60,8 @@ def test_update_session_sets_ended_at_and_mood_after() -> None:
         _delete_session(uuid.UUID(session_id))
 
 
-def test_update_session_is_idempotent_about_ended_at() -> None:
-    created = client.post("/sessions", json={"child_id": str(uuid.uuid4())})
+def test_update_session_is_idempotent_about_ended_at(child_id: uuid.UUID) -> None:
+    created = client.post("/sessions", json={"child_id": str(child_id)})
     session_id = created.json()["id"]
     try:
         first = client.patch(f"/sessions/{session_id}", json={})
