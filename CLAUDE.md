@@ -409,6 +409,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 7. [x] Scoring extractor for `stars_not_clouds`
 8. [x] Plan engine v0 + fake-child tests
 9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev — rewritten for the whole 2026-10-19 week-1 design; handover to the Flutter dev still pending
+10. [x] Flutter foundations (`app/`): project, Urdu/Roman Urdu/English localisation, API client, phone-OTP login, offline event queue. Device run blocked on the missing Android NDK (see the 2026-11-03 build log)
 
 ## 14. Build log
 
@@ -421,6 +422,33 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-11-03 (Flutter app, slice 1: foundations)
+- Built: the Flutter project in `app/` (package `safar`, org `org.mediatiz.safar`; Android and web targets), with no onboarding, games or dashboards yet.
+  - **Languages:** ARB files for `en`, `ur` (Urdu script, right-to-left) and `ur_Latn` (Roman Urdu), plus an app-bar language switch that remembers the choice. Roman Urdu is its own locale rather than a variant of `ur`: it is a different script with its own strings, and it runs left-to-right. Flutter would lay out anything with language code `ur` right-to-left, so the app sets the direction from the chosen language. Keeping the language code `ur` lets voice lines be shared between Urdu and Roman Urdu later.
+  - **API client** (`lib/api/`): dio, with a base URL from `--dart-define=API_BASE_URL` (debug default `http://10.0.2.2:<API_DEV_PORT>` on Android, `localhost` on web), typed models for `/auth/otp/request`, `/auth/otp/verify`, `/auth/me` and `/events/batch`, and errors mapped to kinds. Error text never includes request bodies, and there is no HTTP logging, so phone numbers stay out of logs.
+  - **Auth:** the bearer token lives in `flutter_secure_storage`. A 401 on an authenticated call signs the device out. Offline at start-up, a stored token is trusted.
+  - **Login screens:** phone number, then code. One question per screen, big buttons, digits always left-to-right. `dev_code` is shown in debug builds only.
+  - **Offline event queue** (`lib/events/`, sqflite): each event gets a UUID v4 on the tablet when it happens and is written to SQLite before any network call. Pending events go oldest-first in batches of 50 to `POST /events/batch`, and a row is deleted only once the server has answered for it (accepted or duplicate). Network, 5xx, 429, 401 and other errors keep everything and retry with exponential backoff (2 s doubling to 5 min, jittered). When the server refuses events (per-event `rejected`, or a 422 for the batch), the queue re-sends that batch one event at a time to find them and parks them on the device, never deleting them. The app never sends `source`.
+  - **Debug screen** (debug builds only): queue length, held-back count and last sync result, plus a "sync now" button and a way to queue 3 test `stars_not_clouds` v2 events for a child id. A `[event_queue] sync …` log line gives counts only.
+- Files: `app/` (`pubspec.yaml`, `l10n.yaml`, `lib/{main,app,config,services,locale_controller}.dart`, `lib/api/`, `lib/auth/`, `lib/events/`, `lib/ui/`, `lib/l10n/` with generated `gen/`, `test/`, `test_e2e/`, `integration_test/`, Android manifests: INTERNET permission, `supportsRtl`, cleartext HTTP for the debug build only), `PROJECT.md`, `CLAUDE.md`.
+- Verified:
+  - 43 unit and widget tests pass; `flutter analyze` is clean and `dart format` is applied.
+    - Queue: persistence across a restart, batching and order, retry for each error kind, auto-sync backoff, a lost response re-sent as duplicates, refused and malformed events parked, concurrent syncs sharing one pass.
+    - API client: request shapes, the bearer header and error mapping.
+    - Login screens: the full flow, validation, a wrong code, offline, Urdu right-to-left and Roman Urdu left-to-right, a saved token, and no overflow at tablet landscape, tablet portrait and phone sizes in all three languages.
+  - `flutter build web --debug` builds.
+  - **End to end on the host against the real backend** (`flutter test test_e2e --dart-define=E2E_API_BASE_URL=…`): signed in through the real screens with the dev code, onboarded a test child through `POST /onboarding` as that guardian, queued 3 events from the debug screen and synced them, synced 3 more and re-sent the same 3 (the server reported 3 duplicates), and had an event for a child the guardian can't play as parked. Postgres then held exactly 6 `signal_events` rows for the child, all `source = game`, with one row each for the re-sent ids.
+- Not verified:
+  - **The Android emulator.** Flutter 3.47's Gradle plugin forces an NDK download for every Android app (`forceNdkDownload`), and NDK 28.2.13676358 isn't installed here, so `assembleDebug` fails before building anything. `integration_test/foundations_test.dart`, the same flow on a device with real secure storage, is written but has never run. Installing that NDK (Android Studio → SDK Manager → NDK (Side by side) 28.2.13676358) should unblock it.
+  - **The web build against the backend.** The backend has no CORS middleware (an `OPTIONS` preflight gets a 405), so a browser can't call it from another origin. This matters for the dashboards (D5) and is a backend change.
+- Next: slice 2 (onboarding), once the NDK is installed and the device integration test passes.
+- Notes/gotchas:
+  - On this machine port 8000 is taken by another project's Django server (on 127.0.0.1), so the emulator's 10.0.2.2:8000 would reach the wrong server. This slice used the backend on 8010 (`--dart-define=API_DEV_PORT=8010`).
+  - `sqflite_common_ffi` is pinned below 2.4 (sqlite3 2.x), because sqlite3 3.x builds SQLite through native-asset hooks.
+  - Host widget tests that do real HTTP have to start requests in the test zone and let real time pass with `runAsync` between pumps (`_io` in `integration_test/foundations_flow.dart`). A request started inside `runAsync` hangs on the connection pooled in the fake zone. `flutter_test` also answers every real HTTP request with 400 until `HttpOverrides.global = null` is set.
+  - The Urdu and Roman Urdu strings are a first draft and need a native speaker's review.
+  - The Android application id is the template's `org.mediatiz.safar.safar`. Change it before the first release build if the owner prefers `org.mediatiz.safar`.
 
 ### 2026-10-29 (auth, tutor safety, confidence trial, remaining backend)
 - Built, in five commits:
