@@ -80,6 +80,23 @@ The authoritative list is `app/scoring/dimensions.py`. `recompute_scores` raises
 
 ---
 
+## `activity_version` strings (2026-11-03)
+
+Every event carries `activity_version`, a semantic version for that activity's payload. A major version changes when an existing field changes meaning or a required field is added. A minor version adds optional fields that older scoring ignores. A patch changes nothing in the payload. Send exactly these strings:
+
+| Activity | `activity_version` | Payload |
+|---|---|---|
+| `stars_not_clouds` | `2.0.0` | v2: one `response` per trial, with `trial_type`, `responded` and `reaction_ms` |
+| `watch_the_pond` | `2.0.0` | v2: one `response` per trial, including `distractor` |
+| `read_and_answer` | `2.0.0` | v2: the decoding probe first |
+| `how_does_she_feel` | `2.0.0` | v2: `target` and `selected`; the server works out correctness |
+| `oops_try_again` | `1.1.0` | adds `setback_id` |
+| `follow_instructions` | `1.1.0` | adds `phase: "vocab_check"` |
+| `story_and_questions` | `1.1.0` | adds the sub-score fields |
+| every other activity | `1.0.0` | as documented in its section |
+
+Scoring decides which format an event uses from the payload's shape, not from this string, so a v1 payload still scores as v1. The string is still required: it is stored with every event, so a later payload change can be told apart in the data (rule #7). The app should never send a version that isn't in this table. If a payload has to change, update this table first.
+
 ## `stars_not_clouds` — scored, `app/scoring/stars_not_clouds.py`
 
 Go/no-go, two runs (days 1 and 4).

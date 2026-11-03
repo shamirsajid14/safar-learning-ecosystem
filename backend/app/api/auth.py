@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import otp
+from app.auth import otp, refresh
 from app.auth.deps import current_user, require_roles
 from app.auth.tokens import issue_token
 from app.config import settings
@@ -12,12 +12,26 @@ from app.schemas.auth import (
     OtpRequestOut,
     OtpVerifyIn,
     PhoneIn,
+    RefreshIn,
     StaffUserIn,
     TokenOut,
     UserOut,
 )
 
 router = APIRouter(tags=["auth"])
+
+
+def _tokens(db: Session, user: User) -> TokenOut:
+    """A new access + refresh pair for this user. Commits."""
+    refresh_token = refresh.issue(db, user.id)
+    db.commit()
+    return TokenOut(
+        access_token=issue_token(user.id),
+        refresh_token=refresh_token,
+        expires_in=settings.token_ttl_hours * 3600,
+        user_id=user.id,
+        role=user.role,
+    )
 
 
 @router.post("/auth/otp/request", response_model=OtpRequestOut)
@@ -58,9 +72,33 @@ def verify_otp(body: OtpVerifyIn, db: Session = Depends(get_db)) -> TokenOut:
     elif not user.is_active:
         db.commit()
         raise HTTPException(status_code=401, detail="account not active")
+    db.flush()
+    return _tokens(db, user)
+
+
+@router.post("/auth/refresh", response_model=TokenOut)
+def refresh_tokens(body: RefreshIn, db: Session = Depends(get_db)) -> TokenOut:
+    try:
+        user, new_refresh = refresh.rotate(db, body.refresh_token)
+    except refresh.RefreshError as exc:
+        db.rollback()
+        raise HTTPException(status_code=401, detail="sign in again") from exc
     db.commit()
-    db.refresh(user)
-    return TokenOut(access_token=issue_token(user.id), user_id=user.id, role=user.role)
+    return TokenOut(
+        access_token=issue_token(user.id),
+        refresh_token=new_refresh,
+        expires_in=settings.token_ttl_hours * 3600,
+        user_id=user.id,
+        role=user.role,
+    )
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(body: RefreshIn, db: Session = Depends(get_db)) -> None:
+    """Sign this device out. The access token stays valid until it expires, so the app
+    should also forget it."""
+    refresh.revoke(db, body.refresh_token)
+    db.commit()
 
 
 @router.get("/auth/me", response_model=UserOut)

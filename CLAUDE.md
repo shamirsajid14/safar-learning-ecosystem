@@ -183,6 +183,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
 | `users` | id, role (guardian/teacher/therapist/admin), phone (unique, login), name?, guardian_id? (guardians only), is_active, created_at |
 | `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, created_at |
+| `refresh_tokens` | id, user_id, token_hash (HMAC), expires_at (90 days), revoked_at?, created_at — one per device sign-in, rotated on every use |
 | `care_team_grants` | id, child_id, user_id, role (teacher/therapist), granted_by, granted_at, revoked_at? |
 | `access_log` | id, user_id?, role, child_id, access (view/play/manage/clinical), method, path, granted, at — every human access to a child's data, refusals included (D6) |
 | `tutor_turns` | id, child_id, conversation_id, module?, speaker (child/tutor), text, language (ur/roman/en), handled_by (model / template:<name>), model?, prompt_version?, safety jsonb, input/output_tokens?, created_at, review_rating?, review_note?, reviewed_by?, reviewed_at? — admin-readable only |
@@ -202,7 +203,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | PATCH | `/sessions/{id}` | end session, mood after |
 | POST | `/activity-runs` | start activity |
 | PATCH | `/activity-runs/{id}` | complete/skip/quit |
-| POST | `/events/batch` | ingest events (idempotent) |
+| POST | `/events/batch` | ingest events (idempotent); the response lists each refused event with a reason (`unregistered_activity`, `no_access`) |
 | GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus week-1 `reoffer` of earlier skips |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
 | POST | `/children/{id}/score` | (internal/dev) recompute scores |
@@ -213,6 +214,8 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | GET | `/children/{id}/support-signals` | list a child's support signals |
 | PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
 | POST | `/auth/otp/request`, `/auth/otp/verify` | phone OTP login; an unknown phone becomes a guardian account |
+| POST | `/auth/refresh` | trade a refresh token for a new access + refresh pair (rotates; replaying a spent token signs the user out everywhere) |
+| POST | `/auth/logout` | revoke this device's refresh token |
 | GET | `/auth/me` | the signed-in user |
 | POST | `/users` | admin creates teacher/therapist/admin accounts |
 | POST/GET/DELETE | `/children/{id}/care-team[/{grant_id}]` | guardian gives/lists/revokes teacher or therapist access |
@@ -422,6 +425,20 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-11-03 (backend contract fixes for the app)
+- Built: the four contract gaps the Flutter foundations slice reported.
+  - **CORS** (`app/main.py`): browsers can call the API, for the Flutter web dashboards (D5). In development any `http://localhost` or `http://127.0.0.1` port is allowed (`flutter run -d chrome` picks a random port). Elsewhere only `CORS_ORIGINS` (comma-separated) is allowed. Credentials stay off because auth is a bearer header.
+  - **Refused events are named:** `POST /events/batch` now returns `rejected_events: [{event_id, reason}]` with reason `unregistered_activity` or `no_access`, alongside the existing counts. The app can park exactly those events instead of re-sending one at a time to find them.
+  - **`activity_version` strings:** a table in `docs/activity-signal-map.md` gives the exact string per activity: `2.0.0` for the four v2 payloads, `1.1.0` for the three with added optional fields, `1.0.0` otherwise. Scoring still reads the payload's shape, not the string.
+  - **Refresh tokens** (`app/auth/refresh.py`, table `refresh_tokens`, migration `3f8b25a0d7e4`): `/auth/otp/verify` now also returns `refresh_token` and `expires_in`. `POST /auth/refresh` rotates the refresh token on every use; replaying a spent one revokes all of that user's tokens. `POST /auth/logout` revokes one. Refresh tokens last 90 days (`REFRESH_TTL_DAYS`) and are stored as HMACs only. Access tokens still last 7 days, so the current app keeps working until it adopts refresh.
+- Files: `backend/app/{main,config}.py`, `backend/app/auth/refresh.py`, `backend/app/api/{auth,events}.py`, `backend/app/models/{auth,__init__}.py`, `backend/app/schemas/{auth,events}.py`, `backend/alembic/versions/3f8b25a0d7e4_refresh_tokens.py`, `backend/tests/{test_refresh_and_cors,test_events_api,test_auth_api}.py`, `docs/activity-signal-map.md`, `.env.example`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 379 tests pass. ruff, black and mypy are clean. The migration round-trips and `alembic check` shows no drift.
+- Next:
+  - (a) In the app (Flutter developer): store and use the refresh token, park events from `rejected_events`, and switch the debug events to the version table.
+  - (b) Once the app refreshes, shorten `TOKEN_TTL_HOURS`, e.g. to 12.
+  - (c) The `claude/child-fks` branch adds a migration on the same parent (`2e7a14f9c6d3`). When the branches meet, re-parent one of the two migrations (or add an Alembic merge revision) so there's a single head.
+- Notes/gotchas: Docker Desktop failed to start again because of the stale-socket problem in `%LOCALAPPDATA%\Docker\run`. Moving `run` and the `docker-secrets-engine` folder aside and starting Docker once fixed it, as before.
 
 ### 2026-11-03 (Flutter app, slice 1: foundations)
 - Built: the Flutter project in `app/` (package `safar`, org `org.mediatiz.safar`; Android and web targets), with no onboarding, games or dashboards yet.

@@ -13,8 +13,10 @@ class Settings(BaseSettings):
     minio_bucket: str = "media"
 
     jwt_secret: str = "dev-only-secret-change-me-for-any-real-deployment"
-    # A tablet stays signed in for a week; there are no refresh tokens yet.
+    # Access tokens are short-ish; the app renews them with a refresh token
+    # (POST /auth/refresh), which rotates on every use and lasts refresh_ttl_days.
     token_ttl_hours: int = 24 * 7
+    refresh_ttl_days: int = 90
     otp_ttl_minutes: int = 5
     otp_max_attempts: int = 5
     # At most this many codes per phone in any 10-minute window.
@@ -22,6 +24,11 @@ class Settings(BaseSettings):
     # "log": print codes to the server log (development only). A real SMS provider is
     # still to be chosen; until then production refuses to send codes.
     sms_provider: str = "log"
+
+    # Browser origins allowed to call the API (the Flutter web dashboards, D5), comma-
+    # separated. In development any localhost / 127.0.0.1 port is also allowed, since
+    # `flutter run -d chrome` picks a random port.
+    cors_origins: str = ""
 
     # Tutor (decision log 2026-09-29: behind a feature flag, adults first).
     tutor_enabled: bool = False
