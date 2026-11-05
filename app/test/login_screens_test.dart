@@ -24,7 +24,7 @@ class _Harness {
     api = ApiClient(
       baseUrl: 'http://backend.test',
       tokenStore: tokens,
-      onUnauthorized: () => auth.handleUnauthorized(),
+      onSessionEnded: () => auth.handleSessionEnded(),
       dio: Dio()..httpClientAdapter = http,
     );
     auth = AuthController(api: api, tokenStore: tokens);
@@ -40,12 +40,15 @@ class _Harness {
             ? const FakeResponse(200, {
                 'access_token': 'jwt',
                 'token_type': 'bearer',
+                'refresh_token': 'refresh-1',
+                'expires_in': 604800,
                 'user_id': '7d0f7c38-7c4b-4bd4-9c7e-8f2b0f0a1a11',
                 'role': 'guardian',
               })
             : const FakeResponse(401, {'detail': 'wrong code'});
       })
-      ..on('GET', '/auth/me', (_) => const FakeResponse(200, _me));
+      ..on('GET', '/auth/me', (_) => const FakeResponse(200, _me))
+      ..on('POST', '/auth/logout', (_) => const FakeResponse(204));
   }
 
   final http = FakeHttpAdapter();
@@ -95,7 +98,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
-    expect(await h.tokens.read(), 'jwt');
+    expect((await h.tokens.read())?.accessToken, 'jwt');
+    expect((await h.tokens.read())?.refreshToken, 'refresh-1');
   });
 
   testWidgets('an invalid phone number is caught without a request', (
@@ -195,7 +199,9 @@ void main() {
 
   testWidgets('a saved token opens straight to home', (tester) async {
     final h = _Harness();
-    await h.tokens.write('jwt');
+    await h.tokens.write(
+      const StoredTokens(accessToken: 'jwt', refreshToken: 'refresh-1'),
+    );
     await h.pump(tester);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
@@ -203,6 +209,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
     expect(await h.tokens.read(), isNull);
+    final logout = h.http.requests.where((r) => r.path == '/auth/logout');
+    expect(logout.single.data, {'refresh_token': 'refresh-1'});
   });
 
   for (final (name, size) in [

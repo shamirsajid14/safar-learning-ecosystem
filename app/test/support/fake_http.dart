@@ -25,6 +25,9 @@ class RecordedRequest {
 /// tested without a network.
 class FakeHttpAdapter implements HttpClientAdapter {
   final requests = <RecordedRequest>[];
+
+  /// Answer every request after this long (real time), so concurrent calls overlap.
+  Duration latency = Duration.zero;
   final _routes = <String, FakeResponse Function(RecordedRequest)>{};
 
   void on(
@@ -48,6 +51,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
       options.data,
     );
     requests.add(request);
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
     final handler = _routes['${options.method} ${options.path}'];
     final response = handler == null
         ? const FakeResponse(404, {'detail': 'Not Found'})

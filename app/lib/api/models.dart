@@ -18,20 +18,30 @@ class OtpRequestResult {
       );
 }
 
-/// `POST /auth/otp/verify` → `TokenOut`.
+/// `POST /auth/otp/verify` and `POST /auth/refresh` → `TokenOut`.
 class TokenResult {
   const TokenResult({
     required this.accessToken,
+    required this.refreshToken,
+    required this.expiresIn,
     required this.userId,
     required this.role,
   });
 
   final String accessToken;
+
+  /// Rotates on every refresh: always keep the newest one.
+  final String refreshToken;
+
+  /// Access-token lifetime, in seconds.
+  final int expiresIn;
   final String userId;
   final String role;
 
   factory TokenResult.fromJson(Map<String, dynamic> json) => TokenResult(
     accessToken: json['access_token'] as String,
+    refreshToken: json['refresh_token'] as String,
+    expiresIn: json['expires_in'] as int,
     userId: json['user_id'] as String,
     role: json['role'] as String,
   );

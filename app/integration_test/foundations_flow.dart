@@ -12,8 +12,10 @@
 // same flow works under the host test binding (fake clock) and on a device.
 import 'dart:math';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safar/api/api_client.dart';
 import 'package:safar/app.dart';
 import 'package:safar/events/queued_event.dart';
 import 'package:safar/services.dart';
@@ -85,33 +87,46 @@ Future<void> runFoundationsFlow(WidgetTester tester, Services services) async {
   await tester.enterText(find.byKey(const Key('code-field')), code);
   await tester.tap(find.byKey(const Key('verify-code')));
   await _pumpUntil(tester, find.byKey(const Key('signed-in')));
-  expect(
-    await _io(tester, services.auth.tokenStore.read),
-    isNotNull,
-    reason: 'token stored',
-  );
+  final first = await _io(tester, services.auth.tokenStore.read);
+  expect(first?.refreshToken, isNotNull, reason: 'both tokens stored');
+  expect(first?.accessExpiresAt, isNotNull);
   expect(services.auth.user?.role, 'guardian');
+
+  // 1b. Refresh: concurrent callers share one rotation, and the new pair is saved.
+  final refreshes = await _io(
+    tester,
+    () => Future.wait([
+      services.api.refresh(staleAccessToken: first!.accessToken),
+      services.api.refresh(staleAccessToken: first.accessToken),
+    ]),
+  );
+  expect(refreshes, everyElement(RefreshResult.refreshed));
+  final second = await _io(tester, services.auth.tokenStore.read);
+  expect(second!.refreshToken, isNot(first!.refreshToken));
+  expect(second.accessToken, isNot(first.accessToken));
+  expect(
+    (await _io(tester, services.api.me)).role,
+    'guardian',
+    reason: 'the new access token works',
+  );
 
   // 2. Onboard a test child as this guardian. The onboarding screens are the next
   // slice; this is test data only.
   final onboarded = await _io(
     tester,
-    () => services.api.dio.post<Map<String, dynamic>>(
-      '/onboarding',
-      data: {
-        'guardian_name': 'Integration Test',
-        'guardian_relationship': 'guardian',
-        'guardian_phone': phone,
-        'child_name': 'Test Child',
-        'date_of_birth': '2018-05-01',
-        'area': 'other',
-        'schooling': 'home_school',
-        'home_languages': ['urdu'],
-        'consent': {'terms': true, 'audio': false, 'video': false},
-      },
-    ),
+    () => services.api.postJson('/onboarding', {
+      'guardian_name': 'Integration Test',
+      'guardian_relationship': 'guardian',
+      'guardian_phone': phone,
+      'child_name': 'Test Child',
+      'date_of_birth': '2018-05-01',
+      'area': 'other',
+      'schooling': 'home_school',
+      'home_languages': ['urdu'],
+      'consent': {'terms': true, 'audio': false, 'video': false},
+    }),
   );
-  final childId = onboarded.data!['child_id'] as String;
+  final childId = onboarded['child_id'] as String;
   // ignore: avoid_print
   print('E2E_CHILD_ID=$childId');
 
@@ -173,6 +188,29 @@ Future<void> runFoundationsFlow(WidgetTester tester, Services services) async {
 
   // ignore: avoid_print
   print('E2E_EVENT_IDS=${again.map((e) => e.eventId).join(',')}');
+
+  // 6. Sign out from the home screen: the refresh token is revoked on the server.
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  final beforeLogout = (await _io(tester, services.auth.tokenStore.read))!;
+  await tester.tap(find.byKey(const Key('sign-out')));
+  await _pumpUntil(tester, find.byKey(const Key('phone-field')));
+  expect(await _io(tester, services.auth.tokenStore.read), isNull);
+  final status = await _io(
+    tester,
+    () => services.api.dio
+        .post<dynamic>(
+          '/auth/refresh',
+          data: {'refresh_token': beforeLogout.refreshToken},
+        )
+        .then(
+          (r) => r.statusCode,
+          onError: (Object e) {
+            return (e as DioException).response?.statusCode;
+          },
+        ),
+  );
+  expect(status, 401, reason: 'logout revoked the refresh token');
   await tester.pumpWidget(const SizedBox());
   // Let the HTTP client's idle keep-alive timer run out.
   services.api.dio.close(force: true);

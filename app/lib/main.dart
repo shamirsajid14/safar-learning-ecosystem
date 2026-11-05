@@ -31,7 +31,7 @@ Future<Services> createServices(
   final api = ApiClient(
     baseUrl: config.apiBaseUrl,
     tokenStore: tokens,
-    onUnauthorized: () => auth.handleUnauthorized(),
+    onSessionEnded: () => auth.handleSessionEnded(),
   );
   auth = AuthController(api: api, tokenStore: tokens);
   final locale = LocaleController(
