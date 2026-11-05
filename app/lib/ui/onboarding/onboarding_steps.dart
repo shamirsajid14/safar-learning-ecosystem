@@ -710,8 +710,11 @@ class _ReviewStep extends StatelessWidget {
       if (c.steps.contains(OnboardingStep.guardian))
         (
           l10n.onbReviewGuardian,
-          '${a.guardianName.trim()}, '
-              '${a.guardianRelationship == null ? '' : l10n.relationship(a.guardianRelationship!)}',
+          [
+            a.guardianName.trim(),
+            if (a.guardianRelationship != null)
+              l10n.relationship(a.guardianRelationship!),
+          ].join(Directionality.of(context) == TextDirection.rtl ? '، ' : ', '),
           OnboardingStep.guardian,
         ),
       (l10n.onbReviewChild, a.childName.trim(), OnboardingStep.childName),
@@ -784,7 +787,7 @@ class _ReviewStep extends StatelessWidget {
                         if (step != null && c.serverErrors.containsKey(step))
                           Text(
                             c.serverErrors[step]!.join(' '),
-                            style: TextStyle(color: theme.colorScheme.error),
+                            style: TextStyle(color: theme.colorScheme.tertiary),
                           ),
                       ],
                     ),

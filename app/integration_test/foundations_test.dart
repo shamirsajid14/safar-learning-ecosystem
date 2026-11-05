@@ -12,6 +12,7 @@ import 'package:safar/auth/token_store.dart';
 import 'package:safar/config.dart';
 import 'package:safar/locale_controller.dart';
 import 'package:safar/main.dart';
+import 'package:safar/onboarding/onboarding_store.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'foundations_flow.dart';
@@ -27,10 +28,13 @@ void main() {
     final dbPath = p.join(await getDatabasesPath(), 'it_event_queue.db');
     await deleteDatabase(dbPath);
 
+    final onboarding = SecureOnboardingStore();
+    await onboarding.clearAll();
     final services = await createServices(
       AppConfig.fromEnvironment(),
       tokenStore: tokens,
       languageStore: MemoryLanguageStore(),
+      onboardingStore: onboarding,
       queueDbPath: dbPath,
     );
     await runFoundationsFlow(tester, services);

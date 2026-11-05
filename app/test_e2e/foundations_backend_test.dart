@@ -15,6 +15,7 @@ import 'package:safar/auth/token_store.dart';
 import 'package:safar/config.dart';
 import 'package:safar/locale_controller.dart';
 import 'package:safar/main.dart';
+import 'package:safar/onboarding/onboarding_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../integration_test/foundations_flow.dart';
@@ -36,6 +37,7 @@ void main() {
           const AppConfig(apiBaseUrl: _baseUrl),
           tokenStore: MemoryTokenStore(),
           languageStore: MemoryLanguageStore(),
+          onboardingStore: MemoryOnboardingStore(),
           queueDbPath: p.join(dir.path, 'queue.db'),
         );
       }))!;

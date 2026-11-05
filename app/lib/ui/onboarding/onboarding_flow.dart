@@ -131,28 +131,46 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                                 key: ValueKey(c.step),
                                 child: OnboardingStepView(controller: c),
                               ),
-                              if (messages.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Semantics(
-                                  liveRegion: true,
-                                  child: Text(
-                                    messages.join('\n'),
-                                    key: const Key('onb-message'),
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .error,
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                       ),
                     ),
                   ),
+                  // Messages sit just above the buttons, so they are always in
+                  // view, even when the question is taller than the screen. A calm colour,
+                  // not an error red: nothing here is a failure (rule #5).
+                  if (messages.isNotEmpty)
+                    Material(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  messages.join('\n'),
+                                  key: const Key('onb-message'),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   _BottomBar(
                     back: canGoBack && !submitting
                         ? () {

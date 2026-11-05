@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Layout-review screenshots (integration_test/onboarding_screenshots_test.dart)
+/screenshots/

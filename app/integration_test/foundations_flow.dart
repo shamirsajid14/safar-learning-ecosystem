@@ -1,12 +1,13 @@
-// The foundations slice, end to end against a real local backend. Shared by the
-// device runner (integration_test/foundations_test.dart) and the host runner
+// Slices 1 and 2, end to end against a real local backend. Shared by the device
+// runner (integration_test/foundations_test.dart) and the host runner
 // (test_e2e/foundations_backend_test.dart).
 //
 // It signs in through the real login screens (reading the debug-only dev code),
-// onboards a test child through the API as that guardian, queues events through the
-// debug screen and the queue, syncs them, re-sends them, and sends one event for a
-// child this guardian can't play as. It prints the child id and event ids so the rows
-// can be checked in signal_events.
+// onboards a first child through the onboarding screens, adds a sibling from the
+// child picker, picks a child, then queues events through the debug screen and the
+// queue, syncs them, re-sends them, and sends one event for a child this guardian
+// can't play as. It prints the child ids and event ids so the rows can be checked in
+// Postgres.
 //
 // Waits on real I/O let real time pass (`tester.runAsync`) and pump in between, so the
 // same flow works under the host test binding (fake clock) and on a device.
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safar/api/api_client.dart';
 import 'package:safar/app.dart';
 import 'package:safar/events/queued_event.dart';
+import 'package:safar/locale_controller.dart';
 import 'package:safar/services.dart';
 import 'package:uuid/uuid.dart';
 
@@ -53,6 +55,71 @@ Future<T> _io<T>(WidgetTester tester, Future<T> Function() f) async {
   return future;
 }
 
+Future<void> _tapKey(WidgetTester tester, String key) async {
+  final finder = find.byKey(Key(key));
+  await _pumpUntil(tester, finder);
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+  await tester.pump();
+}
+
+/// Answers the onboarding questions through the screens.
+Future<void> _onboard(
+  WidgetTester tester, {
+  required String childName,
+  required bool askGuardian,
+  String? newSchool,
+}) async {
+  await _tapKey(tester, 'consent-terms');
+  await _tapKey(tester, 'consent-audio');
+  await _tapKey(tester, 'onb-next');
+  if (askGuardian) {
+    await _pumpUntil(tester, find.byKey(const Key('guardian-name')));
+    await tester.enterText(
+      find.byKey(const Key('guardian-name')),
+      'E2E Guardian',
+    );
+    await _tapKey(tester, 'choice-mother');
+    await _tapKey(tester, 'onb-next');
+  }
+  await _pumpUntil(tester, find.byKey(const Key('child-name')));
+  await tester.enterText(find.byKey(const Key('child-name')), childName);
+  await _tapKey(tester, 'onb-next');
+
+  await _tapKey(tester, 'dob-pick');
+  await _pumpUntil(tester, find.byType(DatePickerDialog));
+  final ok = MaterialLocalizations.of(
+    tester.element(find.byType(DatePickerDialog)),
+  ).okButtonLabel;
+  await tester.tap(find.text(ok));
+  await _pumpUntil(tester, find.byKey(const Key('dob-value')));
+  await _tapKey(tester, 'onb-next');
+
+  await _tapKey(tester, 'choice-other'); // area
+  await _tapKey(tester, 'onb-next');
+  if (newSchool != null) {
+    await _tapKey(tester, 'choice-school');
+    await _tapKey(tester, 'onb-next');
+    await _tapKey(tester, 'school-not-listed');
+    await _pumpUntil(tester, find.byKey(const Key('school-new-name')));
+    await tester.enterText(find.byKey(const Key('school-new-name')), newSchool);
+    await _tapKey(tester, 'onb-next');
+    await _tapKey(tester, 'choice-2'); // grade
+    await _tapKey(tester, 'onb-next');
+  } else {
+    await _tapKey(tester, 'choice-home_school');
+    await _tapKey(tester, 'onb-next');
+  }
+  await _tapKey(tester, 'choice-urdu');
+  await _tapKey(tester, 'choice-english');
+  await _tapKey(tester, 'onb-next');
+  await _tapKey(tester, 'choice-female'); // gender
+  await _tapKey(tester, 'onb-next');
+  await _tapKey(tester, 'onb-skip'); // avatar
+  await _tapKey(tester, 'onb-submit');
+}
+
 QueuedEvent _trial(String childId, Map<String, dynamic> payload) {
   const uuid = Uuid();
   return QueuedEvent.create(
@@ -71,6 +138,8 @@ Future<void> runFoundationsFlow(WidgetTester tester, Services services) async {
   // Manual syncs only, so every count below is deterministic.
   services.auth.addListener(queue.stop);
 
+  // English, chosen explicitly: the finders below read English text.
+  await _io(tester, () => services.locale.set(AppLanguage.english));
   await tester.pumpWidget(SafarApp(services: services));
   await tester.pump();
 
@@ -86,7 +155,8 @@ Future<void> runFoundationsFlow(WidgetTester tester, Services services) async {
   final code = RegExp(r'\d{6}').firstMatch(devText)!.group(0)!;
   await tester.enterText(find.byKey(const Key('code-field')), code);
   await tester.tap(find.byKey(const Key('verify-code')));
-  await _pumpUntil(tester, find.byKey(const Key('signed-in')));
+  // A new guardian has no children, so onboarding starts.
+  await _pumpUntil(tester, find.byKey(const Key('consent-terms')));
   final first = await _io(tester, services.auth.tokenStore.read);
   expect(first?.refreshToken, isNotNull, reason: 'both tokens stored');
   expect(first?.accessExpiresAt, isNotNull);
@@ -110,31 +180,39 @@ Future<void> runFoundationsFlow(WidgetTester tester, Services services) async {
     reason: 'the new access token works',
   );
 
-  // 2. Onboard a test child as this guardian. The onboarding screens are the next
-  // slice; this is test data only.
-  final onboarded = await _io(
+  // 2. Onboard the first child through the screens, then add a sibling from the
+  // picker (no guardian question the second time).
+  final tag = local.substring(7);
+  await _onboard(
     tester,
-    () => services.api.postJson('/onboarding', {
-      'guardian_name': 'Integration Test',
-      'guardian_relationship': 'guardian',
-      'guardian_phone': phone,
-      'child_name': 'Test Child',
-      'date_of_birth': '2018-05-01',
-      'area': 'other',
-      'schooling': 'home_school',
-      'home_languages': ['urdu'],
-      'consent': {'terms': true, 'audio': false, 'video': false},
-    }),
+    childName: 'E2E Ali $tag',
+    askGuardian: true,
+    newSchool: 'E2E School $tag',
   );
-  final childId = onboarded['child_id'] as String;
+  await _pumpUntil(tester, find.byKey(const Key('add-child')));
+  expect(find.text('E2E Ali $tag'), findsOneWidget);
+  await _tapKey(tester, 'add-child');
+  await _pumpUntil(tester, find.byKey(const Key('consent-terms')));
+  await _onboard(tester, childName: 'E2E Sara $tag', askGuardian: false);
+  // Back on the picker (the review screen also shows the name, so wait for the
+  // picker first).
+  await _pumpUntil(tester, find.byKey(const Key('add-child')));
+  await _pumpUntil(tester, find.text('E2E Sara $tag'));
+  expect(find.text('E2E Ali $tag'), findsOneWidget);
+  final kids = services.children.children;
+  expect(kids.map((c) => c.name), ['E2E Ali $tag', 'E2E Sara $tag']);
   // ignore: avoid_print
-  print('E2E_CHILD_ID=$childId');
+  print('E2E_CHILD_IDS=${kids.map((c) => c.id).join(',')} PHONE_TAG=$tag');
+
+  // Pick the first child; the debug screen is pre-filled with their id.
+  await tester.tap(find.text('E2E Ali $tag'));
+  await _pumpUntil(tester, find.byKey(const Key('signed-in')));
+  final childId = kids.first.id;
+  expect(phone, endsWith(tag));
 
   // 3. Queue 3 events through the debug screen and sync them from it.
   await tester.tap(find.byKey(const Key('open-queue')));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('debug-child-id')), childId);
-  await tester.pump();
+  await _pumpUntil(tester, find.byKey(const Key('add-test-events')));
   await tester.tap(find.byKey(const Key('add-test-events')));
   await _pumpUntil(tester, find.text('Waiting to send: 3'));
   await tester.tap(find.byKey(const Key('sync-now')));
