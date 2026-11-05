@@ -124,3 +124,118 @@ class EventBatchResult {
   String toString() =>
       'accepted $accepted, duplicates $duplicates, rejected $rejected';
 }
+
+/// A school from `GET /onboarding/options`.
+class SchoolOption {
+  const SchoolOption({
+    required this.id,
+    required this.name,
+    required this.area,
+  });
+
+  final String id;
+  final String name;
+  final String area;
+
+  factory SchoolOption.fromJson(Map<String, dynamic> json) => SchoolOption(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    area: json['area'] as String,
+  );
+}
+
+/// `GET /onboarding/options` → `OptionsOut`: the keys each onboarding choice may take.
+/// Labels for them live in the app's ARB files, keyed by these values.
+class OnboardingOptions {
+  const OnboardingOptions({
+    required this.areas,
+    required this.relationships,
+    required this.grades,
+    required this.languages,
+    required this.genders,
+    required this.avatars,
+    required this.schools,
+  });
+
+  final List<String> areas;
+  final List<String> relationships;
+  final List<String> grades;
+  final List<String> languages;
+  final List<String> genders;
+  final List<String> avatars;
+  final List<SchoolOption> schools;
+
+  static List<String> _strings(Object? v) => [
+    for (final s in (v as List?) ?? const []) s as String,
+  ];
+
+  factory OnboardingOptions.fromJson(Map<String, dynamic> json) =>
+      OnboardingOptions(
+        areas: _strings(json['areas']),
+        relationships: _strings(json['relationships']),
+        grades: _strings(json['grades']),
+        languages: _strings(json['languages']),
+        genders: _strings(json['genders']),
+        avatars: _strings(json['avatars']),
+        schools: [
+          for (final s in (json['schools'] as List?) ?? const [])
+            SchoolOption.fromJson(s as Map<String, dynamic>),
+        ],
+      );
+}
+
+/// One child from `GET /me/children`.
+class ChildSummary {
+  const ChildSummary({
+    required this.id,
+    required this.name,
+    required this.dateOfBirth,
+    required this.ageBand,
+    this.avatar,
+    required this.schooling,
+    required this.homeLanguages,
+  });
+
+  final String id;
+  final String name;
+  final String dateOfBirth;
+
+  /// `5_7`, `8_10` or `11_12`.
+  final String ageBand;
+  final String? avatar;
+  final String schooling;
+  final List<String> homeLanguages;
+
+  factory ChildSummary.fromJson(Map<String, dynamic> json) => ChildSummary(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    dateOfBirth: json['date_of_birth'] as String,
+    ageBand: json['age_band'] as String,
+    avatar: json['avatar'] as String?,
+    schooling: json['schooling'] as String,
+    homeLanguages: [
+      for (final l in (json['home_languages'] as List?) ?? const [])
+        l as String,
+    ],
+  );
+}
+
+/// `POST /onboarding` → `OnboardingOut`.
+class OnboardingResult {
+  const OnboardingResult({
+    required this.guardianId,
+    required this.childId,
+    required this.ageBand,
+  });
+
+  final String guardianId;
+  final String childId;
+  final String ageBand;
+
+  factory OnboardingResult.fromJson(Map<String, dynamic> json) =>
+      OnboardingResult(
+        guardianId: json['guardian_id'] as String,
+        childId: json['child_id'] as String,
+        ageBand: json['age_band'] as String,
+      );
+}

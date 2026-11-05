@@ -64,17 +64,37 @@ class LocaleController extends ChangeNotifier {
 
   final LanguageStore store;
   AppLanguage _language;
+  bool _chosen = false;
 
   AppLanguage get language => _language;
 
+  /// Someone picked a language with the switch (now or on an earlier run).
+  bool get hasChosen => _chosen;
+
   Future<void> load() async {
-    _language = AppLanguage.fromStorage(await store.read());
+    final stored = await store.read();
+    _chosen = stored != null;
+    _language = AppLanguage.fromStorage(stored);
     notifyListeners();
   }
 
   Future<void> set(AppLanguage language) async {
     _language = language;
+    _chosen = true;
     notifyListeners();
     await store.write(language.storageValue);
+  }
+
+  /// After onboarding: if nobody has chosen a language yet, use the home languages.
+  /// Urdu at home means Urdu script; otherwise English at home means English;
+  /// anything else leaves the language as it is.
+  Future<void> suggestFromHomeLanguages(List<String> homeLanguages) async {
+    if (_chosen) return;
+    final AppLanguage? pick = homeLanguages.contains('urdu')
+        ? AppLanguage.urdu
+        : homeLanguages.contains('english')
+        ? AppLanguage.english
+        : null;
+    if (pick != null) await set(pick);
   }
 }

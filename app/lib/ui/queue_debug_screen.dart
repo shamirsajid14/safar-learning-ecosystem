@@ -9,14 +9,17 @@ import 'common.dart';
 /// Debug builds only: queue length, last sync result, and a way to queue test events
 /// for a child so the sync path can be checked against a local backend.
 class QueueDebugScreen extends StatefulWidget {
-  const QueueDebugScreen({super.key});
+  const QueueDebugScreen({super.key, this.childId});
+
+  /// Pre-fills the child the test events belong to.
+  final String? childId;
 
   @override
   State<QueueDebugScreen> createState() => _QueueDebugScreenState();
 }
 
 class _QueueDebugScreenState extends State<QueueDebugScreen> {
-  final _childId = TextEditingController();
+  late final _childId = TextEditingController(text: widget.childId ?? '');
   bool _syncing = false;
 
   @override

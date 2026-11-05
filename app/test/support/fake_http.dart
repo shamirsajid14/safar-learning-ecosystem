@@ -13,12 +13,19 @@ class FakeResponse {
 }
 
 class RecordedRequest {
-  RecordedRequest(this.method, this.path, this.headers, this.data);
+  RecordedRequest(
+    this.method,
+    this.path,
+    this.headers,
+    this.data, [
+    this.query = const {},
+  ]);
 
   final String method;
   final String path;
   final Map<String, dynamic> headers;
   final Object? data;
+  final Map<String, dynamic> query;
 }
 
 /// A Dio adapter that answers from in-memory routes, so the API client and screens are
@@ -49,6 +56,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
       options.path,
       Map<String, dynamic>.from(options.headers),
       options.data,
+      Map<String, dynamic>.from(options.queryParameters),
     );
     requests.add(request);
     if (latency > Duration.zero) await Future<void>.delayed(latency);

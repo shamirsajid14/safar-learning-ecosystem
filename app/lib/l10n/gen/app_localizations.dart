@@ -272,6 +272,647 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Event queue'**
   String get debugOpenQueue;
+
+  /// Onboarding progress line. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current} of {total}'**
+  String onbProgress(int current, int total);
+
+  /// Goes to the previous question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onbBack;
+
+  /// Goes to the next question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onbNext;
+
+  /// Skips an optional question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onbSkip;
+
+  /// Sends the onboarding answers. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get onbSubmit;
+
+  /// Title of the flow for a sibling. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a child'**
+  String get onbAddChildTitle;
+
+  /// Options could not be loaded. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t load the choices right now. Please check the internet.'**
+  String get onbOptionsFailed;
+
+  /// Retry button. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// A single-choice question has no answer yet. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose one.'**
+  String get onbChoiceRequired;
+
+  /// Consent screen title. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Before we start'**
+  String get onbConsentTitle;
+
+  /// Consent intro. CONTENT: needs legal and native-speaker review. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Safar uses your answers only to choose activities for your child. You can change these choices later in settings.'**
+  String get onbConsentIntro;
+
+  /// Required consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to Safar\'s terms of use and privacy notice'**
+  String get onbConsentTerms;
+
+  /// Explains the terms toggle. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Required. Your child\'s information is kept private and is never shared without your permission.'**
+  String get onbConsentTermsHelp;
+
+  /// Audio consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice recordings'**
+  String get onbConsentAudio;
+
+  /// Explains audio consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Some activities ask your child to speak. Can Safar keep these recordings? If you say no, your child can still play everything else.'**
+  String get onbConsentAudioHelp;
+
+  /// Video consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get onbConsentVideo;
+
+  /// Explains video consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Can Safar keep short videos from activities that use the camera? You can say no.'**
+  String get onbConsentVideoHelp;
+
+  /// Teacher-sharing consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with a teacher'**
+  String get onbConsentTeacher;
+
+  /// Explains teacher-sharing consent. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a teacher you invite see how your child is doing. You choose the teacher later.'**
+  String get onbConsentTeacherHelp;
+
+  /// Terms not accepted yet. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'To continue, please agree to the terms.'**
+  String get onbConsentTermsRequired;
+
+  /// Guardian screen title. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get onbGuardianTitle;
+
+  /// Guardian name field. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get onbGuardianName;
+
+  /// Relationship question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'You are the child\'s'**
+  String get onbGuardianRelationship;
+
+  /// Guardian name missing. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write your name.'**
+  String get onbGuardianNameRequired;
+
+  /// Relationship option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get relMother;
+
+  /// Relationship option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get relFather;
+
+  /// Relationship option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian'**
+  String get relGuardian;
+
+  /// Relationship option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get relTeacher;
+
+  /// Child name question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'What is your child\'s name or nickname?'**
+  String get onbChildNameTitle;
+
+  /// Child name missing. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write a name or nickname.'**
+  String get onbChildNameRequired;
+
+  /// DOB question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'When was your child born?'**
+  String get onbDobTitle;
+
+  /// Age range note. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Safar is made for children aged 5 to 12.'**
+  String get onbDobHelp;
+
+  /// Opens the date picker. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the date'**
+  String get onbDobPick;
+
+  /// Re-opens the date picker. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the date'**
+  String get onbDobChange;
+
+  /// DOB missing. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose the date of birth.'**
+  String get onbDobRequired;
+
+  /// Age outside 5-12. Kind, addressed to the guardian, never the child. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Safar is made for children aged 5 to 12, so this date can\'t be used. Please check it.'**
+  String get onbDobOutOfRange;
+
+  /// Area question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do you live?'**
+  String get onbAreaTitle;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Karachi'**
+  String get areaKarachi;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Lahore'**
+  String get areaLahore;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Islamabad'**
+  String get areaIslamabad;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Rawalpindi'**
+  String get areaRawalpindi;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Faisalabad'**
+  String get areaFaisalabad;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Multan'**
+  String get areaMultan;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Peshawar'**
+  String get areaPeshawar;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Quetta'**
+  String get areaQuetta;
+
+  /// Area option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Somewhere else'**
+  String get areaOther;
+
+  /// Schooling question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Does your child go to school?'**
+  String get onbSchoolingTitle;
+
+  /// Schooling option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, to a school'**
+  String get schoolingSchool;
+
+  /// Schooling option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'No, learns at home'**
+  String get schoolingHome;
+
+  /// School question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Which school?'**
+  String get onbSchoolTitle;
+
+  /// School search field. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by school name'**
+  String get onbSchoolSearch;
+
+  /// School search empty. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'No school found with that name.'**
+  String get onbSchoolNoResults;
+
+  /// Switches to typing a new school name. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'My child\'s school isn\'t in the list'**
+  String get onbSchoolNotListed;
+
+  /// Switches back to the school search. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the list instead'**
+  String get onbSchoolBackToSearch;
+
+  /// New school name field. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'School name'**
+  String get onbSchoolNewName;
+
+  /// School missing. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Please pick the school, or write its name.'**
+  String get onbSchoolRequired;
+
+  /// Grade question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Which class is your child in?'**
+  String get onbGradeTitle;
+
+  /// Grade option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Playgroup'**
+  String get gradePlaygroup;
+
+  /// Grade option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Nursery'**
+  String get gradeNursery;
+
+  /// Grade option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Prep'**
+  String get gradePrep;
+
+  /// Numbered grade option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Class {number}'**
+  String gradeClass(String number);
+
+  /// Home languages question. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Which languages do you speak at home?'**
+  String get onbLanguagesTitle;
+
+  /// Multi-select hint. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose all that apply.'**
+  String get onbLanguagesHelp;
+
+  /// No language chosen. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose at least one.'**
+  String get onbLanguagesRequired;
+
+  /// Language option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu'**
+  String get langUrdu;
+
+  /// Language option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get langEnglish;
+
+  /// Language option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Punjabi'**
+  String get langPunjabi;
+
+  /// Language option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Pashto'**
+  String get langPashto;
+
+  /// Language option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Sindhi'**
+  String get langSindhi;
+
+  /// Language option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Another language'**
+  String get langOther;
+
+  /// Gender question (optional). First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child is a'**
+  String get onbGenderTitle;
+
+  /// Optional-question hint. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'You can skip this question.'**
+  String get onbOptionalHelp;
+
+  /// Gender option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Boy'**
+  String get genderMale;
+
+  /// Gender option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Girl'**
+  String get genderFemale;
+
+  /// Gender option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get genderOther;
+
+  /// Gender option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer not to say'**
+  String get genderPreferNot;
+
+  /// Avatar question (optional). First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a picture for your child'**
+  String get onbAvatarTitle;
+
+  /// Avatar hint. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child can choose or change it later.'**
+  String get onbAvatarHelp;
+
+  /// Avatar option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Fox'**
+  String get avatarFox;
+
+  /// Avatar option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Owl'**
+  String get avatarOwl;
+
+  /// Avatar option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Panda'**
+  String get avatarPanda;
+
+  /// Avatar option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot'**
+  String get avatarRobot;
+
+  /// Avatar option. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get avatarStar;
+
+  /// Review title. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your answers'**
+  String get onbReviewTitle;
+
+  /// Edit an answer from the review screen. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get onbReviewEdit;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone'**
+  String get onbReviewPhone;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get onbReviewConsent;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get onbReviewGuardian;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Child'**
+  String get onbReviewChild;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get onbReviewDob;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get onbReviewArea;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get onbReviewSchooling;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get onbReviewGrade;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Home languages'**
+  String get onbReviewLanguages;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get onbReviewGender;
+
+  /// Review label. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get onbReviewAvatar;
+
+  /// Optional answer left empty. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Not given'**
+  String get onbNotGiven;
+
+  /// Yes. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get onbYes;
+
+  /// No. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get onbNo;
+
+  /// Consent line on the review screen. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms: {terms}. Voice: {audio}. Video: {video}. Teacher: {teacher}.'**
+  String onbConsentSummary(
+    String terms,
+    String audio,
+    String video,
+    String teacher,
+  );
+
+  /// Shown after the server refused some answers. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Some answers need another look.'**
+  String get onbSubmitNeedsLook;
+
+  /// Child picker title. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is playing?'**
+  String get pickerTitle;
+
+  /// Opens the sibling flow. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a child'**
+  String get pickerAddChild;
+
+  /// Age band on a child card. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Age {from} to {to}'**
+  String ageBand(String from, String to);
+
+  /// Placeholder home for a child. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is playing'**
+  String homePlaying(String name);
+
+  /// Back to the child picker. First draft; needs native review.
+  ///
+  /// In en, this message translates to:
+  /// **'Change child'**
+  String get homeChangeChild;
 }
 
 class _AppLocalizationsDelegate

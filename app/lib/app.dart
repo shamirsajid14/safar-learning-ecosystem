@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'auth/auth_controller.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'services.dart';
-import 'ui/home_screen.dart';
+import 'ui/children_gate.dart';
 import 'ui/login_screens.dart';
 
 class SafarApp extends StatefulWidget {
@@ -61,7 +61,7 @@ class _SafarAppState extends State<SafarApp> {
                 body: Center(child: CircularProgressIndicator()),
               ),
               AuthStatus.signedOut => const LoginFlow(),
-              AuthStatus.signedIn => const HomeScreen(),
+              AuthStatus.signedIn => const ChildrenGate(),
             },
           );
         },

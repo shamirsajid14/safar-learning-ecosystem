@@ -1,76 +1,610 @@
 {
   "@@locale": "en",
   "appTitle": "Safar",
-  "@appTitle": {"description": "App name shown in the title bar."},
+  "@appTitle": {
+    "description": "App name shown in the title bar."
+  },
   "languageLabel": "Language",
-  "@languageLabel": {"description": "Label on the language switch button."},
+  "@languageLabel": {
+    "description": "Label on the language switch button."
+  },
   "languageEnglish": "English",
-  "@languageEnglish": {"description": "Endonym: always written in English, in every locale."},
+  "@languageEnglish": {
+    "description": "Endonym: always written in English, in every locale."
+  },
   "languageUrdu": "اردو",
-  "@languageUrdu": {"description": "Endonym: always written in Urdu script, in every locale."},
+  "@languageUrdu": {
+    "description": "Endonym: always written in Urdu script, in every locale."
+  },
   "languageRomanUrdu": "Roman Urdu",
-  "@languageRomanUrdu": {"description": "Endonym: always written in Latin script, in every locale."},
+  "@languageRomanUrdu": {
+    "description": "Endonym: always written in Latin script, in every locale."
+  },
   "loginTitle": "Sign in",
-  "@loginTitle": {"description": "Title of the phone-number and code screens."},
+  "@loginTitle": {
+    "description": "Title of the phone-number and code screens."
+  },
   "loginPhonePrompt": "Your phone number",
-  "@loginPhonePrompt": {"description": "Label above the phone number field."},
+  "@loginPhonePrompt": {
+    "description": "Label above the phone number field."
+  },
   "loginPhoneInvalid": "Please enter a Pakistani mobile number, like 0300 1234567.",
-  "@loginPhoneInvalid": {"description": "Shown when the phone number is not a Pakistani mobile number."},
+  "@loginPhoneInvalid": {
+    "description": "Shown when the phone number is not a Pakistani mobile number."
+  },
   "loginSendCode": "Send me a code",
-  "@loginSendCode": {"description": "Button that asks the server to send a login code by SMS."},
+  "@loginSendCode": {
+    "description": "Button that asks the server to send a login code by SMS."
+  },
   "loginCodePrompt": "Enter the 6-digit code we sent to {phone}",
   "@loginCodePrompt": {
     "description": "Label above the code field.",
-    "placeholders": {"phone": {"type": "String", "example": "+923001234567"}}
+    "placeholders": {
+      "phone": {
+        "type": "String",
+        "example": "+923001234567"
+      }
+    }
   },
   "loginCodeInvalid": "The code has 6 digits.",
-  "@loginCodeInvalid": {"description": "Shown when the code is not 6 digits."},
+  "@loginCodeInvalid": {
+    "description": "Shown when the code is not 6 digits."
+  },
   "loginVerify": "Sign in",
-  "@loginVerify": {"description": "Button that checks the code."},
+  "@loginVerify": {
+    "description": "Button that checks the code."
+  },
   "loginChangeNumber": "Use a different number",
-  "@loginChangeNumber": {"description": "Goes back to the phone number screen."},
+  "@loginChangeNumber": {
+    "description": "Goes back to the phone number screen."
+  },
   "loginWrongCode": "That code didn't work. Please check it and try again.",
-  "@loginWrongCode": {"description": "The server refused the code (wrong, expired or too many tries)."},
+  "@loginWrongCode": {
+    "description": "The server refused the code (wrong, expired or too many tries)."
+  },
   "loginTooManyRequests": "Too many codes were asked for. Please wait a few minutes and try again.",
-  "@loginTooManyRequests": {"description": "The server rate-limited code requests."},
+  "@loginTooManyRequests": {
+    "description": "The server rate-limited code requests."
+  },
   "loginDevCode": "Development code: {code}",
   "@loginDevCode": {
     "description": "Debug builds only: the code the development server returned.",
-    "placeholders": {"code": {"type": "String", "example": "123456"}}
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "123456"
+      }
+    }
   },
   "errorNoConnection": "Can't reach Safar right now. Please check the internet and try again.",
-  "@errorNoConnection": {"description": "Network error."},
+  "@errorNoConnection": {
+    "description": "Network error."
+  },
   "errorGeneric": "Something went wrong. Please try again.",
-  "@errorGeneric": {"description": "Any other error."},
+  "@errorGeneric": {
+    "description": "Any other error."
+  },
   "homeSignedIn": "You are signed in.",
-  "@homeSignedIn": {"description": "Placeholder home screen after sign-in (foundations slice)."},
+  "@homeSignedIn": {
+    "description": "Placeholder home screen after sign-in (foundations slice)."
+  },
   "signOut": "Sign out",
-  "@signOut": {"description": "Sign-out button."},
+  "@signOut": {
+    "description": "Sign-out button."
+  },
   "debugQueueTitle": "Event queue (debug)",
-  "@debugQueueTitle": {"description": "Debug builds only: title of the event queue screen."},
+  "@debugQueueTitle": {
+    "description": "Debug builds only: title of the event queue screen."
+  },
   "debugQueuePending": "Waiting to send: {count}",
   "@debugQueuePending": {
     "description": "Debug only: number of events not yet sent.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "debugQueueParked": "Held back (server refused): {count}",
   "@debugQueueParked": {
     "description": "Debug only: events the server refused, kept on the device.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "debugLastSync": "Last sync: {result}",
   "@debugLastSync": {
     "description": "Debug only: the last sync result.",
-    "placeholders": {"result": {"type": "String"}}
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
   },
   "debugNever": "never",
-  "@debugNever": {"description": "Debug only: no sync has happened yet."},
+  "@debugNever": {
+    "description": "Debug only: no sync has happened yet."
+  },
   "debugSyncNow": "Sync now",
-  "@debugSyncNow": {"description": "Debug only: sync the queue now."},
+  "@debugSyncNow": {
+    "description": "Debug only: sync the queue now."
+  },
   "debugChildId": "Child ID",
-  "@debugChildId": {"description": "Debug only: field for the child the test events belong to."},
+  "@debugChildId": {
+    "description": "Debug only: field for the child the test events belong to."
+  },
   "debugAddTestEvents": "Add 3 test events",
-  "@debugAddTestEvents": {"description": "Debug only: queue three test events."},
+  "@debugAddTestEvents": {
+    "description": "Debug only: queue three test events."
+  },
   "debugOpenQueue": "Event queue",
-  "@debugOpenQueue": {"description": "Debug only: opens the event queue screen."}
+  "@debugOpenQueue": {
+    "description": "Debug only: opens the event queue screen."
+  },
+  "onbProgress": "Question {current} of {total}",
+  "@onbProgress": {
+    "description": "Onboarding progress line. First draft; needs native review.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onbBack": "Back",
+  "@onbBack": {
+    "description": "Goes to the previous question. First draft; needs native review."
+  },
+  "onbNext": "Next",
+  "@onbNext": {
+    "description": "Goes to the next question. First draft; needs native review."
+  },
+  "onbSkip": "Skip",
+  "@onbSkip": {
+    "description": "Skips an optional question. First draft; needs native review."
+  },
+  "onbSubmit": "Finish",
+  "@onbSubmit": {
+    "description": "Sends the onboarding answers. First draft; needs native review."
+  },
+  "onbAddChildTitle": "Add a child",
+  "@onbAddChildTitle": {
+    "description": "Title of the flow for a sibling. First draft; needs native review."
+  },
+  "onbOptionsFailed": "Can't load the choices right now. Please check the internet.",
+  "@onbOptionsFailed": {
+    "description": "Options could not be loaded. First draft; needs native review."
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Retry button. First draft; needs native review."
+  },
+  "onbChoiceRequired": "Please choose one.",
+  "@onbChoiceRequired": {
+    "description": "A single-choice question has no answer yet. First draft; needs native review."
+  },
+  "onbConsentTitle": "Before we start",
+  "@onbConsentTitle": {
+    "description": "Consent screen title. First draft; needs native review."
+  },
+  "onbConsentIntro": "Safar uses your answers only to choose activities for your child. You can change these choices later in settings.",
+  "@onbConsentIntro": {
+    "description": "Consent intro. CONTENT: needs legal and native-speaker review. First draft; needs native review."
+  },
+  "onbConsentTerms": "I agree to Safar's terms of use and privacy notice",
+  "@onbConsentTerms": {
+    "description": "Required consent. First draft; needs native review."
+  },
+  "onbConsentTermsHelp": "Required. Your child's information is kept private and is never shared without your permission.",
+  "@onbConsentTermsHelp": {
+    "description": "Explains the terms toggle. First draft; needs native review."
+  },
+  "onbConsentAudio": "Voice recordings",
+  "@onbConsentAudio": {
+    "description": "Audio consent. First draft; needs native review."
+  },
+  "onbConsentAudioHelp": "Some activities ask your child to speak. Can Safar keep these recordings? If you say no, your child can still play everything else.",
+  "@onbConsentAudioHelp": {
+    "description": "Explains audio consent. First draft; needs native review."
+  },
+  "onbConsentVideo": "Video",
+  "@onbConsentVideo": {
+    "description": "Video consent. First draft; needs native review."
+  },
+  "onbConsentVideoHelp": "Can Safar keep short videos from activities that use the camera? You can say no.",
+  "@onbConsentVideoHelp": {
+    "description": "Explains video consent. First draft; needs native review."
+  },
+  "onbConsentTeacher": "Share with a teacher",
+  "@onbConsentTeacher": {
+    "description": "Teacher-sharing consent. First draft; needs native review."
+  },
+  "onbConsentTeacherHelp": "Let a teacher you invite see how your child is doing. You choose the teacher later.",
+  "@onbConsentTeacherHelp": {
+    "description": "Explains teacher-sharing consent. First draft; needs native review."
+  },
+  "onbConsentTermsRequired": "To continue, please agree to the terms.",
+  "@onbConsentTermsRequired": {
+    "description": "Terms not accepted yet. First draft; needs native review."
+  },
+  "onbGuardianTitle": "About you",
+  "@onbGuardianTitle": {
+    "description": "Guardian screen title. First draft; needs native review."
+  },
+  "onbGuardianName": "Your name",
+  "@onbGuardianName": {
+    "description": "Guardian name field. First draft; needs native review."
+  },
+  "onbGuardianRelationship": "You are the child's",
+  "@onbGuardianRelationship": {
+    "description": "Relationship question. First draft; needs native review."
+  },
+  "onbGuardianNameRequired": "Please write your name.",
+  "@onbGuardianNameRequired": {
+    "description": "Guardian name missing. First draft; needs native review."
+  },
+  "relMother": "Mother",
+  "@relMother": {
+    "description": "Relationship option. First draft; needs native review."
+  },
+  "relFather": "Father",
+  "@relFather": {
+    "description": "Relationship option. First draft; needs native review."
+  },
+  "relGuardian": "Guardian",
+  "@relGuardian": {
+    "description": "Relationship option. First draft; needs native review."
+  },
+  "relTeacher": "Teacher",
+  "@relTeacher": {
+    "description": "Relationship option. First draft; needs native review."
+  },
+  "onbChildNameTitle": "What is your child's name or nickname?",
+  "@onbChildNameTitle": {
+    "description": "Child name question. First draft; needs native review."
+  },
+  "onbChildNameRequired": "Please write a name or nickname.",
+  "@onbChildNameRequired": {
+    "description": "Child name missing. First draft; needs native review."
+  },
+  "onbDobTitle": "When was your child born?",
+  "@onbDobTitle": {
+    "description": "DOB question. First draft; needs native review."
+  },
+  "onbDobHelp": "Safar is made for children aged 5 to 12.",
+  "@onbDobHelp": {
+    "description": "Age range note. First draft; needs native review."
+  },
+  "onbDobPick": "Choose the date",
+  "@onbDobPick": {
+    "description": "Opens the date picker. First draft; needs native review."
+  },
+  "onbDobChange": "Change the date",
+  "@onbDobChange": {
+    "description": "Re-opens the date picker. First draft; needs native review."
+  },
+  "onbDobRequired": "Please choose the date of birth.",
+  "@onbDobRequired": {
+    "description": "DOB missing. First draft; needs native review."
+  },
+  "onbDobOutOfRange": "Safar is made for children aged 5 to 12, so this date can't be used. Please check it.",
+  "@onbDobOutOfRange": {
+    "description": "Age outside 5-12. Kind, addressed to the guardian, never the child. First draft; needs native review."
+  },
+  "onbAreaTitle": "Where do you live?",
+  "@onbAreaTitle": {
+    "description": "Area question. First draft; needs native review."
+  },
+  "areaKarachi": "Karachi",
+  "@areaKarachi": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaLahore": "Lahore",
+  "@areaLahore": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaIslamabad": "Islamabad",
+  "@areaIslamabad": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaRawalpindi": "Rawalpindi",
+  "@areaRawalpindi": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaFaisalabad": "Faisalabad",
+  "@areaFaisalabad": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaMultan": "Multan",
+  "@areaMultan": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaPeshawar": "Peshawar",
+  "@areaPeshawar": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaQuetta": "Quetta",
+  "@areaQuetta": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "areaOther": "Somewhere else",
+  "@areaOther": {
+    "description": "Area option. First draft; needs native review."
+  },
+  "onbSchoolingTitle": "Does your child go to school?",
+  "@onbSchoolingTitle": {
+    "description": "Schooling question. First draft; needs native review."
+  },
+  "schoolingSchool": "Yes, to a school",
+  "@schoolingSchool": {
+    "description": "Schooling option. First draft; needs native review."
+  },
+  "schoolingHome": "No, learns at home",
+  "@schoolingHome": {
+    "description": "Schooling option. First draft; needs native review."
+  },
+  "onbSchoolTitle": "Which school?",
+  "@onbSchoolTitle": {
+    "description": "School question. First draft; needs native review."
+  },
+  "onbSchoolSearch": "Search by school name",
+  "@onbSchoolSearch": {
+    "description": "School search field. First draft; needs native review."
+  },
+  "onbSchoolNoResults": "No school found with that name.",
+  "@onbSchoolNoResults": {
+    "description": "School search empty. First draft; needs native review."
+  },
+  "onbSchoolNotListed": "My child's school isn't in the list",
+  "@onbSchoolNotListed": {
+    "description": "Switches to typing a new school name. First draft; needs native review."
+  },
+  "onbSchoolBackToSearch": "Search the list instead",
+  "@onbSchoolBackToSearch": {
+    "description": "Switches back to the school search. First draft; needs native review."
+  },
+  "onbSchoolNewName": "School name",
+  "@onbSchoolNewName": {
+    "description": "New school name field. First draft; needs native review."
+  },
+  "onbSchoolRequired": "Please pick the school, or write its name.",
+  "@onbSchoolRequired": {
+    "description": "School missing. First draft; needs native review."
+  },
+  "onbGradeTitle": "Which class is your child in?",
+  "@onbGradeTitle": {
+    "description": "Grade question. First draft; needs native review."
+  },
+  "gradePlaygroup": "Playgroup",
+  "@gradePlaygroup": {
+    "description": "Grade option. First draft; needs native review."
+  },
+  "gradeNursery": "Nursery",
+  "@gradeNursery": {
+    "description": "Grade option. First draft; needs native review."
+  },
+  "gradePrep": "Prep",
+  "@gradePrep": {
+    "description": "Grade option. First draft; needs native review."
+  },
+  "gradeClass": "Class {number}",
+  "@gradeClass": {
+    "description": "Numbered grade option. First draft; needs native review.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "onbLanguagesTitle": "Which languages do you speak at home?",
+  "@onbLanguagesTitle": {
+    "description": "Home languages question. First draft; needs native review."
+  },
+  "onbLanguagesHelp": "Choose all that apply.",
+  "@onbLanguagesHelp": {
+    "description": "Multi-select hint. First draft; needs native review."
+  },
+  "onbLanguagesRequired": "Please choose at least one.",
+  "@onbLanguagesRequired": {
+    "description": "No language chosen. First draft; needs native review."
+  },
+  "langUrdu": "Urdu",
+  "@langUrdu": {
+    "description": "Language option. First draft; needs native review."
+  },
+  "langEnglish": "English",
+  "@langEnglish": {
+    "description": "Language option. First draft; needs native review."
+  },
+  "langPunjabi": "Punjabi",
+  "@langPunjabi": {
+    "description": "Language option. First draft; needs native review."
+  },
+  "langPashto": "Pashto",
+  "@langPashto": {
+    "description": "Language option. First draft; needs native review."
+  },
+  "langSindhi": "Sindhi",
+  "@langSindhi": {
+    "description": "Language option. First draft; needs native review."
+  },
+  "langOther": "Another language",
+  "@langOther": {
+    "description": "Language option. First draft; needs native review."
+  },
+  "onbGenderTitle": "Your child is a",
+  "@onbGenderTitle": {
+    "description": "Gender question (optional). First draft; needs native review."
+  },
+  "onbOptionalHelp": "You can skip this question.",
+  "@onbOptionalHelp": {
+    "description": "Optional-question hint. First draft; needs native review."
+  },
+  "genderMale": "Boy",
+  "@genderMale": {
+    "description": "Gender option. First draft; needs native review."
+  },
+  "genderFemale": "Girl",
+  "@genderFemale": {
+    "description": "Gender option. First draft; needs native review."
+  },
+  "genderOther": "Other",
+  "@genderOther": {
+    "description": "Gender option. First draft; needs native review."
+  },
+  "genderPreferNot": "Prefer not to say",
+  "@genderPreferNot": {
+    "description": "Gender option. First draft; needs native review."
+  },
+  "onbAvatarTitle": "Pick a picture for your child",
+  "@onbAvatarTitle": {
+    "description": "Avatar question (optional). First draft; needs native review."
+  },
+  "onbAvatarHelp": "Your child can choose or change it later.",
+  "@onbAvatarHelp": {
+    "description": "Avatar hint. First draft; needs native review."
+  },
+  "avatarFox": "Fox",
+  "@avatarFox": {
+    "description": "Avatar option. First draft; needs native review."
+  },
+  "avatarOwl": "Owl",
+  "@avatarOwl": {
+    "description": "Avatar option. First draft; needs native review."
+  },
+  "avatarPanda": "Panda",
+  "@avatarPanda": {
+    "description": "Avatar option. First draft; needs native review."
+  },
+  "avatarRobot": "Robot",
+  "@avatarRobot": {
+    "description": "Avatar option. First draft; needs native review."
+  },
+  "avatarStar": "Star",
+  "@avatarStar": {
+    "description": "Avatar option. First draft; needs native review."
+  },
+  "onbReviewTitle": "Check your answers",
+  "@onbReviewTitle": {
+    "description": "Review title. First draft; needs native review."
+  },
+  "onbReviewEdit": "Change",
+  "@onbReviewEdit": {
+    "description": "Edit an answer from the review screen. First draft; needs native review."
+  },
+  "onbReviewPhone": "Your phone",
+  "@onbReviewPhone": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewConsent": "Permissions",
+  "@onbReviewConsent": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewGuardian": "You",
+  "@onbReviewGuardian": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewChild": "Child",
+  "@onbReviewChild": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewDob": "Date of birth",
+  "@onbReviewDob": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewArea": "Area",
+  "@onbReviewArea": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewSchooling": "School",
+  "@onbReviewSchooling": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewGrade": "Class",
+  "@onbReviewGrade": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewLanguages": "Home languages",
+  "@onbReviewLanguages": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewGender": "Gender",
+  "@onbReviewGender": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbReviewAvatar": "Picture",
+  "@onbReviewAvatar": {
+    "description": "Review label. First draft; needs native review."
+  },
+  "onbNotGiven": "Not given",
+  "@onbNotGiven": {
+    "description": "Optional answer left empty. First draft; needs native review."
+  },
+  "onbYes": "Yes",
+  "@onbYes": {
+    "description": "Yes. First draft; needs native review."
+  },
+  "onbNo": "No",
+  "@onbNo": {
+    "description": "No. First draft; needs native review."
+  },
+  "onbConsentSummary": "Terms: {terms}. Voice: {audio}. Video: {video}. Teacher: {teacher}.",
+  "@onbConsentSummary": {
+    "description": "Consent line on the review screen. First draft; needs native review.",
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "audio": {
+        "type": "String"
+      },
+      "video": {
+        "type": "String"
+      },
+      "teacher": {
+        "type": "String"
+      }
+    }
+  },
+  "onbSubmitNeedsLook": "Some answers need another look.",
+  "@onbSubmitNeedsLook": {
+    "description": "Shown after the server refused some answers. First draft; needs native review."
+  },
+  "pickerTitle": "Who is playing?",
+  "@pickerTitle": {
+    "description": "Child picker title. First draft; needs native review."
+  },
+  "pickerAddChild": "Add a child",
+  "@pickerAddChild": {
+    "description": "Opens the sibling flow. First draft; needs native review."
+  },
+  "ageBand": "Age {from} to {to}",
+  "@ageBand": {
+    "description": "Age band on a child card. First draft; needs native review.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "homePlaying": "{name} is playing",
+  "@homePlaying": {
+    "description": "Placeholder home for a child. First draft; needs native review.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeChangeChild": "Change child",
+  "@homeChangeChild": {
+    "description": "Back to the child picker. First draft; needs native review."
+  }
 }

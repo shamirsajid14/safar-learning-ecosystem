@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../api/models.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'avatar_badge.dart';
 import 'common.dart';
 import 'queue_debug_screen.dart';
 
-/// Placeholder home for the foundations slice. Onboarding and the week-1 shell
-/// replace it in the next slices.
+/// Placeholder home for the playing child. The week-1 shell replaces it in the
+/// next slice.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.child});
+
+  final ChildSummary child;
 
   @override
   Widget build(BuildContext context) {
@@ -22,13 +26,24 @@ class HomeScreen extends StatelessWidget {
       ),
       body: PageBody(
         children: [
+          Center(child: AvatarBadge(avatar: child.avatar, size: 96)),
+          const SizedBox(height: 16),
           Text(
-            l10n.homeSignedIn,
+            l10n.homePlaying(child.name),
             key: const Key('signed-in'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 32),
+          OutlinedButton(
+            key: const Key('change-child'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(64),
+            ),
+            onPressed: services.children.stopPlaying,
+            child: Text(l10n.homeChangeChild),
+          ),
+          const SizedBox(height: 16),
           if (kDebugMode && services.queue != null) ...[
             OutlinedButton(
               key: const Key('open-queue'),
@@ -37,7 +52,7 @@ class HomeScreen extends StatelessWidget {
               ),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const QueueDebugScreen(),
+                  builder: (_) => QueueDebugScreen(childId: child.id),
                 ),
               ),
               child: Text(l10n.debugOpenQueue),

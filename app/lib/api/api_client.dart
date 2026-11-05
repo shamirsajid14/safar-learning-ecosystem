@@ -26,11 +26,41 @@ enum ApiErrorKind {
   other,
 }
 
+/// One message from a 422 response: where in the request body, and what's wrong.
+class FieldError {
+  const FieldError(this.path, this.message);
+
+  /// The body location without the leading "body", e.g. ["date_of_birth"] or
+  /// ["consent", "terms"]. Empty for an error about the body as a whole.
+  final List<String> path;
+  final String message;
+
+  /// Parses FastAPI's 422 body: {"detail": [{"loc": [...], "msg": "..."}]} or
+  /// {"detail": "..."}.
+  static List<FieldError> parse(Object? body) {
+    final detail = body is Map ? body['detail'] : null;
+    if (detail is String) return [FieldError(const [], detail)];
+    if (detail is! List) return const [];
+    return [
+      for (final d in detail)
+        if (d is Map)
+          FieldError([
+            for (final part in (d['loc'] as List? ?? const []).skip(1))
+              part.toString(),
+          ], (d['msg'] ?? '').toString()),
+    ];
+  }
+}
+
 class ApiException implements Exception {
-  const ApiException(this.kind, {this.statusCode});
+  const ApiException(this.kind, {this.statusCode, this.fieldErrors = const []});
 
   final ApiErrorKind kind;
   final int? statusCode;
+
+  /// For a 422: the server's validation messages. Kept out of [toString], because
+  /// a message can quote what was typed.
+  final List<FieldError> fieldErrors;
 
   /// Worth retrying later without any change to the request.
   bool get isTransient =>
@@ -150,6 +180,35 @@ class ApiClient {
     Map<String, dynamic> body,
   ) => _authed((o) => _dio.post(path, data: body, options: o));
 
+  /// `GET /onboarding/options` (no sign-in needed). [schoolQuery] filters the school
+  /// list by name.
+  Future<OnboardingOptions> onboardingOptions({String? schoolQuery}) async {
+    try {
+      final q = schoolQuery?.trim();
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/onboarding/options',
+        queryParameters: {if (q != null && q.isNotEmpty) 'q': q},
+      );
+      return OnboardingOptions.fromJson(response.data ?? const {});
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// `GET /me/children`: the children the signed-in user can see.
+  Future<List<ChildSummary>> myChildren() async {
+    final data = await _authedList((o) => _dio.get('/me/children', options: o));
+    return [
+      for (final c in data) ChildSummary.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
+  /// `POST /onboarding`. A 422 carries [ApiException.fieldErrors].
+  Future<OnboardingResult> onboard(Map<String, dynamic> body) async {
+    final data = await postJson('/onboarding', body);
+    return OnboardingResult.fromJson(data);
+  }
+
   /// Trades the refresh token for a new pair now. Concurrent callers share one
   /// request. [staleAccessToken] is the access token the caller found wanting: if
   /// the stored one is already different, someone else refreshed and no request is
@@ -209,6 +268,14 @@ class ApiClient {
 
   Future<Map<String, dynamic>> _authed(
     Future<Response<dynamic>> Function(Options options) call,
+  ) async => (await _authedAny(call) as Map<String, dynamic>?) ?? const {};
+
+  Future<List<dynamic>> _authedList(
+    Future<Response<dynamic>> Function(Options options) call,
+  ) async => (await _authedAny(call) as List<dynamic>?) ?? const [];
+
+  Future<Object?> _authedAny(
+    Future<Response<dynamic>> Function(Options options) call,
   ) async {
     var tokens = await tokenStore.read();
     if (tokens == null) {
@@ -247,7 +314,7 @@ class ApiClient {
     }
   }
 
-  Future<Map<String, dynamic>> _call(
+  Future<Object?> _call(
     Future<Response<dynamic>> Function(Options options) call,
     String accessToken,
   ) async {
@@ -255,7 +322,7 @@ class ApiClient {
       final response = await call(
         Options(headers: {'Authorization': 'Bearer $accessToken'}),
       );
-      return (response.data as Map<String, dynamic>?) ?? const {};
+      return response.data;
     } on DioException catch (e) {
       throw _toApiException(e);
     }
@@ -274,6 +341,12 @@ class ApiClient {
       >= 500 => ApiErrorKind.server,
       _ => ApiErrorKind.other,
     };
-    return ApiException(kind, statusCode: status);
+    return ApiException(
+      kind,
+      statusCode: status,
+      fieldErrors: kind == ApiErrorKind.validation
+          ? FieldError.parse(e.response?.data)
+          : const [],
+    );
   }
 }
