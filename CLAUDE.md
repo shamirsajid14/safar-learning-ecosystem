@@ -217,6 +217,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | POST | `/auth/refresh` | trade a refresh token for a new access + refresh pair (rotates; replaying a spent token signs the user out everywhere) |
 | POST | `/auth/logout` | revoke this device's refresh token |
 | GET | `/auth/me` | the signed-in user |
+| GET | `/me/children` | the children the caller can see (guardian: own; teacher/therapist: granted), for the app's child picker; each one is access-checked and logged |
 | POST | `/users` | admin creates teacher/therapist/admin accounts |
 | POST/GET/DELETE | `/children/{id}/care-team[/{grant_id}]` | guardian gives/lists/revokes teacher or therapist access |
 | GET | `/children/{id}/access-log` | guardian reads who accessed their child's data |

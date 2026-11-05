@@ -11,6 +11,7 @@ from app.api import (
     children,
     events,
     health,
+    me,
     media,
     notices,
     onboarding,
@@ -59,6 +60,7 @@ app.include_router(plans.router)
 app.include_router(scoring.router)
 app.include_router(onboarding.router)
 app.include_router(children.router)
+app.include_router(me.router)
 app.include_router(sessions.router)
 app.include_router(activity_runs.router)
 app.include_router(today.router)
