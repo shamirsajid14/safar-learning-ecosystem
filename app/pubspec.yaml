@@ -42,6 +42,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
+  # Not used directly: pins the Android path_provider (pulled in through
+  # flutter_secure_storage) below 2.3, which switched to the jni package and so
+  # needs CMake, an NDK native build and Android platform 35.
+  path_provider_android: ">=2.2.0 <2.3.0"
 
 dev_dependencies:
   flutter_test:

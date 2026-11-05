@@ -7,7 +7,8 @@ plugins {
 android {
     namespace = "org.mediatiz.safar.safar"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // The NDK installed on the development machine; see gradle.properties.
+    ndkVersion = rootProject.property("safarNdkVersion") as String
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

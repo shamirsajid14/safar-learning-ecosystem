@@ -412,7 +412,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 7. [x] Scoring extractor for `stars_not_clouds`
 8. [x] Plan engine v0 + fake-child tests
 9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev — rewritten for the whole 2026-10-19 week-1 design; handover to the Flutter dev still pending
-10. [x] Flutter foundations (`app/`): project, Urdu/Roman Urdu/English localisation, API client, phone-OTP login, offline event queue. Device run blocked on the missing Android NDK (see the 2026-11-03 build log)
+10. [x] Flutter foundations (`app/`): project, Urdu/Roman Urdu/English localisation, API client, phone-OTP login, offline event queue, refresh tokens. Runs on the Pixel_Tablet emulator and in Chrome against the local backend (see the 2026-11-05 build log)
 
 ## 14. Build log
 
@@ -425,6 +425,45 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-11-05 (Flutter app: contract fixes adopted, first device run)
+- Built: the app side of the 2026-11-03 backend contract fixes, plus the first run on the Android emulator.
+  - **Refresh tokens** (`lib/api/api_client.dart`, `lib/auth/token_store.dart`):
+    - Secure storage holds the access token, the refresh token and the access token's expiry.
+    - `ApiClient` refreshes 10 minutes before expiry, or after a 401, and then retries the call once.
+    - Refreshes are serialised: one at a time, and a caller holding an access token that has already been replaced just picks up the new one. A spent refresh token is never replayed, because a replay would sign the user out everywhere.
+    - The session ends only when the server refuses the refresh itself. If the server can't be reached, the session is kept.
+    - Sign-out waits for any refresh in flight, calls `POST /auth/logout`, and always clears the device, even offline.
+  - **Refused events:** the queue parks exactly the events named in `rejected_events` (reason `unregistered_activity` or `no_access`) and deletes the rest, in one call. The one-at-a-time re-send is gone, except to narrow down a 422. A response whose counts don't add up changes nothing and is retried later.
+  - **activity_version:** `QueuedEvent.create` takes the version from `activityVersions`, a copy of the signal map's version table, so an event can't carry a version that isn't in the table. `stars_not_clouds` is 2.0.0.
+  - **Android build:**
+    - `ndkVersion` comes from `safarNdkVersion=30.0.16248370` in `android/gradle.properties`, the NDK installed on this machine.
+    - `android.builder.sdkDownload=false` makes a missing SDK component fail the build instead of downloading.
+    - `path_provider_android` is pinned below 2.3. It comes in through `flutter_secure_storage`, and 2.3 switched to the `jni` package, which needs CMake, a native NDK build and platform 35.
+- Files: `app/lib/api/{api_client,models}.dart`, `app/lib/auth/{auth_controller,token_store}.dart`, `app/lib/events/{event_queue,queued_event}.dart`, `app/lib/main.dart`, `app/lib/ui/queue_debug_screen.dart`, `app/test/{api_client_test,event_queue_test,login_screens_test}.dart`, `app/test/support/fake_http.dart`, `app/integration_test/foundations_flow.dart`, `app/android/app/build.gradle.kts`, `app/android/gradle.properties`, `app/pubspec.{yaml,lock}`, `PROJECT.md`, `CLAUDE.md`.
+- Verified:
+  - 52 unit and widget tests pass; `flutter analyze` is clean and `dart format` is applied.
+    - Refresh: before expiry, after a 401, three concurrent 401s sharing one refresh, a refused refresh ending the session, an unreachable refresh keeping it.
+    - Logout: online, offline, and waiting for a refresh in flight.
+    - Refused events: parked by id, a response that doesn't add up changing nothing, 422 narrowing.
+    - The version table.
+  - **On the Pixel_Tablet emulator** (`flutter test integration_test/foundations_test.dart -d emulator-5554 --dart-define=API_DEV_PORT=8010`), against the real backend, with real Android secure storage and SQLite, in this order:
+    - signed in through the screens with the dev code;
+    - refreshed with two concurrent callers, which produced one `POST /auth/refresh`;
+    - onboarded a test child;
+    - synced 3 events from the debug screen, then 3 more, then re-sent those 3 (3 duplicates);
+    - parked a `no_access` event, with only 4 batch calls in total;
+    - signed out (`/auth/logout` 204), after which the old refresh token got 401.
+    - Postgres then held 6 `signal_events` rows for the child, all `source = game` and `activity_version = 2.0.0`, with one row each for the re-sent ids.
+  - The host run (`flutter test test_e2e`) passes the same flow.
+  - **The web build from Chrome:** the debug web build was served on `localhost:5180` and driven in the user's Chrome through the Claude in Chrome extension. It signed in with the dev code, reached home and signed out. The backend log shows a CORS preflight passing for `/auth/otp/request`, `/auth/otp/verify`, `/auth/me` and `/auth/logout`.
+- Not verified: the browser test runner (`flutter test --platform chrome`) fails on this machine with "Connection closed before test suite loaded" before any test loads, so there is no automated web test yet. The in-app browser pane can't drive Flutter web while it is hidden, because the page doesn't draw.
+- Next: slice 2 (onboarding screens).
+- Notes/gotchas:
+  - **SDK components were installed by accident.** The first `flutter build apk` this session ran before `android.builder.sdkDownload=false` existed. The Android Gradle plugin downloaded NDK 28.2.13676358 (2.2 GB, complete) and platform `android-36` (complete), and left an empty `platforms/android-35` folder when the build was stopped. Nothing was removed afterwards; deleting them is the owner's call. The app now builds against NDK 30.0.16248370.
+  - The app's `compileSdk` is Flutter's default, 36, so the build now relies on `android-36`, which arrived through that accident. Before it, only `android-37.0` was installed.
+  - Even with refresh serialised, if a refresh response is lost after the server has rotated the token, the device keeps the spent token, and the next refresh replays it and signs the user out everywhere. Only a short server-side grace period for the previous token can fix that.
+  - Port 8000 is still another project's server; use the backend on 8010 here.
 
 ### 2026-11-03 (backend contract fixes for the app)
 - Built: the four contract gaps the Flutter foundations slice reported.
