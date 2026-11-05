@@ -414,6 +414,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 8. [x] Plan engine v0 + fake-child tests
 9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev — rewritten for the whole 2026-10-19 week-1 design; handover to the Flutter dev still pending
 10. [x] Flutter foundations (`app/`): project, Urdu/Roman Urdu/English localisation, API client, phone-OTP login, offline event queue, refresh tokens. Runs on the Pixel_Tablet emulator and in Chrome against the local backend (see the 2026-11-05 build log)
+11. [x] Flutter onboarding (`app/`): the 2-3 minute flow, child picker and add-a-child, with drafts, 422 placement and en/ur/ur_Latn first-draft strings. Runs on the Pixel_Tablet emulator against the local backend (see the 2026-11-05 slice 2 build log)
 
 ## 14. Build log
 
@@ -426,6 +427,59 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-11-05 (Flutter app, slice 2: onboarding)
+- Built: onboarding, the child picker and "add a child" in `app/`. PROJECT.md §6 "Onboarding" and PRD FR-1 to FR-4.
+  - **After sign-in** the app loads `GET /me/children`. With no children it starts onboarding. Otherwise it shows "who is playing?": a card per child (placeholder avatar, name, age band), an "add a child" button and sign-out. Tapping a child opens a placeholder home ("{name} is playing", change child, the debug queue pre-filled with that child's id).
+  - **The flow** (`lib/onboarding/`, `lib/ui/onboarding/`):
+    - One question per screen, in the PROJECT.md order: consent; guardian name and relationship; child name; date of birth; area; school or home school; then, for school only, the school and the class; home languages; gender (optional); avatar (optional); review.
+    - Every screen has a progress bar, "Question n of m", big choice tiles and buttons, and back. The two optional questions have skip. The review screen has "change" links.
+    - The phone is the signed-in phone and is never asked. No question was added.
+  - **Answers and validation:**
+    - The date of birth uses the date picker, limited to ages 5 to 12. A date outside the range gets a kind message addressed to the guardian.
+    - Messages appear in a calm band just above the buttons, never in error red: the screenshots showed them falling below the fold.
+    - Choices come from `GET /onboarding/options`. School search uses `q` (debounced), and "my child's school isn't in the list" lets the guardian type a new name.
+  - **Draft:** every change is saved as a draft in secure storage, keyed to the signed-in user and to the kind of run (first child or sibling), so it survives an app restart. It is cleared on success and on sign-out, because it holds a child's name and date of birth.
+  - **Submit:** `POST /onboarding`.
+    - A 422's messages are placed next to their question: by field, or by wording for the backend's body-level checks, which name no field. The flow then jumps to the first question with a message. Network errors keep everything.
+    - After success the app refreshes `/me/children` and shows the picker.
+    - If nobody has picked a language yet, it follows the home languages: Urdu at home means Urdu script, otherwise English at home means English.
+  - **Add a child:** the same flow, with consent asked again (it is per child). The guardian question is skipped when this device remembers the guardian's answers from an earlier onboarding (secure storage, cleared on sign-out). Otherwise it is asked, because no endpoint returns them (see gaps).
+  - **Strings:** 106 new keys in en, ur and ur_Latn, all first drafts marked for native review. Option keys from the server map to labels and fall back to the key, so a new option doesn't break a screen. Avatars are placeholder icons in coloured circles (CONTENT).
+- Files: `app/lib/onboarding/{onboarding_answers,onboarding_controller,onboarding_store}.dart`, `app/lib/ui/onboarding/{onboarding_flow,onboarding_steps,labels}.dart`, `app/lib/ui/{children_gate,avatar_badge,home_screen,queue_debug_screen}.dart`, `app/lib/children_controller.dart`, `app/lib/{main,app,services,locale_controller}.dart`, `app/lib/api/{api_client,models}.dart`, `app/lib/l10n/*`, `app/test/{onboarding_controller_test,onboarding_screens_test,login_screens_test}.dart`, `app/test/support/{app_harness,fake_http}.dart`, `app/integration_test/{foundations_flow,foundations_test,onboarding_screenshots_test}.dart`, `app/test_driver/integration_test.dart`, `app/test_e2e/foundations_backend_test.dart`, `app/pubspec.{yaml,lock}` (`flutter_driver`, an SDK dev dependency already in the lock as transitive, with nothing downloaded), `app/.gitignore` (`/screenshots/`), `PROJECT.md`, `CLAUDE.md`.
+- Verified:
+  - 82 unit and widget tests pass; `flutter analyze` is clean and `dart format` is applied. New coverage:
+    - steps for the first child and a sibling; every validation, including the age edges on the exact birthdays;
+    - draft restore after a restart, never shown to another user, cleared on sign-out and on success;
+    - the request body; 422 mapping, both by field and by wording;
+    - the full flow through the screens, a sibling, back to the picker, offline submit, and the language follow-up;
+    - every screen in all three languages at tablet landscape, tablet portrait and phone sizes, with no overflow and the right direction.
+  - **Pixel_Tablet emulator** (`flutter test integration_test/foundations_test.dart -d emulator-5554 --dart-define=API_DEV_PORT=8010`), against the real backend:
+    - It signs in, onboards "E2E Ali" through every screen (new school, class 2), sees him in the picker, and adds "E2E Sara" (home school) with no guardian question.
+    - It picks Ali and runs the event-queue checks (6 `signal_events`, `source = game`).
+    - Postgres has both `children` rows under one guardian, with the new school row, plus a `consents` row each (version 1.0, audio on, video and teacher sharing off, not revoked) and no `skill_scores` or `plans` (rule #10).
+  - The same flow passes on the host (`flutter test test_e2e`).
+  - **Screenshots:** `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/onboarding_screenshots_test.dart -d emulator-5554` saved all 13 onboarding screens (plus the consent message) in English and Urdu to `app/screenshots/onboarding/`, which is gitignored. Reviewed:
+    - Right-to-left is correct in Urdu: the progress bar fills from the right and the buttons mirror.
+    - The two problems found are fixed: the hidden message, and a Latin comma in Urdu.
+- Not verified:
+  - Roman Urdu screenshots (they are only in the widget tests).
+  - Phone-sized screenshots on a device (only the widget tests).
+  - TalkBack.
+- Next: slice 3 (the week-1 shell and `/today`).
+- Notes/gotchas:
+  - **Contract gaps:**
+    - (a) No endpoint returns the guardian's name and relationship, so on a new device "add a child" asks them again. `POST /onboarding` requires them but ignores them for an existing guardian.
+    - (b) The backend's body-level checks (age range, school) come back with `loc: ["body"]`, so the app places them by matching English wording.
+    - (c) 422 messages are server English even in Urdu.
+    - (d) `GET /onboarding/options` returns every school any guardian has typed, to everyone, and the dev database already shows test schools. Privacy and moderation need a decision.
+  - **Content gaps:**
+    - the terms of use and privacy notice the consent screen refers to don't exist;
+    - every new string needs native Urdu and Roman Urdu review;
+    - Urdu renders in the system Naskh font, not Nastaliq;
+    - avatars are placeholders.
+  - The progress total changes when "school" adds two questions (10 becomes 12).
+  - Widget tests that reach real async (secure storage, HTTP) need real-time turns between pumps (`AppHarness.settle`).
 
 ### 2026-11-05 (Flutter app: contract fixes adopted, first device run)
 - Built: the app side of the 2026-11-03 backend contract fixes, plus the first run on the Android emulator.
