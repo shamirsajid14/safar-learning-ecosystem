@@ -45,7 +45,6 @@ class _QueueDebugScreenState extends State<QueueDebugScreen> {
           sessionId: sessionId,
           activityRunId: runId,
           activity: 'stars_not_clouds',
-          activityVersion: '2.0.0',
           eventType: 'response',
           payload: payload,
         ),

@@ -59,9 +59,9 @@ Duration backoffDelay(
 /// - [syncNow] sends pending events oldest-first in batches to `POST /events/batch`.
 /// - An event leaves the device only once the server has answered for it (accepted or
 ///   duplicate). A re-send is always safe: the server de-duplicates by `event_id`.
-/// - If the server refuses events, the batch is re-sent one event at a time to find
-///   them (the batch response only gives counts); refused events are parked on the
-///   device, never deleted.
+/// - Events the server refuses (named in `rejected_events`) are parked on the device,
+///   never deleted. A 422 for the whole batch is narrowed down by re-sending it one
+///   event at a time; the malformed event is parked the same way.
 /// - Network, 5xx, 429, 401 and other failures keep every event pending and retry
 ///   with exponential backoff.
 class EventQueue extends ChangeNotifier {
@@ -147,19 +147,17 @@ class EventQueue extends ChangeNotifier {
     while (error == null) {
       final batch = await store.pending(batchSize);
       if (batch.isEmpty) break;
-      // Events the batch call already stored come back as duplicates when re-sent
-      // one by one; count them as delivered, not as duplicates.
-      var acceptedBeforeIsolating = 0;
       try {
         final result = await send([for (final e in batch) e.body]);
-        if (result.rejected == 0 && result.total == batch.length) {
-          await store.removeDelivered(batch.map((e) => e.eventId));
-          delivered += result.accepted;
-          duplicates += result.duplicates;
-          continue;
+        final applied = await _apply(batch, result);
+        if (applied == null) {
+          error = ApiErrorKind.other;
+          break;
         }
-        // Some were refused, but the response doesn't say which: find them.
-        acceptedBeforeIsolating = result.accepted;
+        delivered += applied.delivered;
+        duplicates += applied.duplicates;
+        parked += applied.parked;
+        continue;
       } on ApiException catch (e) {
         if (e.kind != ApiErrorKind.validation) {
           await store.recordFailedAttempt(
@@ -169,12 +167,12 @@ class EventQueue extends ChangeNotifier {
           error = e.kind;
           break;
         }
-        // 422: one malformed event fails the whole batch. Find it.
+        // 422: one malformed event fails the whole batch, and the response doesn't
+        // say which. Send the batch one event at a time to find it.
       }
       final isolated = await _sendOneByOne(batch);
-      final alreadyStored = min(acceptedBeforeIsolating, isolated.duplicates);
-      delivered += isolated.delivered + alreadyStored;
-      duplicates += isolated.duplicates - alreadyStored;
+      delivered += isolated.delivered;
+      duplicates += isolated.duplicates;
       parked += isolated.parked;
       error = isolated.error;
     }
@@ -206,21 +204,59 @@ class EventQueue extends ChangeNotifier {
     return outcome;
   }
 
+  /// Applies a batch response: parks exactly the events the server names in
+  /// `rejected_events` and deletes the rest, which the server has stored. Returns
+  /// null, and changes nothing, if the response doesn't add up for this batch, so a
+  /// confused response can never cost an event.
+  Future<SyncOutcome?> _apply(
+    List<StoredEvent> batch,
+    EventBatchResult result,
+  ) async {
+    final ids = {for (final e in batch) e.eventId};
+    final refused = {
+      for (final r in result.rejectedEvents) r.eventId.toLowerCase(): r.reason,
+    };
+    final consistent =
+        result.total == batch.length &&
+        result.rejected == refused.length &&
+        refused.keys.every(ids.contains);
+    if (!consistent) {
+      await store.recordFailedAttempt(ids, 'inconsistent_response');
+      return null;
+    }
+    for (final MapEntry(key: id, value: reason) in refused.entries) {
+      await store.park(id, reason);
+    }
+    await store.removeDelivered(ids.where((id) => !refused.containsKey(id)));
+    return SyncOutcome(
+      at: DateTime.now(),
+      ok: true,
+      delivered: result.accepted,
+      duplicates: result.duplicates,
+      parked: refused.length,
+    );
+  }
+
   Future<SyncOutcome> _sendOneByOne(List<StoredEvent> batch) async {
     var delivered = 0;
     var duplicates = 0;
     var parked = 0;
     for (final event in batch) {
       try {
-        final result = await send([event.body]);
-        if (result.rejected > 0) {
-          await store.park(event.eventId, 'rejected');
-          parked++;
-        } else {
-          await store.removeDelivered([event.eventId]);
-          delivered += result.accepted;
-          duplicates += result.duplicates;
+        final applied = await _apply([event], await send([event.body]));
+        if (applied == null) {
+          return SyncOutcome(
+            at: DateTime.now(),
+            ok: false,
+            delivered: delivered,
+            duplicates: duplicates,
+            parked: parked,
+            error: ApiErrorKind.other,
+          );
         }
+        delivered += applied.delivered;
+        duplicates += applied.duplicates;
+        parked += applied.parked;
       } on ApiException catch (e) {
         if (e.kind == ApiErrorKind.validation) {
           await store.park(event.eventId, 'invalid');

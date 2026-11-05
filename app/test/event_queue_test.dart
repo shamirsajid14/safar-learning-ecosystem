@@ -14,8 +14,8 @@ const _child = '11111111-1111-4111-8111-111111111111';
 const _otherChild = '22222222-2222-4222-8222-222222222222';
 
 /// A stand-in for `POST /events/batch` with the server's semantics: de-duplicates by
-/// event_id, rejects events for children the caller can't play as (counts only), and
-/// can be told to fail or to "lose" its response after storing.
+/// event_id, refuses events for children the caller can't play as (named in
+/// `rejected_events`), and can be told to fail or to "lose" its response after storing.
 class FakeEventServer {
   final stored = <String, Map<String, dynamic>>{};
   final batchSizes = <int>[];
@@ -28,6 +28,9 @@ class FakeEventServer {
   /// Store the events, then throw a network error (the response was lost).
   bool loseNextResponse = false;
 
+  /// Leave `rejected_events` out of the next response (a confused server).
+  bool omitRejectedList = false;
+
   Future<EventBatchResult> send(List<Map<String, dynamic>> events) async {
     batchSizes.add(events.length);
     if (failures.isNotEmpty) {
@@ -37,10 +40,13 @@ class FakeEventServer {
     if (events.any((e) => malformedIds.contains(e['event_id']))) {
       throw const ApiException(ApiErrorKind.validation, statusCode: 422);
     }
-    var accepted = 0, duplicates = 0, rejected = 0;
+    var accepted = 0, duplicates = 0;
+    final rejected = <RejectedEvent>[];
     for (final e in events) {
       if (refusedChildren.contains(e['child_id'])) {
-        rejected++;
+        rejected.add(
+          RejectedEvent(eventId: e['event_id'] as String, reason: 'no_access'),
+        );
       } else if (stored.containsKey(e['event_id'])) {
         duplicates++;
       } else {
@@ -52,10 +58,13 @@ class FakeEventServer {
       loseNextResponse = false;
       throw const ApiException(ApiErrorKind.network);
     }
+    final omit = omitRejectedList;
+    omitRejectedList = false;
     return EventBatchResult(
       accepted: accepted,
       duplicates: duplicates,
-      rejected: rejected,
+      rejected: rejected.length,
+      rejectedEvents: omit ? const [] : rejected,
     );
   }
 }
@@ -65,7 +74,6 @@ QueuedEvent _event({String child = _child, int i = 0}) => QueuedEvent.create(
   sessionId: '33333333-3333-4333-8333-333333333333',
   activityRunId: '44444444-4444-4444-8444-444444444444',
   activity: 'stars_not_clouds',
-  activityVersion: '2.0.0',
   eventType: 'response',
   payload: {'trial_type': 'go', 'responded': true, 'reaction_ms': 400 + i},
 );
@@ -135,6 +143,42 @@ void main() {
       expect(QueuedEvent.fromJson(e.toJson()).toJson(), e.toJson());
     });
 
+    test('uses the signal map activity_version strings', () {
+      // docs/activity-signal-map.md, "activity_version strings" (2026-11-03).
+      const v2 = {
+        'stars_not_clouds',
+        'watch_the_pond',
+        'read_and_answer',
+        'how_does_she_feel',
+      };
+      const v110 = {
+        'oops_try_again',
+        'follow_instructions',
+        'story_and_questions',
+      };
+      expect(activityVersions.length, 18);
+      for (final MapEntry(key: activity, value: version)
+          in activityVersions.entries) {
+        final expected = v2.contains(activity)
+            ? '2.0.0'
+            : v110.contains(activity)
+            ? '1.1.0'
+            : '1.0.0';
+        expect(version, expected, reason: activity);
+      }
+      expect(_event().toJson()['activity_version'], '2.0.0');
+      expect(
+        QueuedEvent.create(
+          childId: _child,
+          sessionId: _child,
+          activityRunId: _child,
+          activity: 'oops_try_again',
+          eventType: 'retry',
+        ).activityVersion,
+        '1.1.0',
+      );
+    });
+
     test('refuses unknown activities and event types', () {
       expect(
         () => QueuedEvent.create(
@@ -142,7 +186,6 @@ void main() {
           sessionId: _child,
           activityRunId: _child,
           activity: 'tutor_confidence',
-          activityVersion: '1',
           eventType: 'tap',
         ),
         throwsArgumentError,
@@ -153,7 +196,6 @@ void main() {
           sessionId: _child,
           activityRunId: _child,
           activity: 'stars_not_clouds',
-          activityVersion: '1',
           eventType: 'fail',
         ),
         throwsArgumentError,
@@ -306,7 +348,7 @@ void main() {
   );
 
   test(
-    'events the server refuses are found and kept, the rest delivered',
+    'events named in rejected_events are parked, the rest deleted, in one call',
     () async {
       final queue = await openQueue();
       server.refusedChildren.add(_otherChild);
@@ -326,6 +368,7 @@ void main() {
       expect(queue.parkedCount, 1, reason: 'never deleted from the device');
       expect(server.stored.keys, containsAll(good.map((e) => e.eventId)));
       expect(server.stored.containsKey(refused.eventId), isFalse);
+      expect(server.batchSizes, [3], reason: 'no one-at-a-time re-send');
       // A second pass does not resend parked events.
       final before = server.batchSizes.length;
       await queue.syncNow();
@@ -349,24 +392,49 @@ void main() {
     expect(server.stored.keys.toSet(), {events[0].eventId, events[2].eventId});
   });
 
-  test('a failure while isolating keeps the unsent events pending', () async {
+  test(
+    'a failure while isolating a 422 keeps the unsent events pending',
+    () async {
+      final queue = await openQueue();
+      final events = [for (var i = 0; i < 3; i++) _event(i: i)];
+      for (final e in events) {
+        await queue.enqueue(e);
+      }
+      server.malformedIds.add(events[0].eventId);
+      // The batch gets a 422; the first single (malformed) gets a 422; then offline.
+      server.failures.addAll([null, null, ApiErrorKind.network]);
+
+      final outcome = await queue.syncNow();
+
+      expect(outcome.ok, isFalse);
+      expect(queue.parkedCount, 1);
+      expect(queue.pendingCount, 2);
+      final retry = await queue.syncNow();
+      expect(retry.ok, isTrue);
+      expect(queue.pendingCount, 0);
+      expect(server.stored.length, 2);
+    },
+  );
+
+  test('a response that does not add up changes nothing', () async {
     final queue = await openQueue();
     server.refusedChildren.add(_otherChild);
-    await queue.enqueue(_event(child: _otherChild));
     await queue.enqueue(_event(i: 1));
-    await queue.enqueue(_event(i: 2));
-    // Batch answers with a rejection; the first single send succeeds; then offline.
-    server.failures.addAll([null, null, ApiErrorKind.network]);
+    await queue.enqueue(_event(child: _otherChild));
+    server.omitRejectedList = true;
 
     final outcome = await queue.syncNow();
 
     expect(outcome.ok, isFalse);
-    expect(queue.parkedCount, 1);
-    expect(queue.pendingCount, 2);
+    expect(outcome.error, ApiErrorKind.other);
+    expect(queue.pendingCount, 2, reason: 'nothing deleted or parked');
+    expect(queue.parkedCount, 0);
+
     final retry = await queue.syncNow();
     expect(retry.ok, isTrue);
+    expect(retry.duplicates, 1);
+    expect(retry.parked, 1);
     expect(queue.pendingCount, 0);
-    expect(server.stored.length, 2);
   });
 
   test('concurrent sync calls share one pass', () async {

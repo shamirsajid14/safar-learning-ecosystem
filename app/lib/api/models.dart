@@ -65,17 +65,37 @@ class CurrentUser {
   );
 }
 
+/// One event the server refused, and why. It will be refused again if re-sent.
+class RejectedEvent {
+  const RejectedEvent({required this.eventId, required this.reason});
+
+  final String eventId;
+
+  /// `unregistered_activity` or `no_access`.
+  final String reason;
+
+  factory RejectedEvent.fromJson(Map<String, dynamic> json) => RejectedEvent(
+    eventId: json['event_id'] as String,
+    reason: json['reason'] as String,
+  );
+}
+
 /// `POST /events/batch` → `EventBatchResult`.
 class EventBatchResult {
   const EventBatchResult({
     required this.accepted,
     required this.duplicates,
     required this.rejected,
+    this.rejectedEvents = const [],
   });
 
   final int accepted;
   final int duplicates;
   final int rejected;
+
+  /// Which events were refused. Everything else in the batch was stored (accepted)
+  /// or already stored (duplicate).
+  final List<RejectedEvent> rejectedEvents;
 
   int get total => accepted + duplicates + rejected;
 
@@ -84,6 +104,10 @@ class EventBatchResult {
         accepted: json['accepted'] as int,
         duplicates: json['duplicates'] as int,
         rejected: (json['rejected'] as int?) ?? 0,
+        rejectedEvents: [
+          for (final r in (json['rejected_events'] as List?) ?? const [])
+            RejectedEvent.fromJson(r as Map<String, dynamic>),
+        ],
       );
 
   @override

@@ -58,7 +58,6 @@ QueuedEvent _trial(String childId, Map<String, dynamic> payload) {
     sessionId: uuid.v4(),
     activityRunId: uuid.v4(),
     activity: 'stars_not_clouds',
-    activityVersion: '2.0.0',
     eventType: 'response',
     payload: payload,
   );

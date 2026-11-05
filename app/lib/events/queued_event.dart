@@ -15,32 +15,37 @@ const eventTypes = <String>{
   'complete',
 };
 
-/// Activity keys the app may log (`REGISTERED_ACTIVITIES` in the backend, minus the
-/// server-only `tutor_confidence`). docs/activity-signal-map.md documents each payload.
-const appActivities = <String>{
-  'stars_not_clouds',
-  'watch_the_pond',
-  'wait_for_the_bell',
-  'follow_instructions',
-  'copy_the_pattern',
-  'story_and_questions',
-  'read_and_answer',
-  'speak_this_line',
-  'name_the_picture',
-  'which_word',
-  'retell_the_story',
-  'chat_with_a_character',
-  'how_does_she_feel',
-  'what_would_you_do',
-  'about_me',
-  'oops_try_again',
-  'level_choice',
-  'sensory_setup',
+/// The exact `activity_version` the app sends for each activity it may log: the
+/// "activity_version strings" table in docs/activity-signal-map.md (2026-11-03). The
+/// keys are the backend's `REGISTERED_ACTIVITIES` minus the server-only
+/// `tutor_confidence`. If a payload changes, that table changes first, then this map.
+const activityVersions = <String, String>{
+  'stars_not_clouds': '2.0.0',
+  'watch_the_pond': '2.0.0',
+  'read_and_answer': '2.0.0',
+  'how_does_she_feel': '2.0.0',
+  'oops_try_again': '1.1.0',
+  'follow_instructions': '1.1.0',
+  'story_and_questions': '1.1.0',
+  'wait_for_the_bell': '1.0.0',
+  'copy_the_pattern': '1.0.0',
+  'speak_this_line': '1.0.0',
+  'name_the_picture': '1.0.0',
+  'which_word': '1.0.0',
+  'retell_the_story': '1.0.0',
+  'chat_with_a_character': '1.0.0',
+  'what_would_you_do': '1.0.0',
+  'about_me': '1.0.0',
+  'level_choice': '1.0.0',
+  'sensory_setup': '1.0.0',
 };
 
 const _uuid = Uuid();
 
 /// One event in the shared event schema v0 (PROJECT.md §6).
+///
+/// [QueuedEvent.create] takes `activity_version` from [activityVersions], so an
+/// activity can never be logged under a version that isn't in the signal map.
 ///
 /// The `event_id` is made here, on the tablet, the moment the event happens, so a
 /// re-send after a lost response is de-duplicated by the server. There is no `source`
@@ -63,12 +68,12 @@ class QueuedEvent {
     required String sessionId,
     required String activityRunId,
     required String activity,
-    required String activityVersion,
     required String eventType,
     Map<String, dynamic> payload = const {},
     DateTime? at,
   }) {
-    if (!appActivities.contains(activity)) {
+    final activityVersion = activityVersions[activity];
+    if (activityVersion == null) {
       throw ArgumentError.value(
         activity,
         'activity',
