@@ -19,27 +19,25 @@ The detailed, always-current sources are in the repo. This guide points you to t
 
 ## 1. Before you start: where the code is
 
-> **Important:** at the time of writing, the newest work exists only on the previous developer's machine. It is not yet on GitHub `main`. If you clone the repository before the owner has finished the steps below, you will get a version that is about six weeks out of date.
+> **Important:** at the time of writing, `main` holds the backend only up to 5 October 2026. The newer work is on GitHub as four open pull requests. Until the owner merges them, a fresh clone of `main` is about six weeks out of date.
 
-The branches, oldest to newest:
+The pull requests, in the order they must be merged:
 
-| Branch | On GitHub? | What it adds |
+| PR | Branch | What it adds |
 |---|---|---|
-| `main` | yes | Backend foundation up to 5 Oct 2026: events, scoring, plan engine, onboarding, sessions, week-1 gate, safety flags, media upload |
-| `docs/activity-map-decisions` | yes, no PR yet | Week-1 research report and the owner's 19 Oct decisions |
-| `claude/relaxed-northcutt-6db6c9` | no | Week-1 redesign in code, phone-OTP login and roles, audit log, tutor safety layer, confidence trial, 6-week re-checks, struggle tiers, guardian notices |
-| `claude/child-fks` | no | Foreign keys from child-owned tables to `children` |
-| `claude/dreamy-mcnulty-5aec39` | no | Backend fixes for the app (CORS, refresh tokens, named refused events) and the Flutter app: foundations and onboarding |
+| (already on `main`) | `main` | Backend foundation up to 5 Oct 2026: events, scoring, plan engine, onboarding, sessions, week-1 gate, safety flags, media upload |
+| #62 | `docs/activity-map-decisions` | Week-1 research report and the owner's 19 Oct decisions |
+| #63 | `claude/relaxed-northcutt-6db6c9` | Week-1 redesign in code, phone-OTP login and roles, audit log, tutor safety layer, confidence trial, 6-week re-checks, struggle tiers, guardian notices |
+| #64 | `claude/child-fks` | Foreign keys from child-owned tables to `children` |
+| #65 | `claude/dreamy-mcnulty-5aec39` | Backend fixes for the app (CORS, refresh tokens, named refused events), the Flutter app (foundations and onboarding), the Alembic merge revision that joins the two migration heads, and this guide |
 
 **Owner checklist before interns start (one time):**
 
-1. Push the three local branches to GitHub.
-2. Merge them into `main` in the order above, through pull requests.
-3. Fix the double Alembic head. `claude/child-fks` adds migration `7c4b2e9d1a35`, and `claude/dreamy-mcnulty-5aec39` adds `3f8b25a0d7e4`. Both have the same parent, `2e7a14f9c6d3`. Re-parent one of them, or add an Alembic merge revision, so `alembic heads` shows exactly one head.
-4. Run the full backend test suite and `alembic upgrade head` on a clean database after merging.
-5. Add every intern to the GitHub repository as a collaborator, and update `CODEOWNERS` and the review rule in `CONTRIBUTING.md` to name the new owners.
-6. Remember that the repository is **public**. Anyone can read it. That is fine for code, but it is one more reason never to commit child data, recordings, `.env` files or secrets.
-7. Files that were never committed and should be moved somewhere safe: the concept papers and the `alif_eval` folder in `deliverables/` (in the `dreamy-mcnulty` working folder).
+1. Merge #62, #63, #64 and #65 into `main`, in that order, once CI is green on each.
+2. After merging, check on a clean database: `alembic heads` shows exactly one head (`92959b5fc007`), `alembic upgrade head` works, and `pytest` passes.
+3. Add every intern to the GitHub repository as a collaborator, and update `CODEOWNERS` and the review rule in `CONTRIBUTING.md` to name the new owners.
+4. Remember that the repository is **public**. Anyone can read it. That is fine for code, but it is one more reason never to commit child data, recordings, `.env` files or secrets.
+5. Files that were never committed and should be moved somewhere safe: the concept papers and the `alif_eval` folder in `deliverables/` (in the `dreamy-mcnulty` working folder).
 
 Everything below describes the project **after** these merges.
 
