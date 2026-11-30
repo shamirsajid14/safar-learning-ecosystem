@@ -7,10 +7,10 @@ from app.db import SessionLocal
 from app.models import ActivityRun, ChildSession, Week1Progress
 
 
-def test_session_with_activity_run_round_trip() -> None:
+def test_session_with_activity_run_round_trip(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
-        session = ChildSession(child_id=uuid.uuid4(), device_info={"os": "android"})
+        session = ChildSession(child_id=child_id, device_info={"os": "android"})
         db.add(session)
         db.flush()
 
@@ -40,10 +40,10 @@ def test_session_with_activity_run_round_trip() -> None:
 
 
 @pytest.mark.parametrize("status", ["completed", "skipped", "quit"])
-def test_activity_run_accepts_non_fail_statuses(status: str) -> None:
+def test_activity_run_accepts_non_fail_statuses(status: str, child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
-        session = ChildSession(child_id=uuid.uuid4())
+        session = ChildSession(child_id=child_id)
         db.add(session)
         db.flush()
         db.add(
@@ -62,11 +62,11 @@ def test_activity_run_accepts_non_fail_statuses(status: str) -> None:
         db.close()
 
 
-def test_activity_run_rejects_failed_status() -> None:
+def test_activity_run_rejects_failed_status(child_id: uuid.UUID) -> None:
     # Rule #5: there is no fail state.
     db = SessionLocal()
     try:
-        session = ChildSession(child_id=uuid.uuid4())
+        session = ChildSession(child_id=child_id)
         db.add(session)
         db.flush()
         db.add(
@@ -84,9 +84,8 @@ def test_activity_run_rejects_failed_status() -> None:
         db.close()
 
 
-def test_week1_progress_one_row_per_day() -> None:
+def test_week1_progress_one_row_per_day(child_id: uuid.UUID) -> None:
     db = SessionLocal()
-    child_id = uuid.uuid4()
     try:
         db.add(Week1Progress(child_id=child_id, day_index=1))
         db.commit()
@@ -100,16 +99,14 @@ def test_week1_progress_one_row_per_day() -> None:
             db.commit()
     finally:
         db.rollback()
-        db.query(Week1Progress).filter_by(child_id=child_id).delete()
-        db.commit()
         db.close()
 
 
 @pytest.mark.parametrize("day_index", [0, 8])
-def test_week1_progress_rejects_out_of_range_day(day_index: int) -> None:
+def test_week1_progress_rejects_out_of_range_day(day_index: int, child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
-        db.add(Week1Progress(child_id=uuid.uuid4(), day_index=day_index))
+        db.add(Week1Progress(child_id=child_id, day_index=day_index))
         with pytest.raises(IntegrityError):
             db.commit()
     finally:

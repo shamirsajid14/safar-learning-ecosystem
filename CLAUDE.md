@@ -428,6 +428,12 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Notes/gotchas:
 ```
 
+### 2026-11-30 (intern handover; branches joined)
+- Built: the intern handover guide (`docs/HANDOVER.md`, rendered to `docs/Safar-Intern-Handover.pdf` by `docs/build_handover_pdf.py`). Merged `claude/child-fks` into this branch and added the Alembic merge revision `92959b5fc007`, which joins the two heads that both branched from `2e7a14f9c6d3` (`3f8b25a0d7e4` refresh tokens, `7c4b2e9d1a35` child FKs). Closes 2026-11-03 Next (c). `tests/test_events_api.py` now combines both sides: the `child_id` fixture from the FK branch and the `rejected_events` field from the contract fixes. `tests/test_scoring_service.py` uses `datetime.now(UTC)` instead of `date.today()` (current ruff flags DTZ011).
+- Files: `docs/HANDOVER.md`, `docs/Safar-Intern-Handover.pdf`, `docs/build_handover_pdf.py`, `backend/alembic/versions/92959b5fc007_merge_refresh_tokens_and_child_foreign_.py`, `backend/tests/{test_events_api,test_scoring_service}.py`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: `alembic heads` shows one head; ruff, black and `mypy app` are clean. The test suite was not run locally (Docker was not running); CI runs it on the PR.
+- Next: merge the stacked PRs in order, then hand over to the interns (see `docs/HANDOVER.md` §1).
+
 ### 2026-11-05 (Flutter app, slice 2: onboarding)
 - Built: onboarding, the child picker and "add a child" in `app/`. PROJECT.md §6 "Onboarding" and PRD FR-1 to FR-4.
   - **After sign-in** the app loads `GET /me/children`. With no children it starts onboarding. Otherwise it shows "who is playing?": a card per child (placeholder avatar, name, age band), an "add a child" button and sign-out. Tapping a child opens a placeholder home ("{name} is playing", change child, the debug queue pre-filled with that child's id).
@@ -560,6 +566,14 @@ Add a newest-first entry after each work session: what was built, files touched,
   - Host widget tests that do real HTTP have to start requests in the test zone and let real time pass with `runAsync` between pumps (`_io` in `integration_test/foundations_flow.dart`). A request started inside `runAsync` hangs on the connection pooled in the fake zone. `flutter_test` also answers every real HTTP request with 400 until `HttpOverrides.global = null` is set.
   - The Urdu and Roman Urdu strings are a first draft and need a native speaker's review.
   - The Android application id is the template's `org.mediatiz.safar.safar`. Change it before the first release build if the owner prefers `org.mediatiz.safar`.
+
+### 2026-11-02 (child foreign keys)
+- Built: closes 2026-10-29 Next (e) and the 2026-09-29 blocker. Migration `7c4b2e9d1a35` adds `child_id → children.id` FKs, `ON DELETE CASCADE`, on `signal_events`, `skill_scores`, `plans`, `sessions` and `week1_progress`. Deleting a child is the parent data-delete path and none of these rows mean anything without the child; every child-owned table added since already cascades the same way (reasoning is in the migration docstring). Before adding the constraints the migration counts orphan rows per table (a `child_id` with no `children` row), prints the counts, and deletes the orphans. Deleting orphan plans/sessions also removes their `plan_modules`/`activity_runs` through the existing cascades. The downgrade drops the constraints only; deleted orphans are not restored. Models carry the matching `ForeignKey`s.
+- Tests: a `child_id` fixture in `tests/conftest.py` wraps `real_child()`. 13 test files that wrote rows for random `uuid4()` children now use it, and their hand-written cleanup is gone. `real_child()`'s teardown is now just "delete the child, then the guardian", because everything else cascades. Read-only and pure-function tests still use random ids. Three DB-constraint tests (`test_database_refuses_agent_row_without_model`, `test_activity_run_rejects_failed_status`, `test_week1_progress_rejects_out_of_range_day`) now use a real child. Otherwise the FK violation would raise the `IntegrityError` they expect and they would pass without testing their own CHECK.
+- Files: `backend/alembic/versions/7c4b2e9d1a35_child_foreign_keys.py`, `backend/app/models/{events,scoring,sessions}.py`, `backend/tests/conftest.py`, `backend/tests/fixtures/children.py`, 13 files in `backend/tests/`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 373 tests pass. ruff, black and `mypy app` are clean. The migration round-trips (`downgrade -1` → `upgrade head`) and `alembic check` shows no drift. Orphan cleanup was checked on seeded orphans (a session with an activity run, week-1 rows): the counts printed, the rows were deleted, and the cascade removed the activity run.
+- Next: `access_log.child_id` deliberately stays FK-free (an audit log should outlive the child). `tests/test_safety_model.py` leaks one `guardians` row per run (it deletes the child but not the guardian).
+- Notes/gotchas: with the system principal (tests, jobs), writing for a child that doesn't exist is now an `IntegrityError` (a 500 through the API), not a silent orphan. Client paths are unchanged: auth already 404s there.
 
 ### 2026-10-29 (auth, tutor safety, confidence trial, remaining backend)
 - Built, in five commits:

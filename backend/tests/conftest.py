@@ -2,6 +2,7 @@
 the internal system principal (full access, no token). Tests marked `@pytest.mark.auth`
 run with real tokens and the real access rules (tests/test_auth_*.py)."""
 
+import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from app.auth.access import SYSTEM
 from app.auth.deps import current_principal
 from app.main import app
+from tests.fixtures.children import real_child
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -25,3 +27,10 @@ def _system_principal(request: pytest.FixtureRequest) -> Iterator[None]:
         yield
     finally:
         app.dependency_overrides.pop(current_principal, None)
+
+
+@pytest.fixture
+def child_id() -> Iterator[uuid.UUID]:
+    """A real children row; the FKs on child-owned tables need one."""
+    with real_child() as real_child_id:
+        yield real_child_id
