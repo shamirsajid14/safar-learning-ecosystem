@@ -110,9 +110,25 @@ Flutter web (dashboards, not built yet)  <-    plan_engine/ rules -> weighted mo
 | Media storage | MinIO in development, S3 in production |
 | Auth | Phone OTP, JWT access tokens, rotating refresh tokens |
 | Tutor model | AWS Bedrock (leading candidate; provider not final) or a fake client |
-| App | Flutter 3.x, Dart, dio, sqflite (offline queue), flutter_secure_storage |
+| App (current) | Flutter 3.x, Dart, dio, sqflite (offline queue), flutter_secure_storage. **You may change this: see 5.1** |
 | Quality | pytest + httpx, ruff, black, mypy; `flutter analyze`, `dart format` |
 | Dev infrastructure | Docker Compose (Postgres + MinIO), GitHub Actions CI |
+
+### 5.1 Frontend: your choice of stack
+
+The owner has given you freedom over the frontend. You can keep the existing Flutter app, build on it, or replace it with any stack you prefer, such as React Native, Kotlin, or a web framework for the dashboards. This applies to both the child app and the parent, teacher and therapist dashboards. Decide as a team, write the choice and the reason in the decision log (`PROJECT.md` §11), and use one stack per surface.
+
+Whatever you choose, these stay fixed:
+
+- **The backend is the contract.** Talk to the API exactly as `/openapi.json` and `docs/activity-signal-map.md` describe. Do not change the backend to suit a framework without agreeing it with the backend team.
+- **Android tablet first** (decision D3), and the child app must work offline. Every event is saved on the device first, with an `event_id` (a UUID) made on the device. Events are sent in batches to `POST /events/batch` and retried, never dropped. Events the server names in `rejected_events` are set aside on the device, not deleted.
+- **Languages:** English, Urdu script (right-to-left) and Roman Urdu (left-to-right), switchable in the app. Every string must be translatable.
+- **Sign-in:** phone OTP, a bearer access token and a rotating refresh token, kept in the platform's secure storage. Never send a refresh token that has already been used: the server then signs the user out everywhere.
+- **Privacy:** no personal data in logs or crash reports, and no analytics or ad libraries that collect children's data without the owner's approval.
+- **The ten rules apply to every screen:** no fail states, no diagnosis words, consent before audio or video.
+- **Each week-1 game must send exactly the events in the signal map.** That is the acceptance test, whatever the stack.
+- **Add your stack's lint and tests to CI.** Today CI checks only the backend.
+- **If you replace Flutter,** first read `app/` and the build log entries for 3 and 5 November 2026 in `PROJECT.md`. They record problems the current app already solved: the offline queue rules, one refresh at a time, right-to-left layout, and where error messages go. Keep `app/` until the replacement does everything it does, then remove it in its own pull request.
 
 ## 6. Repository tour
 
@@ -180,7 +196,7 @@ Useful facts:
 - The tutor is off by default. To try it locally, set `TUTOR_ENABLED=true`, `TUTOR_CONFIDENCE_TRIAL=true` and `LLM_PROVIDER=fake`.
 - The daily job (`python -m app.jobs.daily`) opens re-checks, struggle flags and guardian notices. In production it runs once a day from cron.
 
-### 7.3 Flutter app
+### 7.3 Flutter app (the current frontend)
 
 ```
 cd app
@@ -293,13 +309,14 @@ The app and backend teams both depend on these. A silent change breaks the other
 
 Pick tasks in order within your area. Each one should be its own branch and pull request.
 
-### 10.1 Flutter app
+### 10.1 Frontend (child app and dashboards)
 
-1. **Slice 3: the week-1 shell.** Call `GET /children/{id}/today`, show the day's activities in order, start and end sessions and activity runs, record mood before and after (faces mapped to −2..+2 by age band), and show re-offers. Use placeholder screens for the games at first.
-2. **First game: `stars_not_clouds`** (payload v2.0.0 in the signal map). Check that its events land in `signal_events` exactly as the signal map describes. This is the acceptance test for every game.
-3. **Then the other week-1 games**, in schedule order, one PR each: `watch_the_pond`, `which_word`, `how_does_she_feel`, `story_and_questions`, `copy_the_pattern`, `follow_instructions`, the tower mini-game (`oops_try_again` + `level_choice`), and so on.
-4. **Sensory settings and calm mode**, logged as described in the signal map.
-5. **Accessibility pass:** TalkBack, phone-sized screens, Roman Urdu screenshots.
+1. **Choose the frontend stack** (see 5.1) and record it in the decision log. Keep or replace the Flutter app as a team decision, not one person's.
+2. **The week-1 shell.** Call `GET /children/{id}/today`, show the day's activities in order, start and end sessions and activity runs, record mood before and after (faces mapped to −2..+2 by age band), and show re-offers. Use placeholder screens for the games at first.
+3. **First game: `stars_not_clouds`** (payload v2.0.0 in the signal map). Check that its events land in `signal_events` exactly as the signal map describes. This is the acceptance test for every game.
+4. **Then the other week-1 games**, in schedule order, one PR each: `watch_the_pond`, `which_word`, `how_does_she_feel`, `story_and_questions`, `copy_the_pattern`, `follow_instructions`, the tower mini-game (`oops_try_again` + `level_choice`), and so on.
+5. **Sensory settings and calm mode**, logged as described in the signal map.
+6. **Accessibility pass:** TalkBack, phone-sized screens, Roman Urdu screenshots.
 
 ### 10.2 Backend
 
@@ -327,6 +344,7 @@ Pick tasks in order within your area. Each one should be its own branch and pull
 
 Do not settle these in code. Write the question down and ask.
 
+- The frontend stack is yours to choose (5.1). The platform (Android tablet first), the languages and the backend contract are not.
 - **D6:** which country hosts the servers (data residency)
 - **D8:** which tutor model provider and model (Bedrock is the leading candidate)
 - The exact list of school subjects, and how the LMS provides lessons
@@ -368,7 +386,7 @@ Do not settle these in code. Write the question down and ask.
 
 1. Read this guide, then `PRD.md`, then `PROJECT.md` §1, §2, §6 and §11.
 2. Clone the repository, get the backend running and all tests passing. Open http://localhost:8000/docs and try `POST /auth/otp/request`, `POST /onboarding` and `GET /children/{id}/today`.
-3. App team: run the app on the emulator and complete onboarding against your local backend.
+3. Frontend team: run the existing Flutter app on the emulator and complete onboarding against your local backend, then decide together whether to keep it or replace it (5.1).
 4. Read `docs/activity-signal-map.md` from start to finish.
 5. Pick your first backlog item, write a short plan in the pull request description, and ask for an early review.
 
