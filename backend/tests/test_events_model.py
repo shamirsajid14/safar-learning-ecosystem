@@ -5,12 +5,12 @@ from app.db import SessionLocal
 from app.models import SignalEvent
 
 
-def test_signal_event_round_trip() -> None:
+def test_signal_event_round_trip(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         event = SignalEvent(
             event_id=uuid.uuid4(),
-            child_id=uuid.uuid4(),
+            child_id=child_id,
             session_id=uuid.uuid4(),
             activity_run_id=uuid.uuid4(),
             activity="stars_not_clouds",

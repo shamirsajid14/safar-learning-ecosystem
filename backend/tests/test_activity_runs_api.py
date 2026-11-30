@@ -3,11 +3,10 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import ChildSession, Plan, PlanModule, SignalEvent, SkillScore, Week1Progress
+from app.models import ChildSession, SkillScore
 from app.models.sessions import WEEK1_DAYS
 from app.week1.gate import current_day_index
 from app.week1.schedule import activities_for_day
@@ -15,10 +14,10 @@ from app.week1.schedule import activities_for_day
 client = TestClient(app)
 
 
-def _create_session(child_id: uuid.UUID | None = None) -> uuid.UUID:
+def _create_session(child_id: uuid.UUID) -> uuid.UUID:
     db = SessionLocal()
     try:
-        session = ChildSession(child_id=child_id or uuid.uuid4())
+        session = ChildSession(child_id=child_id)
         db.add(session)
         db.commit()
         db.refresh(session)
@@ -51,8 +50,8 @@ def test_create_activity_run_requires_existing_session() -> None:
     assert response.status_code == 404
 
 
-def test_create_activity_run_starts_open() -> None:
-    session_id = _create_session()
+def test_create_activity_run_starts_open(child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
     try:
         response = client.post(
             "/activity-runs",
@@ -72,8 +71,8 @@ def test_create_activity_run_starts_open() -> None:
         _delete_session(session_id)
 
 
-def test_create_activity_run_rejects_unregistered_activity() -> None:
-    session_id = _create_session()
+def test_create_activity_run_rejects_unregistered_activity(child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
     try:
         response = client.post(
             "/activity-runs",
@@ -89,8 +88,10 @@ def test_create_activity_run_rejects_unregistered_activity() -> None:
 
 
 @pytest.mark.parametrize("day_index", [0, 8])
-def test_create_activity_run_rejects_out_of_range_day_index(day_index: int) -> None:
-    session_id = _create_session()
+def test_create_activity_run_rejects_out_of_range_day_index(
+    day_index: int, child_id: uuid.UUID
+) -> None:
+    session_id = _create_session(child_id)
     try:
         response = client.post(
             "/activity-runs",
@@ -107,8 +108,8 @@ def test_create_activity_run_rejects_out_of_range_day_index(day_index: int) -> N
 
 
 @pytest.mark.parametrize("status", ["completed", "skipped", "quit"])
-def test_update_activity_run_accepts_non_fail_statuses(status: str) -> None:
-    session_id = _create_session()
+def test_update_activity_run_accepts_non_fail_statuses(status: str, child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
     try:
         created = client.post(
             "/activity-runs",
@@ -128,8 +129,8 @@ def test_update_activity_run_accepts_non_fail_statuses(status: str) -> None:
         _delete_session(session_id)
 
 
-def test_update_activity_run_rejects_fail_status() -> None:
-    session_id = _create_session()
+def test_update_activity_run_rejects_fail_status(child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
     try:
         created = client.post(
             "/activity-runs",
@@ -147,8 +148,8 @@ def test_update_activity_run_rejects_fail_status() -> None:
         _delete_session(session_id)
 
 
-def test_update_activity_run_same_status_is_idempotent() -> None:
-    session_id = _create_session()
+def test_update_activity_run_same_status_is_idempotent(child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
     try:
         created = client.post(
             "/activity-runs",
@@ -168,8 +169,8 @@ def test_update_activity_run_same_status_is_idempotent() -> None:
         _delete_session(session_id)
 
 
-def test_update_activity_run_conflicting_transition_returns_409() -> None:
-    session_id = _create_session()
+def test_update_activity_run_conflicting_transition_returns_409(child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
     try:
         created = client.post(
             "/activity-runs",
@@ -193,10 +194,9 @@ def test_update_activity_run_not_found_returns_404() -> None:
     assert response.status_code == 404
 
 
-def test_completing_days_activities_advances_the_week1_gate() -> None:
+def test_completing_days_activities_advances_the_week1_gate(child_id: uuid.UUID) -> None:
     # End-to-end wiring check: PATCH /activity-runs/{id} is what actually feeds the
     # week1_progress table (app/week1/gate.py), not just a status field in isolation.
-    child_id = uuid.uuid4()
     session_id = _create_session(child_id)
     try:
         assert current_day_index_for(child_id) == 1
@@ -221,12 +221,6 @@ def test_completing_days_activities_advances_the_week1_gate() -> None:
         assert current_day_index_for(child_id) == 2
     finally:
         _delete_session(session_id)
-        db = SessionLocal()
-        try:
-            db.query(Week1Progress).filter_by(child_id=child_id).delete()
-            db.commit()
-        finally:
-            db.close()
 
 
 def current_day_index_for(child_id: uuid.UUID) -> int | None:
@@ -237,11 +231,10 @@ def current_day_index_for(child_id: uuid.UUID) -> int | None:
         db.close()
 
 
-def test_finishing_day_seven_triggers_scoring_and_a_generated_plan() -> None:
+def test_finishing_day_seven_triggers_scoring_and_a_generated_plan(child_id: uuid.UUID) -> None:
     # Issue #39: nothing used to call recompute_scores/regenerate_plan when week 1
     # finished. Drive a child through all 7 days for real, via the actual API, and
     # confirm a plan now exists afterward instead of the 404 GET /today used to hit.
-    child_id = uuid.uuid4()
     session_id = _create_session(child_id)
     try:
         for day in range(1, WEEK1_DAYS + 1):
@@ -302,16 +295,3 @@ def test_finishing_day_seven_triggers_scoring_and_a_generated_plan() -> None:
             db.close()
     finally:
         _delete_session(session_id)
-        db = SessionLocal()
-        try:
-            db.query(Week1Progress).filter_by(child_id=child_id).delete()
-            plan_ids = [p.id for p in db.query(Plan).filter_by(child_id=child_id).all()]
-            db.query(PlanModule).filter(PlanModule.plan_id.in_(plan_ids)).delete(
-                synchronize_session=False
-            )
-            db.query(Plan).filter_by(child_id=child_id).delete()
-            db.query(SkillScore).filter_by(child_id=child_id).delete()
-            db.execute(delete(SignalEvent).where(SignalEvent.child_id == child_id))
-            db.commit()
-        finally:
-            db.close()

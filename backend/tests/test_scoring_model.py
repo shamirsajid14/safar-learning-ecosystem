@@ -4,10 +4,9 @@ from app.db import SessionLocal
 from app.models import Plan, PlanModule, SkillScore
 
 
-def test_skill_score_round_trip() -> None:
+def test_skill_score_round_trip(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
-        child_id = uuid.uuid4()
         score = SkillScore(
             child_id=child_id,
             dimension="sustained_attention",
@@ -30,10 +29,9 @@ def test_skill_score_round_trip() -> None:
         db.close()
 
 
-def test_plan_with_modules_round_trip() -> None:
+def test_plan_with_modules_round_trip(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
-        child_id = uuid.uuid4()
         plan = Plan(
             child_id=child_id,
             version=1,

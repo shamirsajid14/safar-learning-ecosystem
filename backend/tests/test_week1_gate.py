@@ -27,14 +27,6 @@ def _log_runs(db, child_id: uuid.UUID, day_index: int, statuses: Sequence[str]) 
     db.commit()
 
 
-def _cleanup(db, child_id: uuid.UUID) -> None:
-    # Deleting each session cascades to its activity_runs.
-    for session in db.query(ChildSession).filter_by(child_id=child_id).all():
-        db.delete(session)
-    db.query(Week1Progress).filter_by(child_id=child_id).delete()
-    db.commit()
-
-
 def test_current_day_index_starts_at_one_for_a_new_child() -> None:
     db = SessionLocal()
     try:
@@ -44,8 +36,7 @@ def test_current_day_index_starts_at_one_for_a_new_child() -> None:
         db.close()
 
 
-def test_try_complete_day_false_when_activities_incomplete() -> None:
-    child_id = uuid.uuid4()
+def test_try_complete_day_false_when_activities_incomplete(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         activities = activities_for_day(1)
@@ -53,26 +44,22 @@ def test_try_complete_day_false_when_activities_incomplete() -> None:
         assert try_complete_day(db, child_id, 1) is False
         assert completed_days(db, child_id) == set()
     finally:
-        _cleanup(db, child_id)
         db.close()
 
 
-def test_try_complete_day_counts_skip_and_quit_as_done() -> None:
+def test_try_complete_day_counts_skip_and_quit_as_done(child_id: uuid.UUID) -> None:
     # Rule #5: skips and quits are comfort signals, not failures — they finish a day just
     # like completing does. Day 1 has exactly 3 activities.
-    child_id = uuid.uuid4()
     db = SessionLocal()
     try:
         _log_runs(db, child_id, 1, ["completed", "skipped", "quit"])
         assert try_complete_day(db, child_id, 1) is True
         assert completed_days(db, child_id) == {1}
     finally:
-        _cleanup(db, child_id)
         db.close()
 
 
-def test_try_complete_day_is_idempotent() -> None:
-    child_id = uuid.uuid4()
+def test_try_complete_day_is_idempotent(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         _log_runs(db, child_id, 1, ["completed", "skipped", "quit"])
@@ -82,14 +69,12 @@ def test_try_complete_day_is_idempotent() -> None:
         assert try_complete_day(db, child_id, 1) is False
         assert completed_days(db, child_id) == {1}
     finally:
-        _cleanup(db, child_id)
         db.close()
 
 
-def test_current_day_index_advances_after_day_complete() -> None:
+def test_current_day_index_advances_after_day_complete(child_id: uuid.UUID) -> None:
     # FR-7: nothing here is calendar-based — day 2 becomes current the instant day 1's
     # activities are logged, no matter how much real time passes either side of that.
-    child_id = uuid.uuid4()
     db = SessionLocal()
     try:
         activities = activities_for_day(1)
@@ -97,12 +82,10 @@ def test_current_day_index_advances_after_day_complete() -> None:
         try_complete_day(db, child_id, 1)
         assert current_day_index(db, child_id) == 2
     finally:
-        _cleanup(db, child_id)
         db.close()
 
 
-def test_is_week1_complete_true_only_once_day_seven_is_done() -> None:
-    child_id = uuid.uuid4()
+def test_is_week1_complete_true_only_once_day_seven_is_done(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         for day in range(1, 7):
@@ -116,5 +99,4 @@ def test_is_week1_complete_true_only_once_day_seven_is_done() -> None:
         assert is_week1_complete(db, child_id) is True
         assert current_day_index(db, child_id) is None
     finally:
-        _cleanup(db, child_id)
         db.close()

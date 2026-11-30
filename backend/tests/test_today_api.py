@@ -20,16 +20,6 @@ def _mark_days_complete(child_id: uuid.UUID, days: range) -> None:
         db.close()
 
 
-def _cleanup(child_id: uuid.UUID) -> None:
-    db = SessionLocal()
-    try:
-        db.query(Week1Progress).filter_by(child_id=child_id).delete()
-        db.query(Plan).filter_by(child_id=child_id).delete()
-        db.commit()
-    finally:
-        db.close()
-
-
 def test_today_returns_week1_day_one_for_a_new_child() -> None:
     child_id = uuid.uuid4()
     response = client.get(f"/children/{child_id}/today")
@@ -41,32 +31,23 @@ def test_today_returns_week1_day_one_for_a_new_child() -> None:
     assert body["plan_id"] is None
 
 
-def test_today_advances_to_day_two_after_day_one_completes() -> None:
-    child_id = uuid.uuid4()
+def test_today_advances_to_day_two_after_day_one_completes(child_id: uuid.UUID) -> None:
     _mark_days_complete(child_id, range(1, 2))
-    try:
-        response = client.get(f"/children/{child_id}/today")
-        assert response.status_code == 200
-        body = response.json()
-        assert body["phase"] == "week1"
-        assert body["day_index"] == 2
-        assert body["activities"] == list(activities_for_day(2))
-    finally:
-        _cleanup(child_id)
+    response = client.get(f"/children/{child_id}/today")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["phase"] == "week1"
+    assert body["day_index"] == 2
+    assert body["activities"] == list(activities_for_day(2))
 
 
-def test_today_404s_when_week1_done_and_no_plan_exists_yet() -> None:
-    child_id = uuid.uuid4()
+def test_today_404s_when_week1_done_and_no_plan_exists_yet(child_id: uuid.UUID) -> None:
     _mark_days_complete(child_id, range(1, 8))
-    try:
-        response = client.get(f"/children/{child_id}/today")
-        assert response.status_code == 404
-    finally:
-        _cleanup(child_id)
+    response = client.get(f"/children/{child_id}/today")
+    assert response.status_code == 404
 
 
-def test_today_returns_plan_phase_once_week1_done_and_plan_exists() -> None:
-    child_id = uuid.uuid4()
+def test_today_returns_plan_phase_once_week1_done_and_plan_exists(child_id: uuid.UUID) -> None:
     _mark_days_complete(child_id, range(1, 8))
     db = SessionLocal()
     try:
@@ -77,20 +58,16 @@ def test_today_returns_plan_phase_once_week1_done_and_plan_exists() -> None:
     finally:
         db.close()
 
-    try:
-        response = client.get(f"/children/{child_id}/today")
-        assert response.status_code == 200
-        body = response.json()
-        assert body["phase"] == "plan"
-        assert body["day_index"] is None
-        assert body["activities"] == []
-        assert body["plan_id"] == str(plan_id)
-    finally:
-        _cleanup(child_id)
+    response = client.get(f"/children/{child_id}/today")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["phase"] == "plan"
+    assert body["day_index"] is None
+    assert body["activities"] == []
+    assert body["plan_id"] == str(plan_id)
 
 
-def test_today_plan_phase_returns_activities_for_the_plans_modules() -> None:
-    child_id = uuid.uuid4()
+def test_today_plan_phase_returns_activities_for_the_plans_modules(child_id: uuid.UUID) -> None:
     _mark_days_complete(child_id, range(1, 8))
     db = SessionLocal()
     try:
@@ -102,9 +79,6 @@ def test_today_plan_phase_returns_activities_for_the_plans_modules() -> None:
     finally:
         db.close()
 
-    try:
-        response = client.get(f"/children/{child_id}/today")
-        assert response.status_code == 200
-        assert response.json()["activities"] == list(MODULE_ACTIVITIES["focus_attention"])
-    finally:
-        _cleanup(child_id)
+    response = client.get(f"/children/{child_id}/today")
+    assert response.status_code == 200
+    assert response.json()["activities"] == list(MODULE_ACTIVITIES["focus_attention"])

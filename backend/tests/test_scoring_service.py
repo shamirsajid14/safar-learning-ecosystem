@@ -2,7 +2,6 @@ import uuid
 from datetime import date
 
 import pytest
-from sqlalchemy import delete
 
 from app.db import SessionLocal
 from app.models import SignalEvent, SkillScore
@@ -82,8 +81,7 @@ def test_zero_confidence_components_combine_equally() -> None:
     assert combined.confidence == 0.0
 
 
-def test_recompute_writes_one_row_per_dimension() -> None:
-    child_id = uuid.uuid4()
+def test_recompute_writes_one_row_per_dimension(child_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         db.add_all(
@@ -118,9 +116,6 @@ def test_recompute_writes_one_row_per_dimension() -> None:
         assert wm.evidence["method"] == "composite_v1"
         db.rollback()
     finally:
-        db.query(SkillScore).filter_by(child_id=child_id).delete()
-        db.execute(delete(SignalEvent).where(SignalEvent.child_id == child_id))
-        db.commit()
         db.close()
 
 
