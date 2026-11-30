@@ -1,9 +1,11 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access, Principal, authorize_child
+from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import ActivityRun, Child, ChildSession, Consent, MediaObject
 from app.schemas.media import MediaUploadUrlIn, MediaUploadUrlOut
@@ -14,10 +16,14 @@ router = APIRouter(tags=["media"])
 
 @router.post("/media/upload-url", response_model=MediaUploadUrlOut, status_code=201)
 def create_media_upload_url(
-    payload: MediaUploadUrlIn, db: Session = Depends(get_db)
+    payload: MediaUploadUrlIn,
+    request: Request,
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
 ) -> MediaUploadUrlOut:
     if db.get(Child, payload.child_id) is None:
         raise HTTPException(status_code=404, detail="Child not found")
+    authorize_child(db, principal, payload.child_id, Access.PLAY, request)
 
     # The activity_run must actually belong to a session for THIS child - otherwise a
     # client could attach media to another child's activity run just by guessing its id.

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Plan, PlanModule, SkillScore
+from app.models import Plan, PlanModule, SkillScore, SupportSignal
 from app.plan_engine.engine import build_plan
 from app.plan_engine.rules import Profile
 from app.schemas.plans import PlanModuleOut, PlanOut
@@ -72,15 +72,31 @@ def regenerate_plan(db: Session, child_id: uuid.UUID) -> Plan:
         .where(SkillScore.child_id == child_id)
         .order_by(SkillScore.dimension, SkillScore.computed_at.desc())
     ).all()
-    profile = Profile.from_scores(list(scores))
+    profile = Profile.from_scores(list(scores), confirmed_signals=confirmed_signals(db, child_id))
     result = build_plan(profile)
+    rationale: dict[str, Any] = {"rules_fired": result.rules_fired}
+    if profile.confirmed_signals:
+        rationale["support_signals"] = profile.confirmed_signals
     return replace_active_plan(
         db,
         child_id,
         modules=result.modules,
-        rationale={"rules_fired": result.rules_fired},
+        rationale=rationale,
         created_by="engine",
     )
+
+
+def confirmed_signals(db: Session, child_id: uuid.UUID) -> dict[str, list[str]]:
+    """kind -> ids of this child's confirmed support signals (oldest first)."""
+    rows = db.scalars(
+        select(SupportSignal)
+        .where(SupportSignal.child_id == child_id, SupportSignal.status == "confirmed")
+        .order_by(SupportSignal.created_at)
+    ).all()
+    by_kind: dict[str, list[str]] = {}
+    for row in rows:
+        by_kind.setdefault(row.kind, []).append(str(row.id))
+    return by_kind
 
 
 def modules_for_plan(db: Session, plan: Plan) -> dict[str, float]:

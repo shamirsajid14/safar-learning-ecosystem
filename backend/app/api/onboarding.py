@@ -4,8 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.access import Principal
+from app.auth.deps import current_principal
 from app.db import get_db
-from app.models import Child, Consent, Guardian, School
+from app.models import Child, Consent, Guardian, School, User
 from app.onboarding import options
 from app.onboarding.age import age_band
 from app.schemas.onboarding import OnboardingIn, OnboardingOut, OptionsOut, SchoolOut
@@ -34,18 +36,25 @@ def get_options(q: str | None = None, db: Session = Depends(get_db)) -> OptionsO
 
 
 @router.post("/onboarding", response_model=OnboardingOut)
-def onboard(payload: OnboardingIn, db: Session = Depends(get_db)) -> OnboardingOut:
+def onboard(
+    payload: OnboardingIn,
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
+) -> OnboardingOut:
+    # OnboardingIn.phone_is_valid already normalised guardian_phone.
+    phone = payload.guardian_phone
+    # The caller proved they own this phone with an OTP (POST /auth/otp/verify), so a
+    # child can only ever be attached to the signed-in guardian's own account.
+    if not principal.is_system and (principal.role != "guardian" or principal.phone != phone):
+        raise HTTPException(
+            status_code=403, detail="sign in with the guardian's phone to onboard a child"
+        )
+
     # Guardian + child + consent in one transaction: all or nothing.
     try:
-        # OnboardingIn.phone_is_valid already normalised guardian_phone.
-        phone = payload.guardian_phone
-
         # A second sibling onboards with the same phone and reuses the guardian row
         # instead of failing on the phone-unique constraint. Existing name/relationship
         # are kept as-is (not overwritten by whatever this onboarding call typed in).
-        # TODO: there is no OTP/phone verification on this endpoint yet, so anyone who
-        # knows a guardian's phone number can currently attach a child to their account.
-        # Add phone verification before this goes to production.
         guardian = db.scalar(select(Guardian).where(Guardian.phone == phone))
         if guardian is None:
             guardian = Guardian(
@@ -56,6 +65,10 @@ def onboard(payload: OnboardingIn, db: Session = Depends(get_db)) -> OnboardingO
             )
             db.add(guardian)
             db.flush()
+        if principal.user_id is not None:
+            user = db.get(User, principal.user_id)
+            if user is not None and user.guardian_id is None:
+                user.guardian_id = guardian.id
 
         school_id = payload.school_id
         if school_id is not None:

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, SmallInteger, String, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,20 +11,35 @@ from app.models.base import Base
 # "failed" status.
 ACTIVITY_RUN_STATUSES = ("started", "completed", "skipped", "quit")
 WEEK1_DAYS = 7
+# Mood is session-level context, never a score (2026-10-19): a band-independent valence
+# from -2 to +2 [DP]. 5-7 sees 2 faces (happy -> +1 / not happy -> -1), 8-10 and 11-12
+# see 5 faces; the app maps the face to the valence.
+MOOD_VALENCE_MIN = -2
+MOOD_VALENCE_MAX = 2
 
 
 class ChildSession(Base):
     """A play session. Named ChildSession so it never shadows sqlalchemy.orm.Session."""
 
     __tablename__ = "sessions"
+    __table_args__ = (
+        CheckConstraint(
+            f"mood_before IS NULL OR mood_before BETWEEN {MOOD_VALENCE_MIN} AND {MOOD_VALENCE_MAX}",
+            name="ck_sessions_mood_before",
+        ),
+        CheckConstraint(
+            f"mood_after IS NULL OR mood_after BETWEEN {MOOD_VALENCE_MIN} AND {MOOD_VALENCE_MAX}",
+            name="ck_sessions_mood_after",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     child_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), index=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     device_info: Mapped[dict] = mapped_column(JSONB, default=dict)
-    mood_before: Mapped[str | None] = mapped_column(String, nullable=True)
-    mood_after: Mapped[str | None] = mapped_column(String, nullable=True)
+    mood_before: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    mood_after: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
 
 
 class ActivityRun(Base):

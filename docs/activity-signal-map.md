@@ -1,175 +1,331 @@
 # Activity → signal → skill map
 
-For each activity: the event types it emits, the shape of `payload` for each, and which skill dimension(s) each signal feeds. This is the contract between the Flutter app, the events API, and scoring — see PROJECT.md §6 and §9.
+For each activity: the event types it emits, the shape of `payload` for each, and which skill dimension it feeds. This is the contract between the Flutter app, the events API and scoring (PROJECT.md §6 and §9).
 
-**Status: mostly built.** 13 of 20 activities have a real extractor under `app/scoring/`, registered in `app/scoring/service.py`'s `EXTRACTORS`. The scoring approach for each is engineering's best grounded translation of the signals PRD.md §6.2 already describes — not the Phase 0 sign-off PROJECT.md's roadmap calls for (interviews with parents/teachers/therapists validating the skill dimensions and activity list). Treat every score/confidence scaling constant below as a placeholder to be checked against real pilot data, same caveat PROJECT.md already puts on the plan engine's thresholds.
+**Status: rewritten 2026-10-19 for the adopted week-1 design** (`docs/activity-map-research.md`; decision log rows dated 2026-10-19). The research basis for every choice below is in that report. Every reliability figure, trial count and threshold is a placeholder tagged **[LIT]** (literature estimate from a different population), **[DP]** (design proposal) or **[CALC]** (illustrative calculation), until a test-retest pilot replaces it.
 
-3 activities are marked **blocked on Phase 3** — their signals require the speech pipeline (Whisper/wav2vec2) that doesn't exist yet, so raw audio can be captured and stored now, but no score can be computed from it until that pipeline lands. 3 more are marked **blocked on content design** — the game presents choices (or a mood value) that isn't objectively right/wrong or isn't on a defined scale, so scoring needs someone to define a rubric first, which is a product decision, not an engineering one.
+## When scores are recomputed
 
-## `stars_not_clouds` (v1.0.0) — built, `app/scoring/stars_not_clouds.py`
+`POST /children/{id}/score` and the moment day 7 completes both run the same pipeline (`app/scoring/pipeline.py`):
+1. Recompute scores.
+2. Run the comfort-pattern detector.
+3. Regenerate the plan.
+4. Run `flag_serious_signals()`, which only queues a human review.
 
-| event_type | payload shape | feeds |
+## How a score's confidence is computed
+
+Every extractor uses `app/scoring/common.py`:
+
+```
+confidence = min(cap, SpearmanBrown(r0, n / n0)) × product(quality factors)
+```
+
+- `r0` is the task's reference reliability at `n0` trials (listed per activity below). `n` pools every run of the task, so a repeat run lengthens the test and raises the score's confidence.
+- The quality factors are in [0, 1]:
+  - `completion`: n / (n + Σ `trials_remaining` on `quit` events).
+  - `fast_responses`: 1 − the share of responses under 200 ms [DP], where reaction times exist.
+- Every component is stored in `skill_scores.evidence.confidence_components`.
+- The plan engine's `confidence ≥ 0.5` gate therefore means "estimated reliability of at least .5".
+
+When several tasks feed one dimension, `recompute_scores` writes **one** row per dimension. The score is the confidence-weighted mean of the tasks, and the confidence is the confidence-weighted mean of their confidences [DP]. Each task's result is kept in `evidence.components`. No Spearman–Brown gain is claimed across different tasks, because they are not parallel forms.
+
+**Quits and skips** (rule #5): a score uses completed trials only. A quit lowers confidence through `completion` and is never turned into a low score. A `quit` event may carry `{"trials_remaining": int}`.
+
+## Skill model (12 keys)
+
+| Key | Week-1 status | Sources |
 |---|---|---|
-| `tap` | `{"target": "star"\|"cloud", "correct": bool, "reaction_ms": int}` | `impulse_control`, `sustained_attention` |
+| `sustained_attention` | scored | watch_the_pond ×2 (clean trials) |
+| `impulse_control` | scored | stars_not_clouds ×2 |
+| `working_memory` | scored | copy_the_pattern ×2 (`wm_visuospatial`), follow_instructions (`wm_verbal`) |
+| `auditory_comprehension` | scored | story_and_questions; follow_instructions only if the vocabulary check passed |
+| `reading_comprehension` | scored for readers only | read_and_answer (decoding-gated) |
+| `speech_perception` | scored (**new**) | which_word |
+| `emotion_recognition` | scored | how_does_she_feel ×2 |
+| `social_problem_solving` | scored (**new**) | what_would_you_do (once the reviewer-panel rubric exists) |
+| `self_confidence` | scored (provisional composite) | oops_try_again ×3, level_choice ×6; about_me once its items are keyed. Facet weights by age band |
+| `articulation` | captured, no week-1 score | name_the_picture audio |
+| `expressive_language` | captured, no week-1 score | speak_this_line, name_the_picture, retell_the_story audio |
+| `social_communication` | reserved | none in week 1 |
 
-Scoring: false-alarm rate on `target=="cloud"` taps → `impulse_control`; reaction-time variability on `target=="star"` taps → `sustained_attention`. Correctness is derived from `target` server-side, not trusted from the client's `correct` field.
+Not dimensions any more:
+- `distractibility` is the `distractor_cost` evidence sub-score of `sustained_attention`.
+- `sensory_regulation` is a comfort-preferences profile and is never scored.
 
-## `watch_the_pond` — built, `app/scoring/watch_the_pond.py`
+The authoritative list is `app/scoring/dimensions.py`. `recompute_scores` raises an error if an extractor ever writes a dimension that isn't scored.
 
-| event_type | payload shape | feeds |
+## Week-1 schedule
+
+`app/week1/schedule.py`. The order is fixed, and so is each activity's position within its day. Attention tasks come first on the days they appear.
+
+| Day | Activities |
+|---|---|
+| 1 | sensory_setup → stars_not_clouds → which_word |
+| 2 | watch_the_pond (distractor set A) → how_does_she_feel (set A) → story_and_questions (stories 1–2) |
+| 3 | copy_the_pattern → follow_instructions → tower mini-game (oops_try_again, level_choice) |
+| 4 | stars_not_clouds → speak_this_line → name_the_picture |
+| 5 | what_would_you_do → about_me → tower mini-game |
+| 6 | watch_the_pond (distractor set B) → how_does_she_feel (set B) → story_and_questions (stories 3–4) |
+| 7 | copy_the_pattern → read_and_answer → retell_the_story → tower mini-game |
+
+- **The tower mini-game** is one game that logs two activity keys, each with its own activity run: `oops_try_again`, then `level_choice`.
+- **Mood** is session-level. Send it as `mood_before` on `POST /sessions` and `mood_after` on `PATCH /sessions/{id}`.
+  - It is an integer valence from −2 to +2 [DP], enforced by the API (422 otherwise) and by a DB check. Ages 5–7 see 2 faces (map happy → +1, not happy → −1), 8–10 see 5 faces, 11–12 see 5 faces plus an optional arousal choice. The app maps the face to the number.
+  - Mood is never scored. It is a covariate and a delivery trigger.
+- **Re-offers:** during week 1, `GET /children/{id}/today` also returns `reoffer`. That is a list of activities skipped on an earlier day, never completed, and not yet re-offered. Each is offered once, optionally, after the day's activities. Log the run with today's `day_index`. Re-offers never block the gate, and a quit is not re-offered.
+- **Not in week 1:**
+  - `wait_for_the_bell` and `chat_with_a_character` are deferred. They stay registered, but are not scheduled, scored or catalogued.
+  - `distraction_garden` is gone; it is now a condition inside `watch_the_pond`.
+  - `mood_check_in` is gone; mood is recorded at session level instead.
+
+---
+
+## `stars_not_clouds` — scored, `app/scoring/stars_not_clouds.py`
+
+Go/no-go, two runs (days 1 and 4).
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"time_bucket": int, "correct": bool}` | `sustained_attention` |
+| `response` (**v2**, one per trial, withheld trials too) | `{"trial_type": "go"\|"nogo", "responded": bool, "reaction_ms": int\|null}` | `impulse_control` |
+| `tap` (v1, legacy) | `{"target": "star"\|"cloud", "reaction_ms": int}` | `impulse_control` |
 
-Scoring: sorted by `time_bucket`; score is accuracy over the second half of the run (sustained attention is about holding up through the *end*, not the average). `overall_accuracy` and `longest_correct_streak` are stored as evidence, not folded into the score formula itself.
+- **Score (v2):** d′ mapped onto 0–100. d′ 0 maps to 0 and d′ ≥ 3 maps to 100 [DP], with a log-linear correction. A child who never taps can't score high, which closes the v1 gap.
+- **Evidence (v2):** commission rate per no-go trial (the most stable go/no-go measure, ICC .76 [LIT Hedge]), omission rate, and RT CV on hits (`go_rt_cv`). RT CV is a skill signal, never a marker.
+- **Score (v1):** used only when no v2 trials exist. It is 100 × (1 − cloud taps / valid taps), with correctness taken from `target`.
+- **Confidence:** r₀ .65 at n₀ 80 [LIT Clark et al. 2023, ages 5–6 ω], cap .85. Quality factors: completion and fast responses.
 
-## `wait_for_the_bell` — built, `app/scoring/wait_for_the_bell.py`
+## `watch_the_pond` — scored, `app/scoring/watch_the_pond.py`
 
-| event_type | payload shape | feeds |
+Rare-target CPT, two runs (days 2 and 6). It hosts the distractor condition.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `tap` | `{"phase": "waiting"\|"bell", "early": bool, "wait_ms": int}` | `impulse_control` |
+| `response` (**v2**, one per trial) | `{"trial_type": "target"\|"nontarget", "responded": bool, "reaction_ms": int\|null, "time_bucket": int, "distractor": bool}` | `sustained_attention` |
+| `response` (v1, legacy) | `{"time_bucket": int, "correct": bool, "distractor": bool}` | `sustained_attention` |
 
-Scoring: false-alarm rate = early taps / total trials (same pattern as `stars_not_clouds`); average `wait_ms` on non-early taps stored as evidence.
+- **v2:** correctness is worked out on the server (responded == is target). The score is d′ on clean trials mapped onto 0–100 [DP]. Omission rate (the largest CPT effect, δ 1.34 [LIT Huang-Pollock]) and commission rate go to evidence.
+- **Distractors:** about 10% of trials [LIT Forster] carry a visual pop-up or novel sound (`distractor: true`). The schedule is fixed and the same for every child, with a different fixed set on each run.
+- **Score (v1):** 100 × accuracy on clean trials only.
+- **Evidence:**
+  - `distractor_cost`: clean accuracy minus distractor accuracy, in points. Provisional; it replaces the old `distractibility` dimension.
+  - `exploratory_half_decrement`: first half minus second half, per run. Logged only, because it rests on about 15 targets per half [CALC].
+- **Confidence:** r₀ .65 at n₀ 80 [LIT Clark], cap .85.
 
-## `distraction_garden` (optional) — built, `app/scoring/distraction_garden.py`
+## `follow_instructions` — scored, `app/scoring/follow_instructions.py`
 
-| event_type | payload shape | feeds |
+Gathercole's following-instructions paradigm, day 3.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `tap` | `{"target": "on_task"\|"distractor"}` | `distractibility` |
-| `response` | `{"return_ms": int}` (logged after a distraction) | `distractibility` |
+| `response` (vocabulary pre-check) | `{"phase": "vocab_check", "correct": bool}` | gate for `auditory_comprehension` |
+| `response` (trial) | `{"n_steps": int, "steps_followed": int, "reaction_ms": int}` | `working_memory` (`wm_verbal`), `auditory_comprehension` |
+| `hint` | `{}` (repeat requested) | evidence only |
 
-Scoring: off-task tap rate = distractor taps / total taps; average `return_ms` after a distraction stored as evidence.
+- **Score:** partial credit, 100 × steps followed / steps presented. `steps_followed` counts actions in the correct serial position.
+- **`auditory_comprehension`** gets the same score only when every vocabulary check passed. A failed check is a language flag in evidence (`vocab_check`), not a score.
+- **Repeat requests** are logged separately from errors and are no longer a penalty.
+- **Confidence:** r₀ .6 at n₀ 10 [DP], cap .75.
 
-## `follow_instructions` — built, `app/scoring/follow_instructions.py`
+## `copy_the_pattern` — scored, `app/scoring/copy_the_pattern.py`
 
-| event_type | payload shape | feeds |
+Corsi block-tapping, two runs (days 3 and 7).
+
+| event_type | payload | feeds |
 |---|---|---|
-| `hint` | `{}` (repetition requested) | `working_memory` |
-| `response` | `{"n_steps": int, "steps_followed": int, "correct": bool, "reaction_ms": int}` | `working_memory`, `auditory_comprehension` |
+| `response` | `{"sequence_length": int, "correct_order": bool}` | `working_memory` (`wm_visuospatial`) |
 
-Scoring: `steps_followed / n_steps` → `auditory_comprehension`. **Correction from the original draft:** `n_steps` must be on the `response` event itself, not only on a separate `stimulus_shown` — the extractor scores each trial standalone rather than correlating two events by timing, which is a fragile pattern to build on. `hint` (repeat-request) rate → `working_memory` (more repeats needed = lower score).
+- **Score:** the longest correct length in each run (`span_per_run`), averaged across runs and scaled so a span of 10 is 100. The cap is a placeholder until it is checked against per-year Corsi norms.
+- **Confidence:** r₀ .5 at n₀ 10 [DP: "at most ~.5 after one run"], cap .75.
 
-## `copy_the_pattern` — built, `app/scoring/copy_the_pattern.py`
+## `story_and_questions` — scored, `app/scoring/story_and_questions.py`
 
-| event_type | payload shape | feeds |
+Narrative listening comprehension, 4 stories (days 2 and 6).
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"sequence_length": int, "correct_order": bool}` | `working_memory` |
+| `response` | `{"correct": bool, "question_type": "literal"\|"inferential", "social": bool, "after_replay": bool}` | `auditory_comprehension` |
+| `hint` | `{}` (the one allowed replay) | evidence |
 
-Scoring: longest `sequence_length` achieved with `correct_order=true`, scaled so a length of 10 is a perfect score (placeholder cap). Order-error rate stored as evidence.
+- **Score:** 100 × proportion correct on first-attempt answers.
+- **Evidence:** answers given after a replay are scored separately (`after_replay_score`). Literal, inferential, social and non-social sub-scores are stored too.
+- **Confidence:** r₀ .70 at n₀ 30 [LIT Santos et al. 2015], cap .85. That gives about .28 at 5 items and about .66 at 25 [CALC].
 
-## `story_and_questions` — built, `app/scoring/story_and_questions.py`
+## `read_and_answer` — scored for readers only, `app/scoring/read_and_answer.py`
 
-| event_type | payload shape | feeds |
+Decoding-gated reading, day 7. Payload v2: this is a breaking change from v1.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `hint` | `{}` (replay requested) | `auditory_comprehension` |
-| `response` | `{"correct": bool}` | `auditory_comprehension` |
+| `response` (probe) | `{"phase": "decoding_probe", "level": "none"\|"letter"\|"word"\|"sentence"\|"story"}` | gate |
+| `response` (passage) | `{"phase": "passage", "correct": bool, "time_on_task_ms": int}` | `reading_comprehension` |
+| `hint` | `{}` (tap-to-hear a word) | evidence |
 
-Scoring: accuracy rate on questions; replay count stored as evidence.
+- **Gate:** the highest probe level must be `sentence` or above. Otherwise **no score is written** ("insufficient evidence"), never a low score. The app should end the task after the roughly 1-minute probe for non-readers.
+- **Score:** passage accuracy.
+- **Confidence:** r₀ .7 at n₀ 20 [DP], cap .85.
+- **Follow-up:** gating and scoring separately per language.
 
-## `read_and_answer` — built, `app/scoring/read_and_answer.py`
+## `which_word` — scored, `app/scoring/which_word.py`
 
-| event_type | payload shape | feeds |
+Minimal-pair discrimination, day 1. It feeds `speech_perception`, **not** `articulation`.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `hint` | `{}` (re-read triggered) | `reading_comprehension` |
-| `response` | `{"correct": bool, "time_on_task_ms": int}` | `reading_comprehension` |
+| `response` | `{"target": str, "selected": str, "reaction_ms": int}` | `speech_perception` |
 
-Scoring: accuracy rate; average `time_on_task_ms` and re-read count stored as evidence.
+- **Score:** chance-corrected, 100 × max(0, (p − .5) / .5). Correctness is `target == selected`, worked out on the server.
+- **Confidence:** r₀ .6 at n₀ 20 [DP], cap .85. Quality factors: completion and fast responses.
+- **Does not drive the plan:** low `speech_perception` never triggers `speech_need`.
 
-## `speak_this_line` — **blocked on Phase 3**
+## `how_does_she_feel` — scored, `app/scoring/how_does_she_feel.py`
 
-| event_type | payload shape | feeds |
+Emotion labelling with illustrated South Asian faces, two runs (days 2 and 6, sets A and B). Payload v2.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `audio_captured` | `{"storage_key": str, "duration_ms": int}` | `articulation` |
-| `retry` | `{}` | `articulation` |
+| `response` | `{"target": emotion, "selected": emotion, "reaction_ms": int}` | `emotion_recognition` |
 
-Scoring: phoneme-error rate and speech rate both require running the speech pipeline against the captured audio — not computable from `signal_events` alone yet.
+- **Score:** one aggregate accuracy. Correctness is worked out on the server; any client `correct` flag is ignored.
+- **Evidence:** per-emotion accuracy only.
+- **Confidence:** r₀ .88 at n₀ 114 [LIT PMC8645551], cap .85. That gives about .49 for one 15-trial session and about .66 after both [CALC].
 
-## `name_the_picture` — partially built, `app/scoring/name_the_picture.py`
+## `what_would_you_do` — built, scores once the rubric exists, `app/scoring/what_would_you_do.py`
 
-| event_type | payload shape | feeds |
+SIP vignettes, 6–8 scenes on day 5. It feeds `social_problem_solving`.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"reaction_ms": int}` (word-finding time, before speech starts) | `expressive_language` |
-| `audio_captured` | `{"storage_key": str}` | `articulation` (blocked on Phase 3) |
+| `response` | `{"scene_id": str, "context_type": str, "chosen_function": "assertive_prosocial"\|"help_seeking"\|"withdraw"\|"retaliate", "intent"?: "accident"\|"on_purpose"\|"dont_know"}` | `social_problem_solving` |
 
-Scoring: word-finding time → `expressive_language`, built now. Articulation itself still needs Phase 3 speech analysis on the captured audio.
+- **Score:** 100 × the share of choices that are context-appropriate, among scenes the rubric covers.
+- **Rubric:** `SCENE_RUBRIC` maps each scene to its appropriate functions and is set by a Pakistani reviewer panel.
+  - It is **empty until the panel meets**, so production writes no score yet.
+  - Help-seeking from an elder counts as competent in many scenes.
+- **Evidence:** the response profile and intent answers. These are descriptive, never a penalty.
+- **Confidence:** r₀ .5 at n₀ 8 [DP], cap .7.
 
-## `which_word` (ship/chip) — built, `app/scoring/which_word.py`
+## `oops_try_again` — scored, `app/scoring/oops_try_again.py`
 
-| event_type | payload shape | feeds |
+Persistence after a setback, inside the tower mini-game, three setbacks (days 3, 5 and 7).
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"target": str, "selected": str, "correct": bool, "reaction_ms": int}` | `articulation` |
+| `retry` | `{"setback_id": str, "time_to_retry_ms": int}` | `self_confidence` (facet: persistence after difficulty) |
+| `quit` / `skip` | `{"setback_id": str}` ("do something else") | `self_confidence` |
 
-Scoring: correctness is derived from `target == selected` server-side (not trusted from the client's own `correct` field, same principle as `stars_not_clouds`). Accuracy rate → score.
+- **Score:** the persistence index, 100 × setbacks followed by at least one retry ÷ setbacks. Retries are counted up to 3 per setback.
+- **"Do something else"** is a comfort signal and is rewarded the same as a retry. Events without a `setback_id` (v1) each count as their own setback.
+- **Confidence:** r₀ .5 at n₀ 3 setbacks [DP], cap .7.
+- **Follow-up:** down-weight setbacks that coincide with low mood or calm mode.
 
-## `retell_the_story` — **blocked on Phase 3**
+## `level_choice` — scored, `app/scoring/level_choice.py`
 
-| event_type | payload shape | feeds |
+Choice points inside the tower mini-game (days 3, 5 and 7, 2 per day). The tower's rounds are logged under this key too, so the server can work out the supported level itself.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `audio_captured` | `{"storage_key": str, "duration_ms": int}` | `expressive_language` |
+| `response` (round) | `{"phase": "round", "level": "practice"\|"fun"\|"big_challenge", "success": bool}` | supported level |
+| `response` (choice) | `{"phase": "choice", "choice_point": int, "chosen_level": "practice"\|"fun"\|"big_challenge", "door_position": int}` | `self_confidence` (facet: challenge calibration) |
 
-Scoring: sentence length and event-order correctness both require speech-to-text + NLP analysis on the captured audio.
+- **Supported level:** the highest level with ≥ 50% success [DP] among that run's rounds (that day's tower game). It is `practice` if there is none.
+- **Score:** points per choice by distance (chosen − supported) [DP]. 0 or +1 scores 100, −1 scores 50, ±2 scores 0. The score is the average across choices.
+- **Evidence:** every choice is listed. `same_door_every_time` flags a position streak (5–7-year-olds pick by position).
+- **Confidence:** r₀ .5 at n₀ 6 [DP], cap .7.
 
-## `chat_with_a_character` — **blocked on Phase 3**
+## `about_me` — built, scores once items are keyed, `app/scoring/about_me.py`
 
-| event_type | payload shape | feeds |
+6–8 original two-picture behaviour items, half of them reverse-keyed, on day 5.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `audio_captured` | `{"storage_key": str, "turn_index": int, "latency_ms": int, "interrupted": bool}` | `social_communication` |
+| `response` | `{"item_id": str, "choice": "a"\|"b"}` | `self_confidence` (facet: self-perception) |
 
-Scoring: turn-taking latency and interruption rate are mechanically computable from the payload fields directly, but "staying on topic" (the more important half of this signal per PRD §6.2) needs Phase 3 NLP — no extractor built yet rather than shipping a partial one that undersells the dimension.
+- **Score:** the share of confidence-keyed choices.
+- **Item keys:** `ITEM_KEYS` maps each item to its confidence-keyed choice. It is **empty until the items are authored and reviewed**, so production writes no score yet.
+- **Confidence:** r₀ .6 at n₀ 8 [DP], capped by age band at .3 / .5 / .7 for 5–7 / 8–10 / 11–12. An unknown band gets .3. It is halved when every answer picks the same side (acquiescence), given at least 4 items.
 
-## `how_does_she_feel` — built, `app/scoring/how_does_she_feel.py`
+## `self_confidence` composite
 
-| event_type | payload shape | feeds |
+The facets are combined with pre-declared weights by age band [DP]. The facets present are renormalised, and each stays visible in `evidence.components`.
+
+| Band | about_me | oops_try_again | level_choice |
+|---|---|---|---|
+| 5–7 (and unknown) | .20 | .40 | .40 |
+| 8–10 | .27 | .365 | .365 |
+| 11–12 | .33 | .33 | .33 |
+
+With about_me's .3 cap for ages 5–7, all three facets at their week-1 confidences give a composite of about .46. So `confidence_need` stays below the gate for most young children until the facets are validated, which matches the report's caution.
+
+## `speak_this_line` — capture only
+
+Sentence repetition, day 4. Audio is stored only with audio consent (rule #6). Without consent, the child gets a neutral skip.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"correct": bool, "reaction_ms": int}` | `emotion_recognition` |
+| `audio_captured` | `{"storage_key": str, "duration_ms": int, "onset_latency_ms": int}` | `expressive_language` (scored later) |
+| `skip` | `{}` (no response or no consent) | comfort signal |
 
-Scoring: accuracy rate, same pattern as `stars_not_clouds`'s impulse control.
+No score is written until there is a human rating rubric (Phase B) and then ASR scoring (Phase C).
 
-## `what_would_you_do` — **blocked on content design**
+## `name_the_picture` — capture only
 
-| event_type | payload shape | feeds |
+Confrontation naming, 15–20 items with target phonemes, day 4.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"choice": str, "reaction_ms": int}` | `social_communication` |
+| `response` | `{"item_id": str, "reaction_ms": int}` (onset latency) | `expressive_language` (evidence, scored later) |
+| `audio_captured` | `{"storage_key": str, "item_id": str}` | `articulation` (scored later) |
 
-Scoring: choices aren't objectively right/wrong, so there's no accuracy rate to compute. Needs a rubric — someone maps each specific choice option to a social-appropriateness rating — before this can produce a score. Not an engineering gap.
+The old latency-based `expressive_language` score has been removed. Any latency-only evidence will be capped at confidence ≤ 0.3 when scoring returns.
 
-## `about_me` — **blocked on content design**
+## `retell_the_story` — capture only
 
-| event_type | payload shape | feeds |
+MAIN-style six-picture retell, one story, day 7.
+
+| event_type | payload | feeds |
 |---|---|---|
-| `response` | `{"choice": str}` | `self_confidence` |
+| `audio_captured` | `{"storage_key": str, "duration_ms": int}` | `expressive_language` (scored later) |
 
-Scoring: same issue as `what_would_you_do` — needs a rubric mapping self-image choices to a confidence signal before scoring is possible.
+## `sensory_setup` — context, never scored
 
-## `oops_try_again` — built, `app/scoring/oops_try_again.py`
+Comfort preferences, set on day 1 and re-offered with one tap at each session start.
 
-| event_type | payload shape | feeds |
+| event_type | payload | feeds |
 |---|---|---|
-| `retry` | `{"time_to_retry_ms": int}` | `self_confidence` |
-| `quit` | `{}` | `self_confidence` |
+| `setting_changed` | `{"setting": str, "value": str, "context": str}` | comfort profile |
 
-Scoring: retry rate = retries / (retries + quits); average `time_to_retry_ms` stored as evidence.
+Settings drive delivery straight away and are logged as a measurement covariate. A frequent pattern, such as many calm-mode toggles or quits after loud tasks, can become an `app_pattern` support signal for a human to confirm (below).
 
-## `level_choice` — **blocked on content design + cross-referencing**
+The detector is `app/support/patterns.py`, rule `frequent_comfort_reduction_v1`. Its thresholds are [DP] placeholders, because there is no novelty baseline yet:
+- It counts at least 6 comfort reductions (calm mode on; sound, volume, animation or music turned low, off, down or quiet) across at least 3 sessions.
+- The first session, the day-1 setup, is excluded.
+- It only ever opens a `pending_review` signal.
+- Nothing new opens while one is pending or confirmed. After a dismissal, a new one opens only once the count has grown by another 6.
 
-| event_type | payload shape | feeds |
-|---|---|---|
-| `setting_changed` | `{"chosen_level": str}` | `self_confidence` |
+## Deferred (registered, not in week 1)
 
-Scoring: risk-taking = chosen difficulty relative to the child's demonstrated skill level — needs cross-referencing against existing `skill_scores`, which doesn't fit the extractor registry's uniform `(events, child_id, is_baseline)` signature every other extractor uses. Also needs a rubric for what "chosen difficulty vs. demonstrated skill" actually means numerically. Not built.
+- **`wait_for_the_bell`:** delay aversion. There is no child reliability data, and early taps are ambiguous.
+- **`chat_with_a_character`:** turn-taking. Latency is not a competence proxy, and content needs the speech pipeline. It will feed `social_communication` later.
 
-## `mood_check_in` — partially built, `app/scoring/mood_check_in.py`
+## Support signals: the non-score inputs to the plan engine
 
-| event_type | payload shape | feeds |
-|---|---|---|
-| `mood` | `{"mood": str, "phase": "before"\|"after"}` | — (not scored; see below) |
-| `skip` | `{}` | `sensory_regulation` |
+`speech_need` and `sensory_need` can't fire from week-1 scores, so they read **support signals** instead (`support_signals` table). None of these are onboarding questions (rule #10).
 
-Scoring: only skip rate is built. "Mood shift" (comparing `before` vs. `after` mood values) needs a defined mood-to-valence scale that doesn't exist anywhere in the project yet — same class of content-design gap as `what_would_you_do`/`about_me`, not something to invent in the extractor.
+| Kind | Origin | Status on arrival | Fires its rule when |
+|---|---|---|---|
+| `speech_concern` | guardian, teacher | `pending_review` | a human reviewer confirms it (rule #8) |
+| `sensory_need` | guardian, therapist | `confirmed` (the input is itself the human action) | on arrival |
+| `sensory_need` | app_pattern | `pending_review` | a human reviewer confirms it |
 
-## `sensory_setup` — built, `app/scoring/sensory_setup.py`
+Endpoints:
+- `POST /children/{id}/support-signals` takes `{kind, origin, submitted_by?, note?, details?}`.
+- `GET /children/{id}/support-signals` lists them.
+- `PATCH /support-signals/{id}` takes `{status: confirmed|dismissed, reviewer_id}`. Allowed transitions: pending_review → confirmed or dismissed; confirmed → dismissed. Dismissed is terminal.
 
-| event_type | payload shape | feeds |
-|---|---|---|
-| `setting_changed` | `{"setting": str, "value": str}` (`setting="calm_mode"`, `value="on"\|"off"` for calm-mode toggles) | `sensory_regulation` |
+The API refuses `app_pattern`; only a server-side detector may create those. The confirmed signal IDs are stored in the plan's `rationale.support_signals` (rule #7).
 
-Scoring: calm-mode activation frequency as an inverse regulation signal (frequent use suggests higher sensory sensitivity), placeholder-scaled so 10 activations floors the score at 0.
+Auth is still stubbed, so nothing yet checks the caller's role.
+
+## Server-only activity keys (2026-10-29)
+
+`tutor_confidence` is registered so the tutor can record agent events (`source = "agent"`, with `model` and `prompt_version`). The app never sends it: `POST /events/batch` stores everything it receives as `source = "game"`. Payload: `{"conversation_id": "...", "praise_type": "ability" | "effort" | "none"}`. Scoring ignores agent events until agent judgments are validated against therapist/teacher ratings.

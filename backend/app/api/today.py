@@ -3,17 +3,24 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access
+from app.auth.deps import child_access
 from app.db import get_db
 from app.plan_engine.catalog import activities_for_modules
 from app.plan_engine.service import current_plan, modules_for_plan
+from app.rechecks.service import open_recheck, remaining_activities
 from app.schemas.today import TodayOut
-from app.week1.gate import current_day_index
+from app.week1.gate import activities_to_reoffer, current_day_index
 from app.week1.schedule import activities_for_day
 
 router = APIRouter(tags=["today"])
 
 
-@router.get("/children/{child_id}/today", response_model=TodayOut)
+@router.get(
+    "/children/{child_id}/today",
+    response_model=TodayOut,
+    dependencies=[Depends(child_access(Access.VIEW))],
+)
 def get_today(child_id: UUID, db: Session = Depends(get_db)) -> TodayOut:
     day = current_day_index(db, child_id)
     if day is not None:
@@ -22,6 +29,18 @@ def get_today(child_id: UUID, db: Session = Depends(get_db)) -> TodayOut:
             phase="week1",
             day_index=day,
             activities=list(activities_for_day(day)),
+            reoffer=activities_to_reoffer(db, child_id, day),
+        )
+
+    recheck = open_recheck(db, child_id)
+    if recheck is not None:
+        # The 6-week re-check comes before plan activities until it is done.
+        return TodayOut(
+            child_id=child_id,
+            phase="recheck",
+            day_index=None,
+            activities=remaining_activities(db, recheck),
+            recheck_sequence=recheck.sequence,
         )
 
     plan = current_plan(db, child_id)

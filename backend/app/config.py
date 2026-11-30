@@ -12,7 +12,37 @@ class Settings(BaseSettings):
     minio_root_password: str = "minioadmin"
     minio_bucket: str = "media"
 
-    jwt_secret: str = "dev-secret-change-me"
+    jwt_secret: str = "dev-only-secret-change-me-for-any-real-deployment"
+    # A tablet stays signed in for a week; there are no refresh tokens yet.
+    token_ttl_hours: int = 24 * 7
+    otp_ttl_minutes: int = 5
+    otp_max_attempts: int = 5
+    # At most this many codes per phone in any 10-minute window.
+    otp_max_requests: int = 3
+    # "log": print codes to the server log (development only). A real SMS provider is
+    # still to be chosen; until then production refuses to send codes.
+    sms_provider: str = "log"
+
+    # Tutor (decision log 2026-09-29: behind a feature flag, adults first).
+    tutor_enabled: bool = False
+    # The confidence_builder module trial (adults first), on top of tutor_enabled.
+    tutor_confidence_trial: bool = False
+    # "fake" (development only) or "bedrock" (D8). Model ids are set per deployment.
+    llm_provider: str = "fake"
+    bedrock_region: str = "us-east-1"
+    bedrock_model_id: str = ""
+    tutor_max_output_tokens: int = 300
+    tutor_history_turns: int = 12
+    # [DP] placeholders until the adult trial and Phase 0 input set real limits.
+    tutor_max_turns_per_conversation: int = 30
+    tutor_max_turns_per_day: int = 60
+    # Run the model classifier on input and the model judge on output (in addition to
+    # the fixed rules). Turn off only for tests that count model calls.
+    tutor_llm_safety_checks: bool = True
+
+    @property
+    def is_development(self) -> bool:
+        return self.env == "development"
 
 
 settings = Settings()

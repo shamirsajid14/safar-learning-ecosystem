@@ -21,12 +21,16 @@ EventType = Literal[
 # Every activity key documented in docs/activity-signal-map.md. This is broader than
 # scoring's extractor registry (app/scoring/service.py) on purpose — an activity can be
 # logged as soon as it's documented, before a scoring extractor for it exists.
+#
+# 2026-10-19 week-1 redesign: distraction_garden is gone (now a distractor condition inside
+# watch_the_pond) and mood_check_in is gone (mood is session-level: sessions.mood_before /
+# mood_after). wait_for_the_bell and chat_with_a_character are deferred out of week 1, not
+# deleted, so they stay registered.
 REGISTERED_ACTIVITIES = frozenset(
     {
         "stars_not_clouds",
         "watch_the_pond",
         "wait_for_the_bell",
-        "distraction_garden",
         "follow_instructions",
         "copy_the_pattern",
         "story_and_questions",
@@ -41,8 +45,9 @@ REGISTERED_ACTIVITIES = frozenset(
         "about_me",
         "oops_try_again",
         "level_choice",
-        "mood_check_in",
         "sensory_setup",
+        # Tutor modules (agent events only; written server-side, never scored yet).
+        "tutor_confidence",
     }
 )
 

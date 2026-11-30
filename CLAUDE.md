@@ -96,24 +96,28 @@ learning-ecosystem/
 
 ## 6. Core domain model
 
-### Skill dimensions (draft; finalise in Phase 0)
+### Skill dimensions (12 keys, adopted 2026-10-19)
 
-| key | Name | Main activities |
-|---|---|---|
-| `sustained_attention` | Sustained attention | Watch the pond |
-| `impulse_control` | Impulse control | Stars not clouds, Wait for the bell |
-| `distractibility` | Resistance to distraction | Distraction garden |
-| `working_memory` | Working memory | Copy the pattern, Follow instructions |
-| `auditory_comprehension` | Listening comprehension | Story and questions, Follow instructions |
-| `reading_comprehension` | Reading comprehension | Read and answer |
-| `articulation` | Articulation / phonology | Speak this line, Name the picture, Which word? |
-| `expressive_language` | Expressive language | Retell the story, Name the picture |
-| `social_communication` | Conversation & turn-taking | Chat with a character, What would you do? |
-| `emotion_recognition` | Emotion recognition | How does she feel? |
-| `self_confidence` | Confidence & persistence | About me, Oops try again, Level choice |
-| `sensory_regulation` | Sensory comfort | Sensory setup, Mood check-in |
+From `docs/activity-map-research.md`; the code's source of truth is `backend/app/scoring/dimensions.py`. 9 are scored in week 1, 2 are audio-captured and scored later, 1 is reserved.
 
-> **2026-10-19:** this draft table is superseded by the 12-key model in `docs/activity-map-research.md` (adopted as the target; see decision log). Kept here until the code is updated to match.
+| key | Name | Week-1 status | Week-1 sources |
+|---|---|---|---|
+| `sustained_attention` | Sustained attention | scored | Watch the pond ×2 (clean trials) |
+| `impulse_control` | Impulse control | scored | Stars not clouds ×2 |
+| `working_memory` | Working memory | scored | Copy the pattern ×2 (`wm_visuospatial`), Follow instructions (`wm_verbal`) |
+| `auditory_comprehension` | Listening comprehension | scored | Story and questions; Follow instructions if the vocabulary check passes |
+| `reading_comprehension` | Reading comprehension | scored for readers only | Read and answer (decoding-gated; below sentence level = no score) |
+| `speech_perception` | Hearing sound contrasts | scored | Which word? |
+| `emotion_recognition` | Emotion recognition | scored | How does she feel? ×2 |
+| `social_problem_solving` | Social problem solving | scored | What would you do? (once the reviewer-panel rubric exists) |
+| `self_confidence` | Confidence & persistence | scored (provisional composite) | Oops try again ×3; About me and Level choice once their content exists |
+| `articulation` | Articulation / phonology | captured, scored later | Name the picture audio |
+| `expressive_language` | Expressive language | captured, scored later | Speak this line, Name the picture, Retell the story audio |
+| `social_communication` | Conversation & turn-taking | reserved | none in week 1 (after the Phase 3 speech pipeline) |
+
+Not dimensions: `distractibility` is the `distractor_cost` evidence sub-score of `sustained_attention`, and sensory comfort is a comfort-preferences profile, not a score (the old `sensory_regulation` key is gone).
+
+Confidence = estimated reliability: a reference reliability r₀ at n₀ trials, adjusted to the child's trial count with Spearman–Brown, times data-quality factors, with every component in `evidence` (`scoring/common.py`). So `confidence ≥ 0.5` means "estimated reliability ≥ .5". All r₀/n₀ values are tagged [LIT]/[DP] placeholders until the test-retest pilot.
 
 ### Modules
 
@@ -167,15 +171,23 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `schools` | id, name, area |
 | `consents` | id, child_id, guardian_id, version, audio bool, video bool, teacher_share bool, granted_at, revoked_at? |
 | `teacher_inputs` (optional, later) | id, child_id, teacher_id, notes jsonb, submitted_at |
-| `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before?, mood_after? |
+| `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before? / mood_after? (valence −2..+2, context only, never scored) |
 | `activity_runs` | id, session_id, activity, activity_version, day_index?, status (started/completed/skipped/quit), started_at, ended_at |
-| `signal_events` | event_id PK, activity_run_id, child_id, event_type, ts_client, ts_server, payload jsonb |
+| `signal_events` | event_id PK, activity_run_id, child_id, event_type, ts_client, ts_server, payload jsonb, source (game/agent), model?, prompt_version? (both set iff agent) |
 | `media_objects` | id, child_id, activity_run_id, kind (audio/video), storage_key, consent_id, created_at |
 | `skill_scores` | id, child_id, dimension, score 0–100, confidence 0–1, is_baseline bool, evidence jsonb, computed_at |
 | `plans` | id, child_id, version, status (active/superseded), rationale jsonb, created_by (engine/therapist), created_at |
 | `plan_modules` | plan_id, module, weight |
 | `week1_progress` | child_id, day_index, completed_at |
 | `safety_flags` | id, child_id, rule, evidence jsonb, status (open/reviewed/referred/dismissed), reviewer_id?, updated_at |
+| `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
+| `users` | id, role (guardian/teacher/therapist/admin), phone (unique, login), name?, guardian_id? (guardians only), is_active, created_at |
+| `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, created_at |
+| `care_team_grants` | id, child_id, user_id, role (teacher/therapist), granted_by, granted_at, revoked_at? |
+| `access_log` | id, user_id?, role, child_id, access (view/play/manage/clinical), method, path, granted, at — every human access to a child's data, refusals included (D6) |
+| `tutor_turns` | id, child_id, conversation_id, module?, speaker (child/tutor), text, language (ur/roman/en), handled_by (model / template:<name>), model?, prompt_version?, safety jsonb, input/output_tokens?, created_at, review_rating?, review_note?, reviewed_by?, reviewed_at? — admin-readable only |
+| `rechecks` | id, child_id, sequence, due_at, created_at, completed_at? (one open per child) |
+| `guardian_notices` | id, child_id, kind (learning_struggle), activity, area (skill key), created_at, read_at? |
 
 ### API (v0)
 
@@ -191,14 +203,29 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | POST | `/activity-runs` | start activity |
 | PATCH | `/activity-runs/{id}` | complete/skip/quit |
 | POST | `/events/batch` | ingest events (idempotent) |
-| GET | `/children/{id}/today` | activities for today (week-1 schedule or plan) |
+| GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus week-1 `reoffer` of earlier skips |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
 | POST | `/children/{id}/score` | (internal/dev) recompute scores |
 | GET | `/children/{id}/plan` | current plan + rationale |
 | PUT | `/children/{id}/plan` | therapist override |
 | POST | `/media/upload-url` | pre-signed URL (checks consent) |
+| POST | `/children/{id}/support-signals` | guardian/teacher speech concern, guardian/therapist sensory input (later, optional; never onboarding) |
+| GET | `/children/{id}/support-signals` | list a child's support signals |
+| PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
+| POST | `/auth/otp/request`, `/auth/otp/verify` | phone OTP login; an unknown phone becomes a guardian account |
+| GET | `/auth/me` | the signed-in user |
+| POST | `/users` | admin creates teacher/therapist/admin accounts |
+| POST/GET/DELETE | `/children/{id}/care-team[/{grant_id}]` | guardian gives/lists/revokes teacher or therapist access |
+| GET | `/children/{id}/access-log` | guardian reads who accessed their child's data |
+| GET | `/sessions/{id}/struggle` | tier-1 struggle: activities to ease off this session |
+| GET | `/children/{id}/notices`, POST `/children/{id}/notices/{nid}/read` | guardian learning-struggle notices |
+| POST | `/children/{id}/tutor/messages` | one tutor turn (flagged off by default; after week 1 only) |
+| GET | `/tutor/conversations/{cid}` | admin reads a transcript |
+| PATCH | `/tutor/turns/{id}/review` | admin rates a tutor reply (adult trial) |
+| GET/PATCH | `/safety-flags[/{id}]` | admin safety-flag queue and review (reviewed/referred/dismissed) |
+| GET | `/support-signals?status=` | admin support-signal queue |
 
-Auth: JWT with roles `guardian`, `teacher`, `therapist`, `admin`. Can be stubbed until Phase 2.
+Auth (built 2026-10-29): phone-OTP login, bearer JWT carrying only the user id; role and access are re-read on every request. Access per child (`app/auth/access.py`): guardian = own children (view, play, manage); teacher = a guardian's care-team grant while consent `teacher_share` is on (view, play); therapist = a grant (view, clinical); admin = all children (view, clinical), never onboarding answers or consent. Every check is written to `access_log`. Tests run as an internal `system` principal unless marked `@pytest.mark.auth`.
 
 ### Plan engine (v0 rules; example shape)
 
@@ -206,12 +233,15 @@ Auth: JWT with roles `guardian`, `teacher`, `therapist`, `admin`. Can be stubbed
 # plan_engine/rules.py
 RULES = [
     Rule("low_attention",   when=lambda p: p.low("sustained_attention") or p.low("impulse_control"), add={"focus_attention": 1.0}),
-    Rule("speech_need",     when=lambda p: p.low("articulation") or p.low("expressive_language"),   add={"speech_language": 1.0}),
-    Rule("social_need",     when=lambda p: p.low("social_communication") or p.low("emotion_recognition"), add={"social_emotional": 1.0}),
+    Rule("speech_need",     when=lambda p: p.has_confirmed("speech_concern"), add={"speech_language": 1.0}),
+    Rule("social_need",     when=lambda p: p.low("social_problem_solving") or p.low("emotion_recognition"), add={"social_emotional": 1.0}),
     Rule("confidence_need", when=lambda p: p.low("self_confidence"), add={"confidence_builder": 1.0}),
-    Rule("sensory_need",    when=lambda p: p.sensory_sensitive(),    add={"routine_sensory": 0.5}),
+    Rule("sensory_need",    when=lambda p: p.has_confirmed("sensory_need"), add={"routine_sensory": 0.5}),
 ]
-# p.low(dim) = score < 40 AND confidence >= 0.5
+# p.low(dim) = score < 40 AND confidence >= 0.5 (confidence = estimated reliability)
+# p.has_confirmed(kind) = a confirmed support_signals row of that kind (2026-10-19):
+#   speech_concern from a guardian/teacher, confirmed by a human reviewer — never low speech_perception;
+#   sensory_need from a guardian/therapist (confirmed on arrival) or an app_pattern a human confirmed.
 # Normalise → keep top 3 → weights sum to 1 → store the rules that fired as the rationale.
 # Fallback when nothing fires: confidence_builder 0.5 + focus_attention 0.5.
 ```
@@ -237,8 +267,14 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 alembic upgrade head
+python -m app.auth.create_admin +923001234567 "Your Name"   # first admin account
 uvicorn app.main:app --reload   # http://localhost:8000/docs
 pytest
+python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, notices
+# Tutor: TUTOR_ENABLED=true (and TUTOR_CONFIDENCE_TRIAL=true for the module trial).
+# LLM_PROVIDER=fake works in development; for Bedrock set LLM_PROVIDER=bedrock,
+# BEDROCK_MODEL_ID and BEDROCK_REGION, with AWS credentials in the usual places.
+# In development, POST /auth/otp/request returns the code as dev_code.
 ```
 
 ## 9. Working with the Flutter developer
@@ -257,7 +293,7 @@ pytest
 - [x] D5 Dashboards: resolved 2026-10-05 — Flutter (web)
 - [ ] D6 Hosting and data residency — access model resolved 2026-10-05 (see decision log); server country still open
 - [x] D7 Final onboarding field list: resolved 2026-10-05 — keep gender; every option list kept to the minimum actually needed
-- [ ] D8 LLM hosting for the tutor: hybrid (small on-device model for a very limited offline mode + cloud model online) is the working direction; Urdu/Roman-Urdu model choice pending owner's own research — architecture must keep the model layer swappable
+- [ ] D8 LLM hosting for the tutor: hosting model resolved 2026-10-26 — paid LLM API with zero data retention for now (see decision log); provider and model still open (leading candidate: AWS Bedrock), pending an Urdu/Roman-Urdu/safety eval and a check of each provider's terms for under-13 users — architecture must keep the model layer swappable
 
 ## 11. Decision log
 
@@ -293,6 +329,8 @@ Record every decision here with its date and reason.
 | 2026-10-19 | **`speech_need` trigger: (a) + (b).** Until human-rated audio exists, `speech_language` can be assigned only from a guardian or teacher concern, reviewed by a human (rule #8). Once a human-rated speech pipeline exists (Phase B), rated audio becomes the main trigger. Low `speech_perception` does **not** trigger it | Week-1 speech audio is captured but not scored, so `articulation`/`expressive_language` can't reach confidence 0.5 from week 1; the perception→production link is too weak in the research to use `speech_perception` as a stand-in |
 | 2026-10-19 | **`social_need` reads `social_problem_solving` OR `emotion_recognition`** (either one low fires it), replacing `social_communication` | `social_communication` has no week-1 source any more; same either-low pattern as the other rules; `emotion_recognition` is measured twice in week 1, so the rule isn't blocked by the single-run vignette task |
 | 2026-10-19 | **`sensory_need` fires from guardian/therapist input OR an app-detected comfort pattern confirmed by a human** (e.g. frequent calm-mode toggles, quits after loud tasks), replacing a computed `p.sensory_sensitive()`. The guardian input is a later, optional input — not an onboarding question (rule #10) | Sensory comfort is no longer a score; both paths keep a human in the loop. Pattern thresholds are open: there's no baseline yet for how often typical children toggle comfort settings out of novelty |
+| 2026-10-26 | **D8 hosting model: a paid LLM API with zero data retention (ZDR), for now.** No self-hosted model for the pilot. Leading candidate: AWS Bedrock (stores no prompts or outputs unless logging is turned on, lets us pick the processing region, and serves several model families on one bill). Alternatives: Azure OpenAI with modified abuse monitoring (needs approval), or the Anthropic/OpenAI APIs with a ZDR agreement. Excluded unless their terms change: the plain Gemini API (its terms, as remembered and not yet re-checked, bar apps aimed at under-18s). Before committing to a provider: (a) run the 37-case Urdu/Roman-Urdu/safety eval on 2–3 candidate models, (b) check the provider's current terms for products used by under-13s. Update 2026-10-26: Claude Haiku and Sonnet, run through the owner's Claude account rather than the raw API, passed nearly all 37 cases (Urdu, Roman Urdu, safety, false premises); confirm through Bedrock with Safar's real prompt. A model-generated helpline number (1099) could not be verified, hence the fixed helpline list. Safar keeps its own encrypted audit log of tutor turns (rule #7); ZDR covers the provider only. Revisit self-hosting (Gemma 3 27B / Qwen3 candidates) at about 1,000 daily active children or if D6 requires in-country hosting | An offline eval of Alif-1.0-8B (2026-10-26, CPU, Ollama) found fluent Urdu script and decent arithmetic, but confident hallucination on false premises, no Roman-Urdu output, weak instruction-following, cold safety replies, and about 5 tok/s on CPU; the base Llama 3.1 8B was worse on every axis. Cost estimate: at pilot scale, a small API model costs tens of dollars a month vs. about $600–750 a month for an always-on rented GPU; at Claude Haiku 5.5 prices (Oct 2026: $0.10/$0.50 per M tokens) 1,000 daily children cost about $1.5–4.4k a year, under one rented GPU, and the API models are stronger on Urdu and safety. Also: the user's Ollama `alif` template is wrong (Alif needs the Alpaca format) |
+| 2026-10-29 | **Access model and tutor safety, built ahead of owner sign-off (please confirm).** (a) One login for every role: phone OTP, no passwords; staff accounts only from an admin. (b) Teachers see a child only through the guardian's grant AND while consent `teacher_share` is on; therapists through a grant; admins (the owner's team) see every child but can't edit onboarding answers, consent or the care team. (c) Tutor transcripts are admin-only, never shown to guardians. (d) The tutor's disclosure, self-harm, danger and jailbreak replies are fixed templates, never model text; helpline numbers come only from a checked list (15, 1122 for now). (e) A model reply must pass fixed rules and a model judge; if the judge can't answer, the reply is blocked. (f) Agent events from tutor conversations use the conversation id as session_id and activity_run_id. (g) Tutor turn limits 30 per conversation / 60 per day, struggle and notice thresholds, and the low-mood weight of .5 are [DP] placeholders. | (a) Avoids storing passwords for a phone-first population. (b)–(c) Data minimisation, and a child's disclosure must never reach a guardian who may be the person they disclosed about (2026-10-05). (d)–(e) The 2026-10-26 model tests showed models invent helpline numbers and that safety replies vary; for these moments, fixed reviewed wording is safer than generation. (f) Tutor chats aren't activity runs; the columns stay non-null without a schema change |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -370,7 +408,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 6. [x] Week-1 schedule + `GET /children/{id}/today`
 7. [x] Scoring extractor for `stars_not_clouds`
 8. [x] Plan engine v0 + fake-child tests
-9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev
+9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev — rewritten for the whole 2026-10-19 week-1 design; handover to the Flutter dev still pending
 
 ## 14. Build log
 
@@ -383,6 +421,93 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-10-29 (auth, tutor safety, confidence trial, remaining backend)
+- Built, in five commits:
+  - **Event source:** `signal_events.source` (game/agent) with `model` and `prompt_version`, both required for agent rows (DB CHECK). The client can only submit game events; `app/events/service.py: record_agent_event` writes agent events server-side. Scoring and the comfort-pattern detector read game events only.
+  - **Login, roles, audit log:** phone OTP (`/auth/otp/*`, HMAC-stored 6-digit codes, 5-minute expiry, 5 tries, 3 requests per 10 minutes), JWT bearer tokens, `users`, `care_team_grants`, `access_log`. Every child route checks access (`app/auth/access.py` has the matrix) and logs the attempt, refusals included. Onboarding now requires the guardian's own OTP-verified phone, which closes the old "anyone with the phone number can attach a child" TODO. Support-signal origin, submitter and reviewer now come from the caller. Plan overrides record who made them. `python -m app.auth.create_admin` makes the first admin.
+  - **Tutor safety layer** (`app/tutor/`): a swappable model client (Bedrock Converse API or a fake). Input screening uses keyword lists in Urdu script, Roman Urdu and English plus a model classifier. Fixed templates handle disclosure, self-harm, danger and jailbreak attempts; disclosures and danger requests open safety flags. Output checks cover diagnosis labels, personal-info requests, secrecy/dependence, claims to be human, unlisted phone numbers and length, followed by a model judge that fails closed. Turn limits, an AI-disclosure line on each new conversation, and `tutor_turns` as our own transcript (admin-only).
+  - **Confidence trial:** a `confidence_builder` module with effort-praise rules. Ability praise gets one rewrite, then the safe fallback. Each reply's praise type is recorded as a provisional agent event (`tutor_confidence`), and admins can rate replies. The module only runs if the child's plan includes it. Off unless `TUTOR_ENABLED` and `TUTOR_CONFIDENCE_TRIAL` are set.
+  - **Remaining backend:** 6-week re-checks (the daily job opens them; `/today` serves the repeated tasks; completion recomputes and replans), tier-1 struggle (`/sessions/{id}/struggle`), tier-2 struggle flags, guardian notices (only after struggle on two different days), low-mood setbacks counting half in `oops_try_again`, and admin review queues for safety flags and support signals.
+- Files: `backend/app/{auth,tutor,events,struggle,rechecks,jobs}/`, `backend/app/api/{auth,care_team,tutor,notices,reviews}.py` and every existing router, `backend/app/models/{auth,tutor,progress,events,__init__}.py`, `backend/app/schemas/{auth,tutor,reviews,sessions,today,support,events}.py`, `backend/app/scoring/{service,oops_try_again}.py`, `backend/app/support/patterns.py`, `backend/app/config.py`, `backend/pyproject.toml` (PyJWT), 5 migrations (`e2f7a9c04d18` … `2e7a14f9c6d3`), `backend/tests/` (conftest, auth fixtures, and test files for event source, auth, tutor safety, tutor API, confidence trial, and struggle/re-checks), `.env.example`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 373 tests pass. ruff, black and mypy are clean. All five migrations round-trip (`downgrade -5` → `upgrade head`) and `alembic check` shows no drift.
+- Next:
+  - (a) The owner confirms the 2026-10-29 access and tutor decisions.
+  - (b) A native Urdu speaker and a safeguarding professional review the templates and keyword lists, and the helpline numbers are verified.
+  - (c) Choose the SMS provider for OTP. Production refuses to send codes until then.
+  - (d) Get Bedrock access, then run the 37-case eval through the real tutor prompt.
+  - (e) Add the missing FKs from `signal_events`, `skill_scores`, `plans`, `sessions` and `week1_progress` to `children`. Not done yet: many tests insert rows for children that don't exist.
+  - (f) Calm-mode down-weighting needs the `sensory_setup` "calm mode on" payload fixed in the signal map.
+  - (g) The adult trial itself.
+- Notes/gotchas:
+  - Tests run as the internal `system` principal by default (`tests/conftest.py`); mark a test `@pytest.mark.auth` to exercise real tokens.
+  - `authorize_child` commits the audit row straight away, so ORM objects loaded before it are expired. Re-read attributes after the call, not before.
+  - On this machine the Bash tool sometimes rewrites `\u` escapes inside heredocs. `app/tutor/language.py`'s regex was written with `chr(92)` to keep escapes in the file.
+
+### 2026-10-26 (tutor model hosting)
+- Built: no code. Tested Alif-1.0-8B locally (38 cases × Alpaca template, tutor-guided safety re-run, bare-template subset, Llama 3.1 8B baseline; scripts and results live outside the repo). Owner settled D8's hosting model on a paid API with zero data retention; logged in §11.
+- Files: `PROJECT.md`, `CLAUDE.md`.
+- Next: pick the provider. Run the eval on 2–3 API models (e.g. Claude Haiku/Sonnet on Bedrock, a GPT model on Azure) and check their under-13 terms.
+- Notes/gotchas: Alif must be prompted with the Alpaca template (`### Instruction:` / `### Response:`). With a bare template it writes multiple-choice exam questions instead of answering.
+
+### 2026-10-19 (week-1 follow-ups)
+- Built: the code-side follow-ups from the entry below, on top of it.
+  - **Confidence facets:** `about_me` (keyed self-perception items with age-band confidence caps .3/.5/.7 and an acquiescence check; `ITEM_KEYS` is empty until the items are authored) and `level_choice` (challenge calibration: each choice against the level that day's tower rounds support, computed on the server). `self_confidence` now combines its facets with pre-declared age-band weights (20/40/40 for 5–7, 27/36.5/36.5 for 8–10, 33/33/33 for 11–12). The band comes from the child's date of birth in `recompute_scores`.
+  - **Per-trial v2 payloads** for `stars_not_clouds` and `watch_the_pond`: d′ mapped onto 0–100 (anchors 0 → 0, ≥ 3 → 100 [DP]), with commission and omission rates in evidence. This closes the v1 gap where never tapping looked like perfect impulse control. v1 payloads still score as before.
+  - **Comfort-pattern detector** (`support/patterns.py`): opens a `pending_review` `app_pattern` sensory_need signal at ≥ 6 comfort reductions across ≥ 3 sessions, excluding the first session [DP]. It never confirms a signal itself.
+  - **One recompute pipeline** (`scoring/pipeline.py`): scores → pattern detector → plan → `flag_serious_signals()`, used by both `POST /score` and day-7 completion. So the 2026-10-05 decision "`flag_serious_signals()` runs after every recompute" is finally true; before this, nothing called it.
+  - **Mood:** `sessions.mood_before/after` is a −2..+2 valence (migration `b4d8f2a61c37`). Old free-text moods become NULL; downgrade casts back to text.
+  - **Re-offers:** `GET /today` returns `reoffer` in week 1: activities skipped on an earlier day, never completed, offered once and optionally (`week1/gate.py: activities_to_reoffer`).
+- Files: `backend/app/scoring/{about_me,level_choice,pipeline,service,common,stars_not_clouds,watch_the_pond}.py`, `backend/app/support/patterns.py`, `backend/app/api/{scoring,activity_runs,today}.py`, `backend/app/week1/gate.py`, `backend/app/models/sessions.py`, `backend/app/schemas/{sessions,today}.py`, `backend/alembic/versions/b4d8f2a61c37_mood_valence_on_sessions.py`, `backend/tests/` (new: `fixtures/children.py`, `test_scoring_about_me.py`, `test_scoring_level_choice.py`, `test_support_patterns.py`, `test_week1_reoffer.py`; extended: the common, stars, pond, service and sessions tests), `docs/activity-signal-map.md`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 282 tests pass. ruff, black and mypy are clean. Both new migrations round-trip (`downgrade -2` → `upgrade head`) and `alembic check` shows no drift. The mood migration was also checked against a real row: "calm" became NULL and "1" became 1.
+- Next:
+  - (a) Content only: the `about_me` items and keys, and the `what_would_you_do` scene rubric.
+  - (b) Auth/roles, so the support-signal endpoints (and everything else) check who is calling. This is Phase 2-sized work.
+  - (c) Use mood as a covariate. The report wants setbacks that coincide with low mood or calm mode down-weighted in `oops_try_again`; the data now exists, but extractors don't see session mood yet.
+  - (d) Scheduled 6-week re-evaluation.
+  - (e) Hand the signal map to the Flutter dev.
+- Notes/gotchas:
+  - For 5–7-year-olds, all three self_confidence facets at their week-1 confidences combine to about .46, below the .5 gate. So `confidence_need` mostly won't fire for the youngest band until the facets are validated. That follows from the report's own caps and weights; flagging it as a product effect.
+  - The d′ anchors are a design proposal, not norms. Clark's age-adjusted versions sat at d′ 1.24–1.84, so typical children may land around 40–60.
+
+### 2026-10-19 (week-1 redesign implemented)
+- Built: brought the backend in line with the adopted week-1 design (`docs/activity-map-research.md` + the 2026-10-19 decision rows).
+  - **Schedule:** `week1/schedule.py` follows the report's 7-day table. That is 15 activities (the tower mini-game logs two keys, `oops_try_again` + `level_choice`), and five tasks repeat on days 4–7. Removed from week 1: `wait_for_the_bell`, `chat_with_a_character`, the standalone `distraction_garden`, and `mood_check_in` (mood is session-level now, via `sessions.mood_before/mood_after`).
+  - **Skill model:** 12 keys in a new `scoring/dimensions.py` — 9 scored, `articulation`/`expressive_language` captured only, `social_communication` reserved. `recompute_scores` refuses any other dimension.
+  - **Remaps:** `which_word` → `speech_perception` (chance-corrected); new `what_would_you_do` extractor → `social_problem_solving`. Its scene rubric is empty until the reviewer panel sets it, so it writes no score yet.
+  - **Distractor condition:** `watch_the_pond` scores clean trials only. `distractor_cost` is an evidence sub-score, and the half-decrement is exploratory evidence only.
+  - **Deleted extractors:** `name_the_picture` (latency score), `distraction_garden`, `wait_for_the_bell`, `mood_check_in`, `sensory_setup`.
+  - **Other extractor changes:**
+    - `stars_not_clouds`: impulse_control only; RT CV is evidence only.
+    - `follow_instructions`: partial credit → `wm_verbal`; `auditory_comprehension` only after a passed vocabulary check; repeat requests are no longer a penalty.
+    - `copy_the_pattern`: span averaged across runs.
+    - `story_and_questions`: first-attempt score plus sub-scores.
+    - `read_and_answer` (v2 payload): decoding-gated; below sentence level = no score.
+    - `how_does_she_feel` (v2 payload): correctness from target/selected on the server, per-emotion evidence.
+    - `oops_try_again`: per-setback persistence index.
+  - **Confidence:** `scoring/common.py` replaces `confidence_from_trials` with `reliability_confidence`: r₀ at n₀, adjusted with Spearman–Brown, capped, times quality factors (completion from `quit.trials_remaining`, anticipatory responses under 200 ms). Every component is stored in `evidence.confidence_components`, and each task's r₀/n₀ carries a [LIT]/[DP] tag.
+  - **One row per dimension:** `recompute_scores` combines several tasks into a single row per dimension (confidence-weighted, components kept in evidence). Previously working_memory and auditory_comprehension got one row per task, and the plan engine read whichever sorted last.
+  - **Plan rules:** `speech_need` and `sensory_need` read a new **`support_signals`** table (migration `a7e3c91d5b20`) through `Profile.has_confirmed()`. `social_need` reads `social_problem_solving` OR `emotion_recognition`.
+    - A guardian/teacher speech concern starts `pending_review` and fires only after `PATCH /support-signals/{id}` confirms it with a `reviewer_id` (rule #8). Low `speech_perception` never fires it.
+    - Guardian/therapist sensory input is confirmed on arrival. An `app_pattern` needs a human to confirm it.
+    - Valid kind × origin pairs are DB-CHECKed. The API refuses `app_pattern`. Confirmed signal IDs go into `plans.rationale.support_signals`.
+    - None of this is an onboarding question (rule #10).
+  - **Catalog and registry:** `plan_engine/catalog.py` drops the deferred activities and `mood_check_in`. `REGISTERED_ACTIVITIES` drops `distraction_garden` and `mood_check_in`. The safety rule `very_low_sensory_regulation` is removed.
+  - **Docs:** rewrote `docs/activity-signal-map.md` and refreshed the §6 skill table, tables, API and plan-rule sections here.
+- Files: `backend/app/week1/schedule.py`, `backend/app/scoring/{common,dimensions,service,stars_not_clouds,watch_the_pond,follow_instructions,copy_the_pattern,story_and_questions,read_and_answer,which_word,how_does_she_feel,oops_try_again,what_would_you_do}.py` (5 extractors deleted), `backend/app/plan_engine/{rules,service,catalog}.py`, `backend/app/safety/rules.py`, `backend/app/models/{support,__init__}.py`, `backend/app/schemas/{support,events}.py`, `backend/app/support/service.py`, `backend/app/api/support_signals.py`, `backend/app/main.py`, `backend/alembic/versions/a7e3c91d5b20_create_support_signals_table.py`, `backend/tests/` (new: `test_scoring_common.py`, `test_scoring_service.py`, `test_scoring_what_would_you_do.py`, `test_support_signals_api.py`; rewritten: the schedule, plan-engine and per-extractor tests), `docs/activity-signal-map.md`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: fresh Postgres → `alembic upgrade head`, `downgrade -1` → `upgrade head`, `alembic check` shows no drift. 252 tests pass. ruff, black and mypy are clean.
+- Next:
+  - (a) Content: the `what_would_you_do` scene rubric (Pakistani reviewer panel); `about_me` items and their keying; `level_choice` calibration plus its extractor; then the `self_confidence` facet weights (20/40/40 for 5–7 → 33/33/33 for 11–12).
+  - (b) `stars_not_clouds`/`watch_the_pond` v2 per-trial events so d′, commission per no-go trial and omissions can be scored.
+  - (c) The comfort-pattern detector that opens `app_pattern` signals. Its thresholds are open, with no novelty baseline yet.
+  - (d) Gate `support_signals` endpoints by role once auth lands.
+  - (e) A mood valence scale (−2..+2) on `sessions.mood_before/after`, which are still free strings.
+  - (f) Hand the signal map to the Flutter dev. Payload changes that need a version bump: `read_and_answer` v2, `how_does_she_feel` v2, `watch_the_pond` `distractor`, `oops_try_again` `setback_id`, `follow_instructions` `phase: vocab_check`, `story_and_questions` sub-score fields.
+  - (g) Licences for CAFE, MAIN and USAT are still unchecked.
+- Notes/gotchas:
+  - Confidence values drop sharply under the new function. A 12-trial run that used to read 0.6 now reads about 0.22, so the plan engine will use the fallback (confidence_builder + focus_attention) much more often until a child has full runs. The report predicted this.
+  - Rule #2 ("every activity emits events mapped to a skill dimension") is now strained by `sensory_setup`: it maps only to the comfort profile and, through a confirmed pattern, to `routine_sensory`, never to a score. Worth an explicit wording exception if the owner agrees.
+  - On this Windows machine, Python's default file encoding is cp1252, so `Path.write_text()` without `encoding="utf-8"` corrupts em dashes. Use the edit tools or pass the encoding explicitly.
 
 ### 2026-10-19 (activity-map decisions)
 - Built: no code — committed the week-1 activity-map research report (`docs/activity-map-research.md`, written 2026-10-05, plus its per-area notes in `research/week1-activity-map/`) and got the owner's calls on its four open decisions: adopt the revised week-1 design as the target; `speech_need` = guardian/teacher concern under human review now, human-rated audio later; `social_need` reads `social_problem_solving` OR `emotion_recognition`; `sensory_need` = guardian/therapist input OR human-confirmed comfort pattern. All logged in §11.

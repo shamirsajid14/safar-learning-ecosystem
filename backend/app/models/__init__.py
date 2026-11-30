@@ -1,24 +1,36 @@
+from app.models.auth import AccessLog, CareTeamGrant, OtpCode, User
 from app.models.base import Base
 from app.models.events import SignalEvent
 from app.models.identity import Child, Consent, Guardian, School
 from app.models.media import MediaObject
+from app.models.progress import GuardianNotice, Recheck
 from app.models.safety import SafetyFlag
 from app.models.scoring import Plan, PlanModule, SkillScore
 from app.models.sessions import ActivityRun, ChildSession, Week1Progress
+from app.models.support import SupportSignal
+from app.models.tutor import TutorTurn
 
 __all__ = [
+    "AccessLog",
     "ActivityRun",
     "Base",
+    "CareTeamGrant",
     "Child",
     "ChildSession",
     "Consent",
     "Guardian",
+    "GuardianNotice",
     "MediaObject",
+    "OtpCode",
     "Plan",
     "PlanModule",
+    "Recheck",
     "SafetyFlag",
     "School",
     "SignalEvent",
     "SkillScore",
+    "SupportSignal",
+    "TutorTurn",
+    "User",
     "Week1Progress",
 ]
