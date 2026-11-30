@@ -19,9 +19,9 @@ The detailed, always-current sources are in the repo. This guide points you to t
 
 ## 1. Before you start: where the code is
 
-> **Important:** at the time of writing, `main` holds the backend only up to 5 October 2026. The newer work is on GitHub as four open pull requests. Until the owner merges them, a fresh clone of `main` is about six weeks out of date.
+> **Good news:** everything is on `main`. On 30 November 2026 the four pull requests that held the newer work were merged, so a fresh clone of `main` is the complete, current project. Always start your branches from `main`.
 
-The pull requests, in the order they must be merged:
+What each of those pull requests brought in, for history:
 
 | PR | Branch | What it adds |
 |---|---|---|
@@ -33,8 +33,8 @@ The pull requests, in the order they must be merged:
 
 **Owner checklist before interns start (one time):**
 
-1. Merge #62, #63, #64 and #65 into `main`, in that order, once CI is green on each.
-2. After merging, check on a clean database: `alembic heads` shows exactly one head (`92959b5fc007`), `alembic upgrade head` works, and `pytest` passes.
+1. Done on 30 November 2026: #62, #63, #64 and #65 are merged into `main`.
+2. Check on a clean database: `alembic heads` shows exactly one head (`92959b5fc007`), `alembic upgrade head` works, and `pytest` passes.
 3. Add every intern to the GitHub repository as a collaborator, and update `CODEOWNERS` and the review rule in `CONTRIBUTING.md` to name the new owners.
 4. Remember that the repository is **public**. Anyone can read it. That is fine for code, but it is one more reason never to commit child data, recordings, `.env` files or secrets.
 5. Files that were never committed and should be moved somewhere safe: the concept papers and the `alif_eval` folder in `deliverables/` (in the `dreamy-mcnulty` working folder).
