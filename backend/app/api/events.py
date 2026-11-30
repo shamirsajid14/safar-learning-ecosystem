@@ -6,7 +6,12 @@ from app.auth.access import Access, Principal, check_child_access
 from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import SignalEvent
-from app.schemas.events import REGISTERED_ACTIVITIES, EventBatchIn, EventBatchResult
+from app.schemas.events import (
+    REGISTERED_ACTIVITIES,
+    EventBatchIn,
+    EventBatchResult,
+    RejectedEvent,
+)
 
 router = APIRouter(tags=["events"])
 
@@ -31,13 +36,23 @@ def ingest_events(
     # rather than failing the whole batch, so one bad event doesn't cost the others their
     # place in an offline queue's retry. Events for a child the caller can't play as are
     # rejected the same way.
-    valid_events = [
-        e for e in batch.events if e.activity in REGISTERED_ACTIVITIES and allowed[e.child_id]
-    ]
-    rejected = len(batch.events) - len(valid_events)
+    valid_events = []
+    rejected_events = []
+    for e in batch.events:
+        if e.activity not in REGISTERED_ACTIVITIES:
+            rejected_events.append(
+                RejectedEvent(event_id=e.event_id, reason="unregistered_activity")
+            )
+        elif not allowed[e.child_id]:
+            rejected_events.append(RejectedEvent(event_id=e.event_id, reason="no_access"))
+        else:
+            valid_events.append(e)
+    rejected = len(rejected_events)
 
     if not valid_events:
-        return EventBatchResult(accepted=0, duplicates=0, rejected=rejected)
+        return EventBatchResult(
+            accepted=0, duplicates=0, rejected=rejected, rejected_events=rejected_events
+        )
 
     rows = [
         {
@@ -66,4 +81,9 @@ def ingest_events(
     accepted = len(db.execute(stmt).fetchall())
     db.commit()
 
-    return EventBatchResult(accepted=accepted, duplicates=len(rows) - accepted, rejected=rejected)
+    return EventBatchResult(
+        accepted=accepted,
+        duplicates=len(rows) - accepted,
+        rejected=rejected,
+        rejected_events=rejected_events,
+    )

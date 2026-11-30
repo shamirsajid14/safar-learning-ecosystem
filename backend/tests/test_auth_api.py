@@ -131,9 +131,13 @@ def test_events_for_another_child_are_rejected() -> None:
                 "payload": {},
             }
 
-        body = {"events": [event(w.children["child_a"]), event(w.children["child_b"])]}
+        mine, theirs = event(w.children["child_a"]), event(w.children["child_b"])
+        body = {"events": [mine, theirs]}
         result = client.post("/events/batch", json=body, headers=w.h("parent_a")).json()
-        assert result == {"accepted": 1, "duplicates": 0, "rejected": 1}
+        assert (result["accepted"], result["rejected"]) == (1, 1)
+        assert result["rejected_events"] == [
+            {"event_id": theirs["event_id"], "reason": "no_access"}
+        ]
 
 
 def test_guardian_cannot_override_a_plan_or_recompute_scores() -> None:

@@ -1,4 +1,4 @@
-from app.models.auth import AccessLog, CareTeamGrant, OtpCode, User
+from app.models.auth import AccessLog, CareTeamGrant, OtpCode, RefreshToken, User
 from app.models.base import Base
 from app.models.events import SignalEvent
 from app.models.identity import Child, Consent, Guardian, School
@@ -25,6 +25,7 @@ __all__ = [
     "Plan",
     "PlanModule",
     "Recheck",
+    "RefreshToken",
     "SafetyFlag",
     "School",
     "SignalEvent",

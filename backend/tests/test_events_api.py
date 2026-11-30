@@ -27,17 +27,32 @@ def test_events_batch_is_idempotent(child_id: uuid.UUID) -> None:
 
     first = client.post("/events/batch", json={"events": events})
     assert first.status_code == 200
-    assert first.json() == {"accepted": 2, "duplicates": 0, "rejected": 0}
+    assert first.json() == {
+        "accepted": 2,
+        "duplicates": 0,
+        "rejected": 0,
+        "rejected_events": [],
+    }
 
     second = client.post("/events/batch", json={"events": events})
     assert second.status_code == 200
-    assert second.json() == {"accepted": 0, "duplicates": 2, "rejected": 0}
+    assert second.json() == {
+        "accepted": 0,
+        "duplicates": 2,
+        "rejected": 0,
+        "rejected_events": [],
+    }
 
 
 def test_events_batch_empty() -> None:
     response = client.post("/events/batch", json={"events": []})
     assert response.status_code == 200
-    assert response.json() == {"accepted": 0, "duplicates": 0, "rejected": 0}
+    assert response.json() == {
+        "accepted": 0,
+        "duplicates": 0,
+        "rejected": 0,
+        "rejected_events": [],
+    }
 
 
 def test_events_batch_rejects_unregistered_activity(child_id: uuid.UUID) -> None:
@@ -47,7 +62,12 @@ def test_events_batch_rejects_unregistered_activity(child_id: uuid.UUID) -> None
 
     response = client.post("/events/batch", json={"events": events})
     assert response.status_code == 200
-    assert response.json() == {"accepted": 1, "duplicates": 0, "rejected": 1}
+    assert response.json() == {
+        "accepted": 1,
+        "duplicates": 0,
+        "rejected": 1,
+        "rejected_events": [{"event_id": bad_event["event_id"], "reason": "unregistered_activity"}],
+    }
 
 
 def test_events_batch_all_rejected_skips_insert(child_id: uuid.UUID) -> None:
@@ -56,4 +76,7 @@ def test_events_batch_all_rejected_skips_insert(child_id: uuid.UUID) -> None:
 
     response = client.post("/events/batch", json={"events": [bad_event]})
     assert response.status_code == 200
-    assert response.json() == {"accepted": 0, "duplicates": 0, "rejected": 1}
+    assert response.json()["rejected_events"] == [
+        {"event_id": bad_event["event_id"], "reason": "unregistered_activity"}
+    ]
+    assert response.json()["accepted"] == 0

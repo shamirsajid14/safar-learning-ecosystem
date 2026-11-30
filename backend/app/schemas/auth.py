@@ -29,8 +29,16 @@ class OtpVerifyIn(PhoneIn):
 class TokenOut(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
+    # Keep this in secure storage and trade it for a new pair at POST /auth/refresh
+    # before (or when) the access token expires. It changes every time it is used.
+    refresh_token: str
+    expires_in: int  # access-token lifetime, seconds
     user_id: UUID
     role: str
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(min_length=20, max_length=200)
 
 
 class UserOut(BaseModel):

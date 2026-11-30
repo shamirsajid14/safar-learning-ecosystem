@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -151,7 +151,7 @@ def _facet_events(child_id: uuid.UUID) -> list[SignalEvent]:
 def test_self_confidence_facets_combine_with_age_band_weights() -> None:
     # Born on 1 January six years ago -> 5 or 6 years old -> band 5_7. about_me has no keyed
     # items yet, so only two facets exist and their 40/40 weights renormalise to 50/50.
-    with real_child(date_of_birth=date(date.today().year - 6, 1, 1)) as child_id:
+    with real_child(date_of_birth=date(datetime.now(UTC).year - 6, 1, 1)) as child_id:
         db = SessionLocal()
         try:
             db.add_all(_facet_events(child_id))

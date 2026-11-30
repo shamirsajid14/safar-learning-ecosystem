@@ -183,6 +183,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
 | `users` | id, role (guardian/teacher/therapist/admin), phone (unique, login), name?, guardian_id? (guardians only), is_active, created_at |
 | `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, created_at |
+| `refresh_tokens` | id, user_id, token_hash (HMAC), expires_at (90 days), revoked_at?, created_at — one per device sign-in, rotated on every use |
 | `care_team_grants` | id, child_id, user_id, role (teacher/therapist), granted_by, granted_at, revoked_at? |
 | `access_log` | id, user_id?, role, child_id, access (view/play/manage/clinical), method, path, granted, at — every human access to a child's data, refusals included (D6) |
 | `tutor_turns` | id, child_id, conversation_id, module?, speaker (child/tutor), text, language (ur/roman/en), handled_by (model / template:<name>), model?, prompt_version?, safety jsonb, input/output_tokens?, created_at, review_rating?, review_note?, reviewed_by?, reviewed_at? — admin-readable only |
@@ -202,7 +203,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | PATCH | `/sessions/{id}` | end session, mood after |
 | POST | `/activity-runs` | start activity |
 | PATCH | `/activity-runs/{id}` | complete/skip/quit |
-| POST | `/events/batch` | ingest events (idempotent) |
+| POST | `/events/batch` | ingest events (idempotent); the response lists each refused event with a reason (`unregistered_activity`, `no_access`) |
 | GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus week-1 `reoffer` of earlier skips |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
 | POST | `/children/{id}/score` | (internal/dev) recompute scores |
@@ -213,7 +214,10 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | GET | `/children/{id}/support-signals` | list a child's support signals |
 | PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
 | POST | `/auth/otp/request`, `/auth/otp/verify` | phone OTP login; an unknown phone becomes a guardian account |
+| POST | `/auth/refresh` | trade a refresh token for a new access + refresh pair (rotates; replaying a spent token signs the user out everywhere) |
+| POST | `/auth/logout` | revoke this device's refresh token |
 | GET | `/auth/me` | the signed-in user |
+| GET | `/me/children` | the children the caller can see (guardian: own; teacher/therapist: granted), for the app's child picker; each one is access-checked and logged |
 | POST | `/users` | admin creates teacher/therapist/admin accounts |
 | POST/GET/DELETE | `/children/{id}/care-team[/{grant_id}]` | guardian gives/lists/revokes teacher or therapist access |
 | GET | `/children/{id}/access-log` | guardian reads who accessed their child's data |
@@ -330,7 +334,7 @@ Record every decision here with its date and reason.
 | 2026-10-19 | **`social_need` reads `social_problem_solving` OR `emotion_recognition`** (either one low fires it), replacing `social_communication` | `social_communication` has no week-1 source any more; same either-low pattern as the other rules; `emotion_recognition` is measured twice in week 1, so the rule isn't blocked by the single-run vignette task |
 | 2026-10-19 | **`sensory_need` fires from guardian/therapist input OR an app-detected comfort pattern confirmed by a human** (e.g. frequent calm-mode toggles, quits after loud tasks), replacing a computed `p.sensory_sensitive()`. The guardian input is a later, optional input — not an onboarding question (rule #10) | Sensory comfort is no longer a score; both paths keep a human in the loop. Pattern thresholds are open: there's no baseline yet for how often typical children toggle comfort settings out of novelty |
 | 2026-10-26 | **D8 hosting model: a paid LLM API with zero data retention (ZDR), for now.** No self-hosted model for the pilot. Leading candidate: AWS Bedrock (stores no prompts or outputs unless logging is turned on, lets us pick the processing region, and serves several model families on one bill). Alternatives: Azure OpenAI with modified abuse monitoring (needs approval), or the Anthropic/OpenAI APIs with a ZDR agreement. Excluded unless their terms change: the plain Gemini API (its terms, as remembered and not yet re-checked, bar apps aimed at under-18s). Before committing to a provider: (a) run the 37-case Urdu/Roman-Urdu/safety eval on 2–3 candidate models, (b) check the provider's current terms for products used by under-13s. Update 2026-10-26: Claude Haiku and Sonnet, run through the owner's Claude account rather than the raw API, passed nearly all 37 cases (Urdu, Roman Urdu, safety, false premises); confirm through Bedrock with Safar's real prompt. A model-generated helpline number (1099) could not be verified, hence the fixed helpline list. Safar keeps its own encrypted audit log of tutor turns (rule #7); ZDR covers the provider only. Revisit self-hosting (Gemma 3 27B / Qwen3 candidates) at about 1,000 daily active children or if D6 requires in-country hosting | An offline eval of Alif-1.0-8B (2026-10-26, CPU, Ollama) found fluent Urdu script and decent arithmetic, but confident hallucination on false premises, no Roman-Urdu output, weak instruction-following, cold safety replies, and about 5 tok/s on CPU; the base Llama 3.1 8B was worse on every axis. Cost estimate: at pilot scale, a small API model costs tens of dollars a month vs. about $600–750 a month for an always-on rented GPU; at Claude Haiku 5.5 prices (Oct 2026: $0.10/$0.50 per M tokens) 1,000 daily children cost about $1.5–4.4k a year, under one rented GPU, and the API models are stronger on Urdu and safety. Also: the user's Ollama `alif` template is wrong (Alif needs the Alpaca format) |
-| 2026-10-29 | **Access model and tutor safety, built ahead of owner sign-off (please confirm).** (a) One login for every role: phone OTP, no passwords; staff accounts only from an admin. (b) Teachers see a child only through the guardian's grant AND while consent `teacher_share` is on; therapists through a grant; admins (the owner's team) see every child but can't edit onboarding answers, consent or the care team. (c) Tutor transcripts are admin-only, never shown to guardians. (d) The tutor's disclosure, self-harm, danger and jailbreak replies are fixed templates, never model text; helpline numbers come only from a checked list (15, 1122 for now). (e) A model reply must pass fixed rules and a model judge; if the judge can't answer, the reply is blocked. (f) Agent events from tutor conversations use the conversation id as session_id and activity_run_id. (g) Tutor turn limits 30 per conversation / 60 per day, struggle and notice thresholds, and the low-mood weight of .5 are [DP] placeholders. | (a) Avoids storing passwords for a phone-first population. (b)–(c) Data minimisation, and a child's disclosure must never reach a guardian who may be the person they disclosed about (2026-10-05). (d)–(e) The 2026-10-26 model tests showed models invent helpline numbers and that safety replies vary; for these moments, fixed reviewed wording is safer than generation. (f) Tutor chats aren't activity runs; the columns stay non-null without a schema change |
+| 2026-10-29 | **Access model and tutor safety (built 2026-10-29; owner confirmed 2026-11-02).** (a) One login for every role: phone OTP, no passwords; staff accounts only from an admin. (b) Teachers see a child only through the guardian's grant AND while consent `teacher_share` is on; therapists through a grant; admins (the owner's team) see every child but can't edit onboarding answers, consent or the care team. (c) Tutor transcripts are admin-only, never shown to guardians. (d) The tutor's disclosure, self-harm, danger and jailbreak replies are fixed templates, never model text; helpline numbers come only from a checked list (15, 1122 for now). (e) A model reply must pass fixed rules and a model judge; if the judge can't answer, the reply is blocked. (f) Agent events from tutor conversations use the conversation id as session_id and activity_run_id. (g) Tutor turn limits 30 per conversation / 60 per day, struggle and notice thresholds, and the low-mood weight of .5 are [DP] placeholders. | (a) Avoids storing passwords for a phone-first population. (b)–(c) Data minimisation, and a child's disclosure must never reach a guardian who may be the person they disclosed about (2026-10-05). (d)–(e) The 2026-10-26 model tests showed models invent helpline numbers and that safety replies vary; for these moments, fixed reviewed wording is safer than generation. (f) Tutor chats aren't activity runs; the columns stay non-null without a schema change |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -409,6 +413,8 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 7. [x] Scoring extractor for `stars_not_clouds`
 8. [x] Plan engine v0 + fake-child tests
 9. [ ] Write `docs/activity-signal-map.md` for the first 3 activities and hand it to the Flutter dev — rewritten for the whole 2026-10-19 week-1 design; handover to the Flutter dev still pending
+10. [x] Flutter foundations (`app/`): project, Urdu/Roman Urdu/English localisation, API client, phone-OTP login, offline event queue, refresh tokens. Runs on the Pixel_Tablet emulator and in Chrome against the local backend (see the 2026-11-05 build log)
+11. [x] Flutter onboarding (`app/`): the 2-3 minute flow, child picker and add-a-child, with drafts, 422 placement and en/ur/ur_Latn first-draft strings. Runs on the Pixel_Tablet emulator against the local backend (see the 2026-11-05 slice 2 build log)
 
 ## 14. Build log
 
@@ -421,6 +427,145 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-11-30 (intern handover; branches joined)
+- Built: the intern handover guide (`docs/HANDOVER.md`, rendered to `docs/Safar-Intern-Handover.pdf` by `docs/build_handover_pdf.py`). Merged `claude/child-fks` into this branch and added the Alembic merge revision `92959b5fc007`, which joins the two heads that both branched from `2e7a14f9c6d3` (`3f8b25a0d7e4` refresh tokens, `7c4b2e9d1a35` child FKs). Closes 2026-11-03 Next (c). `tests/test_events_api.py` now combines both sides: the `child_id` fixture from the FK branch and the `rejected_events` field from the contract fixes. `tests/test_scoring_service.py` uses `datetime.now(UTC)` instead of `date.today()` (current ruff flags DTZ011).
+- Files: `docs/HANDOVER.md`, `docs/Safar-Intern-Handover.pdf`, `docs/build_handover_pdf.py`, `backend/alembic/versions/92959b5fc007_merge_refresh_tokens_and_child_foreign_.py`, `backend/tests/{test_events_api,test_scoring_service}.py`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: `alembic heads` shows one head; ruff, black and `mypy app` are clean. The test suite was not run locally (Docker was not running); CI runs it on the PR.
+- Next: merge the stacked PRs in order, then hand over to the interns (see `docs/HANDOVER.md` §1).
+
+### 2026-11-05 (Flutter app, slice 2: onboarding)
+- Built: onboarding, the child picker and "add a child" in `app/`. PROJECT.md §6 "Onboarding" and PRD FR-1 to FR-4.
+  - **After sign-in** the app loads `GET /me/children`. With no children it starts onboarding. Otherwise it shows "who is playing?": a card per child (placeholder avatar, name, age band), an "add a child" button and sign-out. Tapping a child opens a placeholder home ("{name} is playing", change child, the debug queue pre-filled with that child's id).
+  - **The flow** (`lib/onboarding/`, `lib/ui/onboarding/`):
+    - One question per screen, in the PROJECT.md order: consent; guardian name and relationship; child name; date of birth; area; school or home school; then, for school only, the school and the class; home languages; gender (optional); avatar (optional); review.
+    - Every screen has a progress bar, "Question n of m", big choice tiles and buttons, and back. The two optional questions have skip. The review screen has "change" links.
+    - The phone is the signed-in phone and is never asked. No question was added.
+  - **Answers and validation:**
+    - The date of birth uses the date picker, limited to ages 5 to 12. A date outside the range gets a kind message addressed to the guardian.
+    - Messages appear in a calm band just above the buttons, never in error red: the screenshots showed them falling below the fold.
+    - Choices come from `GET /onboarding/options`. School search uses `q` (debounced), and "my child's school isn't in the list" lets the guardian type a new name.
+  - **Draft:** every change is saved as a draft in secure storage, keyed to the signed-in user and to the kind of run (first child or sibling), so it survives an app restart. It is cleared on success and on sign-out, because it holds a child's name and date of birth.
+  - **Submit:** `POST /onboarding`.
+    - A 422's messages are placed next to their question: by field, or by wording for the backend's body-level checks, which name no field. The flow then jumps to the first question with a message. Network errors keep everything.
+    - After success the app refreshes `/me/children` and shows the picker.
+    - If nobody has picked a language yet, it follows the home languages: Urdu at home means Urdu script, otherwise English at home means English.
+  - **Add a child:** the same flow, with consent asked again (it is per child). The guardian question is skipped when this device remembers the guardian's answers from an earlier onboarding (secure storage, cleared on sign-out). Otherwise it is asked, because no endpoint returns them (see gaps).
+  - **Strings:** 106 new keys in en, ur and ur_Latn, all first drafts marked for native review. Option keys from the server map to labels and fall back to the key, so a new option doesn't break a screen. Avatars are placeholder icons in coloured circles (CONTENT).
+- Files: `app/lib/onboarding/{onboarding_answers,onboarding_controller,onboarding_store}.dart`, `app/lib/ui/onboarding/{onboarding_flow,onboarding_steps,labels}.dart`, `app/lib/ui/{children_gate,avatar_badge,home_screen,queue_debug_screen}.dart`, `app/lib/children_controller.dart`, `app/lib/{main,app,services,locale_controller}.dart`, `app/lib/api/{api_client,models}.dart`, `app/lib/l10n/*`, `app/test/{onboarding_controller_test,onboarding_screens_test,login_screens_test}.dart`, `app/test/support/{app_harness,fake_http}.dart`, `app/integration_test/{foundations_flow,foundations_test,onboarding_screenshots_test}.dart`, `app/test_driver/integration_test.dart`, `app/test_e2e/foundations_backend_test.dart`, `app/pubspec.{yaml,lock}` (`flutter_driver`, an SDK dev dependency already in the lock as transitive, with nothing downloaded), `app/.gitignore` (`/screenshots/`), `PROJECT.md`, `CLAUDE.md`.
+- Verified:
+  - 82 unit and widget tests pass; `flutter analyze` is clean and `dart format` is applied. New coverage:
+    - steps for the first child and a sibling; every validation, including the age edges on the exact birthdays;
+    - draft restore after a restart, never shown to another user, cleared on sign-out and on success;
+    - the request body; 422 mapping, both by field and by wording;
+    - the full flow through the screens, a sibling, back to the picker, offline submit, and the language follow-up;
+    - every screen in all three languages at tablet landscape, tablet portrait and phone sizes, with no overflow and the right direction.
+  - **Pixel_Tablet emulator** (`flutter test integration_test/foundations_test.dart -d emulator-5554 --dart-define=API_DEV_PORT=8010`), against the real backend:
+    - It signs in, onboards "E2E Ali" through every screen (new school, class 2), sees him in the picker, and adds "E2E Sara" (home school) with no guardian question.
+    - It picks Ali and runs the event-queue checks (6 `signal_events`, `source = game`).
+    - Postgres has both `children` rows under one guardian, with the new school row, plus a `consents` row each (version 1.0, audio on, video and teacher sharing off, not revoked) and no `skill_scores` or `plans` (rule #10).
+  - The same flow passes on the host (`flutter test test_e2e`).
+  - **Screenshots:** `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/onboarding_screenshots_test.dart -d emulator-5554` saved all 13 onboarding screens (plus the consent message) in English and Urdu to `app/screenshots/onboarding/`, which is gitignored. Reviewed:
+    - Right-to-left is correct in Urdu: the progress bar fills from the right and the buttons mirror.
+    - The two problems found are fixed: the hidden message, and a Latin comma in Urdu.
+- Not verified:
+  - Roman Urdu screenshots (they are only in the widget tests).
+  - Phone-sized screenshots on a device (only the widget tests).
+  - TalkBack.
+- Next: slice 3 (the week-1 shell and `/today`).
+- Notes/gotchas:
+  - **Contract gaps:**
+    - (a) No endpoint returns the guardian's name and relationship, so on a new device "add a child" asks them again. `POST /onboarding` requires them but ignores them for an existing guardian.
+    - (b) The backend's body-level checks (age range, school) come back with `loc: ["body"]`, so the app places them by matching English wording.
+    - (c) 422 messages are server English even in Urdu.
+    - (d) `GET /onboarding/options` returns every school any guardian has typed, to everyone, and the dev database already shows test schools. Privacy and moderation need a decision.
+  - **Content gaps:**
+    - the terms of use and privacy notice the consent screen refers to don't exist;
+    - every new string needs native Urdu and Roman Urdu review;
+    - Urdu renders in the system Naskh font, not Nastaliq;
+    - avatars are placeholders.
+  - The progress total changes when "school" adds two questions (10 becomes 12).
+  - Widget tests that reach real async (secure storage, HTTP) need real-time turns between pumps (`AppHarness.settle`).
+
+### 2026-11-05 (Flutter app: contract fixes adopted, first device run)
+- Built: the app side of the 2026-11-03 backend contract fixes, plus the first run on the Android emulator.
+  - **Refresh tokens** (`lib/api/api_client.dart`, `lib/auth/token_store.dart`):
+    - Secure storage holds the access token, the refresh token and the access token's expiry.
+    - `ApiClient` refreshes 10 minutes before expiry, or after a 401, and then retries the call once.
+    - Refreshes are serialised: one at a time, and a caller holding an access token that has already been replaced just picks up the new one. A spent refresh token is never replayed, because a replay would sign the user out everywhere.
+    - The session ends only when the server refuses the refresh itself. If the server can't be reached, the session is kept.
+    - Sign-out waits for any refresh in flight, calls `POST /auth/logout`, and always clears the device, even offline.
+  - **Refused events:** the queue parks exactly the events named in `rejected_events` (reason `unregistered_activity` or `no_access`) and deletes the rest, in one call. The one-at-a-time re-send is gone, except to narrow down a 422. A response whose counts don't add up changes nothing and is retried later.
+  - **activity_version:** `QueuedEvent.create` takes the version from `activityVersions`, a copy of the signal map's version table, so an event can't carry a version that isn't in the table. `stars_not_clouds` is 2.0.0.
+  - **Android build:**
+    - `ndkVersion` comes from `safarNdkVersion=30.0.16248370` in `android/gradle.properties`, the NDK installed on this machine.
+    - `android.builder.sdkDownload=false` makes a missing SDK component fail the build instead of downloading.
+    - `path_provider_android` is pinned below 2.3. It comes in through `flutter_secure_storage`, and 2.3 switched to the `jni` package, which needs CMake, a native NDK build and platform 35.
+- Files: `app/lib/api/{api_client,models}.dart`, `app/lib/auth/{auth_controller,token_store}.dart`, `app/lib/events/{event_queue,queued_event}.dart`, `app/lib/main.dart`, `app/lib/ui/queue_debug_screen.dart`, `app/test/{api_client_test,event_queue_test,login_screens_test}.dart`, `app/test/support/fake_http.dart`, `app/integration_test/foundations_flow.dart`, `app/android/app/build.gradle.kts`, `app/android/gradle.properties`, `app/pubspec.{yaml,lock}`, `PROJECT.md`, `CLAUDE.md`.
+- Verified:
+  - 52 unit and widget tests pass; `flutter analyze` is clean and `dart format` is applied.
+    - Refresh: before expiry, after a 401, three concurrent 401s sharing one refresh, a refused refresh ending the session, an unreachable refresh keeping it.
+    - Logout: online, offline, and waiting for a refresh in flight.
+    - Refused events: parked by id, a response that doesn't add up changing nothing, 422 narrowing.
+    - The version table.
+  - **On the Pixel_Tablet emulator** (`flutter test integration_test/foundations_test.dart -d emulator-5554 --dart-define=API_DEV_PORT=8010`), against the real backend, with real Android secure storage and SQLite, in this order:
+    - signed in through the screens with the dev code;
+    - refreshed with two concurrent callers, which produced one `POST /auth/refresh`;
+    - onboarded a test child;
+    - synced 3 events from the debug screen, then 3 more, then re-sent those 3 (3 duplicates);
+    - parked a `no_access` event, with only 4 batch calls in total;
+    - signed out (`/auth/logout` 204), after which the old refresh token got 401.
+    - Postgres then held 6 `signal_events` rows for the child, all `source = game` and `activity_version = 2.0.0`, with one row each for the re-sent ids.
+  - The host run (`flutter test test_e2e`) passes the same flow.
+  - **The web build from Chrome:** the debug web build was served on `localhost:5180` and driven in the user's Chrome through the Claude in Chrome extension. It signed in with the dev code, reached home and signed out. The backend log shows a CORS preflight passing for `/auth/otp/request`, `/auth/otp/verify`, `/auth/me` and `/auth/logout`.
+- Not verified: the browser test runner (`flutter test --platform chrome`) fails on this machine with "Connection closed before test suite loaded" before any test loads, so there is no automated web test yet. The in-app browser pane can't drive Flutter web while it is hidden, because the page doesn't draw.
+- Next: slice 2 (onboarding screens).
+- Notes/gotchas:
+  - **SDK components were installed by accident.** The first `flutter build apk` this session ran before `android.builder.sdkDownload=false` existed. The Android Gradle plugin downloaded NDK 28.2.13676358 (2.2 GB, complete) and platform `android-36` (complete), and left an empty `platforms/android-35` folder when the build was stopped. Nothing was removed afterwards; deleting them is the owner's call. The app now builds against NDK 30.0.16248370.
+  - The app's `compileSdk` is Flutter's default, 36, so the build now relies on `android-36`, which arrived through that accident. Before it, only `android-37.0` was installed.
+  - Even with refresh serialised, if a refresh response is lost after the server has rotated the token, the device keeps the spent token, and the next refresh replays it and signs the user out everywhere. Only a short server-side grace period for the previous token can fix that.
+  - Port 8000 is still another project's server; use the backend on 8010 here.
+
+### 2026-11-03 (backend contract fixes for the app)
+- Built: the four contract gaps the Flutter foundations slice reported.
+  - **CORS** (`app/main.py`): browsers can call the API, for the Flutter web dashboards (D5). In development any `http://localhost` or `http://127.0.0.1` port is allowed (`flutter run -d chrome` picks a random port). Elsewhere only `CORS_ORIGINS` (comma-separated) is allowed. Credentials stay off because auth is a bearer header.
+  - **Refused events are named:** `POST /events/batch` now returns `rejected_events: [{event_id, reason}]` with reason `unregistered_activity` or `no_access`, alongside the existing counts. The app can park exactly those events instead of re-sending one at a time to find them.
+  - **`activity_version` strings:** a table in `docs/activity-signal-map.md` gives the exact string per activity: `2.0.0` for the four v2 payloads, `1.1.0` for the three with added optional fields, `1.0.0` otherwise. Scoring still reads the payload's shape, not the string.
+  - **Refresh tokens** (`app/auth/refresh.py`, table `refresh_tokens`, migration `3f8b25a0d7e4`): `/auth/otp/verify` now also returns `refresh_token` and `expires_in`. `POST /auth/refresh` rotates the refresh token on every use; replaying a spent one revokes all of that user's tokens. `POST /auth/logout` revokes one. Refresh tokens last 90 days (`REFRESH_TTL_DAYS`) and are stored as HMACs only. Access tokens still last 7 days, so the current app keeps working until it adopts refresh.
+- Files: `backend/app/{main,config}.py`, `backend/app/auth/refresh.py`, `backend/app/api/{auth,events}.py`, `backend/app/models/{auth,__init__}.py`, `backend/app/schemas/{auth,events}.py`, `backend/alembic/versions/3f8b25a0d7e4_refresh_tokens.py`, `backend/tests/{test_refresh_and_cors,test_events_api,test_auth_api}.py`, `docs/activity-signal-map.md`, `.env.example`, `PROJECT.md`, `CLAUDE.md`.
+- Verified: 379 tests pass. ruff, black and mypy are clean. The migration round-trips and `alembic check` shows no drift.
+- Next:
+  - (a) In the app (Flutter developer): store and use the refresh token, park events from `rejected_events`, and switch the debug events to the version table.
+  - (b) Once the app refreshes, shorten `TOKEN_TTL_HOURS`, e.g. to 12.
+  - (c) The `claude/child-fks` branch adds a migration on the same parent (`2e7a14f9c6d3`). When the branches meet, re-parent one of the two migrations (or add an Alembic merge revision) so there's a single head.
+- Notes/gotchas: Docker Desktop failed to start again because of the stale-socket problem in `%LOCALAPPDATA%\Docker\run`. Moving `run` and the `docker-secrets-engine` folder aside and starting Docker once fixed it, as before.
+
+### 2026-11-03 (Flutter app, slice 1: foundations)
+- Built: the Flutter project in `app/` (package `safar`, org `org.mediatiz.safar`; Android and web targets), with no onboarding, games or dashboards yet.
+  - **Languages:** ARB files for `en`, `ur` (Urdu script, right-to-left) and `ur_Latn` (Roman Urdu), plus an app-bar language switch that remembers the choice. Roman Urdu is its own locale rather than a variant of `ur`: it is a different script with its own strings, and it runs left-to-right. Flutter would lay out anything with language code `ur` right-to-left, so the app sets the direction from the chosen language. Keeping the language code `ur` lets voice lines be shared between Urdu and Roman Urdu later.
+  - **API client** (`lib/api/`): dio, with a base URL from `--dart-define=API_BASE_URL` (debug default `http://10.0.2.2:<API_DEV_PORT>` on Android, `localhost` on web), typed models for `/auth/otp/request`, `/auth/otp/verify`, `/auth/me` and `/events/batch`, and errors mapped to kinds. Error text never includes request bodies, and there is no HTTP logging, so phone numbers stay out of logs.
+  - **Auth:** the bearer token lives in `flutter_secure_storage`. A 401 on an authenticated call signs the device out. Offline at start-up, a stored token is trusted.
+  - **Login screens:** phone number, then code. One question per screen, big buttons, digits always left-to-right. `dev_code` is shown in debug builds only.
+  - **Offline event queue** (`lib/events/`, sqflite): each event gets a UUID v4 on the tablet when it happens and is written to SQLite before any network call. Pending events go oldest-first in batches of 50 to `POST /events/batch`, and a row is deleted only once the server has answered for it (accepted or duplicate). Network, 5xx, 429, 401 and other errors keep everything and retry with exponential backoff (2 s doubling to 5 min, jittered). When the server refuses events (per-event `rejected`, or a 422 for the batch), the queue re-sends that batch one event at a time to find them and parks them on the device, never deleting them. The app never sends `source`.
+  - **Debug screen** (debug builds only): queue length, held-back count and last sync result, plus a "sync now" button and a way to queue 3 test `stars_not_clouds` v2 events for a child id. A `[event_queue] sync …` log line gives counts only.
+- Files: `app/` (`pubspec.yaml`, `l10n.yaml`, `lib/{main,app,config,services,locale_controller}.dart`, `lib/api/`, `lib/auth/`, `lib/events/`, `lib/ui/`, `lib/l10n/` with generated `gen/`, `test/`, `test_e2e/`, `integration_test/`, Android manifests: INTERNET permission, `supportsRtl`, cleartext HTTP for the debug build only), `PROJECT.md`, `CLAUDE.md`.
+- Verified:
+  - 43 unit and widget tests pass; `flutter analyze` is clean and `dart format` is applied.
+    - Queue: persistence across a restart, batching and order, retry for each error kind, auto-sync backoff, a lost response re-sent as duplicates, refused and malformed events parked, concurrent syncs sharing one pass.
+    - API client: request shapes, the bearer header and error mapping.
+    - Login screens: the full flow, validation, a wrong code, offline, Urdu right-to-left and Roman Urdu left-to-right, a saved token, and no overflow at tablet landscape, tablet portrait and phone sizes in all three languages.
+  - `flutter build web --debug` builds.
+  - **End to end on the host against the real backend** (`flutter test test_e2e --dart-define=E2E_API_BASE_URL=…`): signed in through the real screens with the dev code, onboarded a test child through `POST /onboarding` as that guardian, queued 3 events from the debug screen and synced them, synced 3 more and re-sent the same 3 (the server reported 3 duplicates), and had an event for a child the guardian can't play as parked. Postgres then held exactly 6 `signal_events` rows for the child, all `source = game`, with one row each for the re-sent ids.
+- Not verified:
+  - **The Android emulator.** Flutter 3.47's Gradle plugin forces an NDK download for every Android app (`forceNdkDownload`), and NDK 28.2.13676358 isn't installed here, so `assembleDebug` fails before building anything. `integration_test/foundations_test.dart`, the same flow on a device with real secure storage, is written but has never run. Installing that NDK (Android Studio → SDK Manager → NDK (Side by side) 28.2.13676358) should unblock it.
+  - **The web build against the backend.** The backend has no CORS middleware (an `OPTIONS` preflight gets a 405), so a browser can't call it from another origin. This matters for the dashboards (D5) and is a backend change.
+- Next: slice 2 (onboarding), once the NDK is installed and the device integration test passes.
+- Notes/gotchas:
+  - On this machine port 8000 is taken by another project's Django server (on 127.0.0.1), so the emulator's 10.0.2.2:8000 would reach the wrong server. This slice used the backend on 8010 (`--dart-define=API_DEV_PORT=8010`).
+  - `sqflite_common_ffi` is pinned below 2.4 (sqlite3 2.x), because sqlite3 3.x builds SQLite through native-asset hooks.
+  - Host widget tests that do real HTTP have to start requests in the test zone and let real time pass with `runAsync` between pumps (`_io` in `integration_test/foundations_flow.dart`). A request started inside `runAsync` hangs on the connection pooled in the fake zone. `flutter_test` also answers every real HTTP request with 400 until `HttpOverrides.global = null` is set.
+  - The Urdu and Roman Urdu strings are a first draft and need a native speaker's review.
+  - The Android application id is the template's `org.mediatiz.safar.safar`. Change it before the first release build if the owner prefers `org.mediatiz.safar`.
 
 ### 2026-11-02 (child foreign keys)
 - Built: closes 2026-10-29 Next (e) and the 2026-09-29 blocker. Migration `7c4b2e9d1a35` adds `child_id → children.id` FKs, `ON DELETE CASCADE`, on `signal_events`, `skill_scores`, `plans`, `sessions` and `week1_progress`. Deleting a child is the parent data-delete path and none of these rows mean anything without the child; every child-owned table added since already cascades the same way (reasoning is in the migration docstring). Before adding the constraints the migration counts orphan rows per table (a `child_id` with no `children` row), prints the counts, and deletes the orphans. Deleting orphan plans/sessions also removes their `plan_modules`/`activity_runs` through the existing cascades. The downgrade drops the constraints only; deleted orphans are not restored. Models carry the matching `ForeignKey`s.

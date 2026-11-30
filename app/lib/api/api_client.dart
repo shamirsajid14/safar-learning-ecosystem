@@ -1,0 +1,352 @@
+import 'package:dio/dio.dart';
+
+import '../auth/token_store.dart';
+import 'models.dart';
+
+enum ApiErrorKind {
+  /// No response at all: offline, DNS, timeout, connection refused.
+  network,
+
+  /// 401: no token, a bad or expired token, or a refused OTP code.
+  unauthorized,
+
+  /// 403: signed in, but not allowed.
+  forbidden,
+
+  /// 422: the server's validation refused the request body.
+  validation,
+
+  /// 429: rate limited.
+  rateLimited,
+
+  /// 5xx (including 503 "can't send SMS").
+  server,
+
+  /// Anything else.
+  other,
+}
+
+/// One message from a 422 response: where in the request body, and what's wrong.
+class FieldError {
+  const FieldError(this.path, this.message);
+
+  /// The body location without the leading "body", e.g. ["date_of_birth"] or
+  /// ["consent", "terms"]. Empty for an error about the body as a whole.
+  final List<String> path;
+  final String message;
+
+  /// Parses FastAPI's 422 body: {"detail": [{"loc": [...], "msg": "..."}]} or
+  /// {"detail": "..."}.
+  static List<FieldError> parse(Object? body) {
+    final detail = body is Map ? body['detail'] : null;
+    if (detail is String) return [FieldError(const [], detail)];
+    if (detail is! List) return const [];
+    return [
+      for (final d in detail)
+        if (d is Map)
+          FieldError([
+            for (final part in (d['loc'] as List? ?? const []).skip(1))
+              part.toString(),
+          ], (d['msg'] ?? '').toString()),
+    ];
+  }
+}
+
+class ApiException implements Exception {
+  const ApiException(this.kind, {this.statusCode, this.fieldErrors = const []});
+
+  final ApiErrorKind kind;
+  final int? statusCode;
+
+  /// For a 422: the server's validation messages. Kept out of [toString], because
+  /// a message can quote what was typed.
+  final List<FieldError> fieldErrors;
+
+  /// Worth retrying later without any change to the request.
+  bool get isTransient =>
+      kind == ApiErrorKind.network ||
+      kind == ApiErrorKind.server ||
+      kind == ApiErrorKind.rateLimited;
+
+  // No response body or request data here on purpose: they can hold a phone number,
+  // and errors end up in logs (PROJECT.md privacy rule: no personal data in logs).
+  @override
+  String toString() => 'ApiException(${kind.name}, status $statusCode)';
+}
+
+/// Outcome of trying to trade the refresh token for a new pair.
+enum RefreshResult {
+  /// New tokens are saved (by this call or a concurrent one).
+  refreshed,
+
+  /// The server refused the refresh token: the session is over.
+  rejected,
+
+  /// No answer (offline, 5xx): try again later, keep the session.
+  unavailable,
+}
+
+/// Thin typed wrapper over the backend, and the only owner of the session tokens.
+///
+/// Authenticated calls read the tokens from [TokenStore] each time. Shortly before
+/// the access token expires, or when a call comes back 401, the client trades the
+/// refresh token at `POST /auth/refresh` and retries once. Refreshes are serialised:
+/// the server rotates the refresh token on every use and treats a replayed one as
+/// theft (it signs the user out everywhere), so only one refresh is ever in flight
+/// and a caller holding an already-replaced access token just picks up the new one.
+/// The session ends only when the server refuses the refresh itself.
+class ApiClient {
+  ApiClient({
+    required String baseUrl,
+    required this.tokenStore,
+    this.onSessionEnded,
+    Dio? dio,
+    this.refreshMargin = const Duration(minutes: 10),
+    DateTime Function()? now,
+  }) : _dio = dio ?? Dio(),
+       _now = now ?? DateTime.now {
+    _dio.options
+      ..baseUrl = baseUrl
+      ..connectTimeout = const Duration(seconds: 10)
+      ..receiveTimeout = const Duration(seconds: 20)
+      ..sendTimeout = const Duration(seconds: 20)
+      ..contentType = Headers.jsonContentType
+      ..responseType = ResponseType.json;
+  }
+
+  final Dio _dio;
+  final TokenStore tokenStore;
+
+  /// Called after the session ended because the server refused the refresh token.
+  /// The tokens are already cleared.
+  final void Function()? onSessionEnded;
+
+  /// Refresh this long before the access token expires.
+  final Duration refreshMargin;
+  final DateTime Function() _now;
+
+  Future<RefreshResult>? _refreshing;
+
+  Dio get dio => _dio;
+
+  Future<OtpRequestResult> requestOtp(String phone) async {
+    final data = await _public('/auth/otp/request', {'phone': phone});
+    return OtpRequestResult.fromJson(data);
+  }
+
+  /// Checks the code and saves the new session's tokens.
+  Future<TokenResult> verifyOtp(String phone, String code) async {
+    final data = await _public('/auth/otp/verify', {
+      'phone': phone,
+      'code': code,
+    });
+    final tokens = TokenResult.fromJson(data);
+    await _save(tokens);
+    return tokens;
+  }
+
+  /// Ends the session: clears the tokens and revokes the refresh token on the server
+  /// (best effort; an offline sign-out still signs out on the device).
+  Future<void> logout() async {
+    // A refresh in flight would replace the token about to be revoked.
+    await _refreshing;
+    final refreshToken = (await tokenStore.read())?.refreshToken;
+    await tokenStore.clear();
+    if (refreshToken == null) return;
+    try {
+      await _public('/auth/logout', {'refresh_token': refreshToken});
+    } on ApiException {
+      // Offline or already revoked: nothing more to do here.
+    }
+  }
+
+  Future<CurrentUser> me() async {
+    final data = await _authed((o) => _dio.get('/auth/me', options: o));
+    return CurrentUser.fromJson(data);
+  }
+
+  /// `POST /events/batch`. [events] are already in the wire shape (see
+  /// `QueuedEvent.toJson`); the client never sends `source`.
+  Future<EventBatchResult> postEventBatch(
+    List<Map<String, dynamic>> events,
+  ) async {
+    final data = await postJson('/events/batch', {'events': events});
+    return EventBatchResult.fromJson(data);
+  }
+
+  /// An authenticated JSON POST, for endpoints without a typed method yet.
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body,
+  ) => _authed((o) => _dio.post(path, data: body, options: o));
+
+  /// `GET /onboarding/options` (no sign-in needed). [schoolQuery] filters the school
+  /// list by name.
+  Future<OnboardingOptions> onboardingOptions({String? schoolQuery}) async {
+    try {
+      final q = schoolQuery?.trim();
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/onboarding/options',
+        queryParameters: {if (q != null && q.isNotEmpty) 'q': q},
+      );
+      return OnboardingOptions.fromJson(response.data ?? const {});
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// `GET /me/children`: the children the signed-in user can see.
+  Future<List<ChildSummary>> myChildren() async {
+    final data = await _authedList((o) => _dio.get('/me/children', options: o));
+    return [
+      for (final c in data) ChildSummary.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
+  /// `POST /onboarding`. A 422 carries [ApiException.fieldErrors].
+  Future<OnboardingResult> onboard(Map<String, dynamic> body) async {
+    final data = await postJson('/onboarding', body);
+    return OnboardingResult.fromJson(data);
+  }
+
+  /// Trades the refresh token for a new pair now. Concurrent callers share one
+  /// request. [staleAccessToken] is the access token the caller found wanting: if
+  /// the stored one is already different, someone else refreshed and no request is
+  /// made.
+  Future<RefreshResult> refresh({String? staleAccessToken}) {
+    return _refreshing ??= _doRefresh(staleAccessToken)
+        .whenComplete(() => _refreshing = null);
+  }
+
+  Future<RefreshResult> _doRefresh(String? staleAccessToken) async {
+    final current = await tokenStore.read();
+    if (current == null) return RefreshResult.rejected;
+    if (staleAccessToken != null && current.accessToken != staleAccessToken) {
+      return RefreshResult.refreshed;
+    }
+    final refreshToken = current.refreshToken;
+    if (refreshToken == null) return RefreshResult.rejected;
+    try {
+      final data = await _public('/auth/refresh', {
+        'refresh_token': refreshToken,
+      });
+      await _save(TokenResult.fromJson(data));
+      return RefreshResult.refreshed;
+    } on ApiException catch (e) {
+      return switch (e.kind) {
+        ApiErrorKind.unauthorized ||
+        ApiErrorKind.validation => RefreshResult.rejected,
+        _ => RefreshResult.unavailable,
+      };
+    }
+  }
+
+  Future<void> _save(TokenResult t) => tokenStore.write(
+    StoredTokens(
+      accessToken: t.accessToken,
+      refreshToken: t.refreshToken,
+      accessExpiresAt: _now().toUtc().add(Duration(seconds: t.expiresIn)),
+    ),
+  );
+
+  Future<void> _endSession() async {
+    await tokenStore.clear();
+    onSessionEnded?.call();
+  }
+
+  Future<Map<String, dynamic>> _public(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(path, data: body);
+      return response.data ?? const {};
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> _authed(
+    Future<Response<dynamic>> Function(Options options) call,
+  ) async => (await _authedAny(call) as Map<String, dynamic>?) ?? const {};
+
+  Future<List<dynamic>> _authedList(
+    Future<Response<dynamic>> Function(Options options) call,
+  ) async => (await _authedAny(call) as List<dynamic>?) ?? const [];
+
+  Future<Object?> _authedAny(
+    Future<Response<dynamic>> Function(Options options) call,
+  ) async {
+    var tokens = await tokenStore.read();
+    if (tokens == null) {
+      throw const ApiException(ApiErrorKind.unauthorized);
+    }
+    final expires = tokens.accessExpiresAt;
+    if (expires != null &&
+        !_now().toUtc().isBefore(expires.subtract(refreshMargin))) {
+      final result = await refresh(staleAccessToken: tokens.accessToken);
+      if (result == RefreshResult.rejected) {
+        await _endSession();
+        throw const ApiException(ApiErrorKind.unauthorized, statusCode: 401);
+      }
+      // Unavailable: carry on, the current access token may still be good.
+      tokens = await tokenStore.read() ?? tokens;
+    }
+
+    try {
+      return await _call(call, tokens.accessToken);
+    } on ApiException catch (e) {
+      if (e.kind != ApiErrorKind.unauthorized) rethrow;
+      final result = await refresh(staleAccessToken: tokens.accessToken);
+      switch (result) {
+        case RefreshResult.rejected:
+          await _endSession();
+          rethrow;
+        case RefreshResult.unavailable:
+          rethrow; // keep the session; the caller retries later
+        case RefreshResult.refreshed:
+          final fresh = await tokenStore.read();
+          if (fresh == null) rethrow;
+          // One retry. A 401 even with a brand-new access token means the account
+          // itself is refused; the refresh token stays for a later try.
+          return _call(call, fresh.accessToken);
+      }
+    }
+  }
+
+  Future<Object?> _call(
+    Future<Response<dynamic>> Function(Options options) call,
+    String accessToken,
+  ) async {
+    try {
+      final response = await call(
+        Options(headers: {'Authorization': 'Bearer $accessToken'}),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  static ApiException _toApiException(DioException e) {
+    final status = e.response?.statusCode;
+    if (status == null) {
+      return const ApiException(ApiErrorKind.network);
+    }
+    final kind = switch (status) {
+      401 => ApiErrorKind.unauthorized,
+      403 => ApiErrorKind.forbidden,
+      422 => ApiErrorKind.validation,
+      429 => ApiErrorKind.rateLimited,
+      >= 500 => ApiErrorKind.server,
+      _ => ApiErrorKind.other,
+    };
+    return ApiException(
+      kind,
+      statusCode: status,
+      fieldErrors: kind == ApiErrorKind.validation
+          ? FieldError.parse(e.response?.data)
+          : const [],
+    );
+  }
+}

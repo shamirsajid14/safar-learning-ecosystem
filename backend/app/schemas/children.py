@@ -102,3 +102,15 @@ class ConsentOut(BaseModel):
     revoked_at: datetime | None
 
     model_config = {"from_attributes": True}
+
+
+class MyChildOut(BaseModel):
+    """GET /me/children: just what the app needs to show a child picker."""
+
+    id: UUID
+    name: str
+    date_of_birth: date
+    age_band: str
+    avatar: str | None
+    schooling: str
+    home_languages: list[str]

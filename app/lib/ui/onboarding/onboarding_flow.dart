@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+
+import '../../api/api_client.dart';
+import '../../api/models.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../../onboarding/onboarding_controller.dart';
+import '../../services.dart';
+import '../common.dart';
+import 'onboarding_steps.dart';
+
+/// The onboarding flow (PROJECT.md §6, PRD FR-1 to FR-4): one question per screen,
+/// a progress line, back allowed, answers saved as a draft on the device.
+class OnboardingFlow extends StatefulWidget {
+  const OnboardingFlow({
+    super.key,
+    required this.controller,
+    required this.onDone,
+    this.onLeave,
+  });
+
+  final OnboardingController controller;
+
+  /// Called after the server accepted the answers.
+  final void Function(OnboardingResult result) onDone;
+
+  /// Called for "back" on the first question; null when there's nowhere to go
+  /// (the first child, right after sign-in).
+  final VoidCallback? onLeave;
+
+  @override
+  State<OnboardingFlow> createState() => _OnboardingFlowState();
+}
+
+class _OnboardingFlowState extends State<OnboardingFlow> {
+  final _scroll = ScrollController();
+  OnboardingStep? _lastStep;
+
+  OnboardingController get c => widget.controller;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final services = ServicesScope.of(context);
+    final result = await c.submit(
+      locale: services.locale.language.locale.toLanguageTag(),
+    );
+    if (result != null) widget.onDone(result);
+  }
+
+  String? _issueText(AppLocalizations l10n, StepIssue? issue) =>
+      switch (issue) {
+        null => null,
+        StepIssue.termsRequired => l10n.onbConsentTermsRequired,
+        StepIssue.guardianNameRequired => l10n.onbGuardianNameRequired,
+        StepIssue.relationshipRequired => l10n.onbChoiceRequired,
+        StepIssue.childNameRequired => l10n.onbChildNameRequired,
+        StepIssue.dateOfBirthRequired => l10n.onbDobRequired,
+        StepIssue.ageOutsideRange => l10n.onbDobOutOfRange,
+        StepIssue.choiceRequired => l10n.onbChoiceRequired,
+        StepIssue.schoolRequired => l10n.onbSchoolRequired,
+        StepIssue.languagesRequired => l10n.onbLanguagesRequired,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        if (_lastStep != c.step) {
+          _lastStep = c.step;
+          if (_scroll.hasClients) _scroll.jumpTo(0);
+        }
+        final steps = c.steps;
+        final position = c.index + 1;
+        final isReview = c.step == OnboardingStep.review;
+        final submitting = c.submitStatus == SubmitStatus.submitting;
+        final messages = <String>[
+          ?_issueText(l10n, c.shownIssue),
+          if (c.step != OnboardingStep.review) ...?c.serverErrors[c.step],
+          if (isReview && c.submitStatus == SubmitStatus.failed) ...[
+            if (c.serverErrors.isNotEmpty)
+              l10n.onbSubmitNeedsLook
+            else if (c.submitError != null)
+              apiErrorMessage(l10n, ApiException(c.submitError!)),
+            ...?c.serverErrors[OnboardingStep.review],
+          ],
+        ];
+        final canGoBack = !c.isFirst || widget.onLeave != null;
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop || submitting) return;
+            if (!c.back()) widget.onLeave?.call();
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              title: Text(c.forSibling ? l10n.onbAddChildTitle : l10n.appTitle),
+              actions: const [LanguageSwitch(), SizedBox(width: 8)],
+            ),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  LinearProgressIndicator(
+                    key: const Key('onb-progress'),
+                    value: position / steps.length,
+                    minHeight: 6,
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 640),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                l10n.onbProgress(position, steps.length),
+                                key: const Key('onb-position'),
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                              const SizedBox(height: 12),
+                              KeyedSubtree(
+                                key: ValueKey(c.step),
+                                child: OnboardingStepView(controller: c),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Messages sit just above the buttons, so they are always in
+                  // view, even when the question is taller than the screen. A calm colour,
+                  // not an error red: nothing here is a failure (rule #5).
+                  if (messages.isNotEmpty)
+                    Material(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  messages.join('\n'),
+                                  key: const Key('onb-message'),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  _BottomBar(
+                    back: canGoBack && !submitting
+                        ? () {
+                            if (!c.back()) widget.onLeave?.call();
+                          }
+                        : null,
+                    skip: c.isOptional ? c.skip : null,
+                    primaryLabel: isReview ? l10n.onbSubmit : l10n.onbNext,
+                    primaryKey: Key(isReview ? 'onb-submit' : 'onb-next'),
+                    busy: submitting,
+                    primary: isReview ? _submit : c.next,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.back,
+    required this.skip,
+    required this.primaryLabel,
+    required this.primaryKey,
+    required this.primary,
+    required this.busy,
+  });
+
+  final VoidCallback? back;
+  final VoidCallback? skip;
+  final String primaryLabel;
+  final Key primaryKey;
+  final VoidCallback primary;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Row(
+              children: [
+                if (back != null)
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('onb-back'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(64),
+                        textStyle: const TextStyle(fontSize: 20),
+                      ),
+                      onPressed: back,
+                      child: Text(l10n.onbBack),
+                    ),
+                  ),
+                if (skip != null) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextButton(
+                      key: const Key('onb-skip'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(64),
+                        textStyle: const TextStyle(fontSize: 20),
+                      ),
+                      onPressed: skip,
+                      child: Text(l10n.onbSkip),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: BigButton(
+                    key: primaryKey,
+                    label: primaryLabel,
+                    busy: busy,
+                    onPressed: primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

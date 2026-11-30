@@ -71,7 +71,19 @@ class EventBatchIn(BaseModel):
     events: list[EventIn]
 
 
+RejectReason = Literal["unregistered_activity", "no_access"]
+
+
+class RejectedEvent(BaseModel):
+    event_id: UUID
+    reason: RejectReason
+
+
 class EventBatchResult(BaseModel):
     accepted: int
     duplicates: int
     rejected: int = 0
+    # Which events were refused and why. A refused event will be refused again, so the
+    # client should keep it aside rather than retry it. Everything not listed here was
+    # stored (accepted) or already stored (duplicate); both are safe to delete locally.
+    rejected_events: list[RejectedEvent] = []

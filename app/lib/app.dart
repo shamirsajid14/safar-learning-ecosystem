@@ -1,0 +1,71 @@
+import 'package:flutter/material.dart';
+
+import 'auth/auth_controller.dart';
+import 'l10n/gen/app_localizations.dart';
+import 'services.dart';
+import 'ui/children_gate.dart';
+import 'ui/login_screens.dart';
+
+class SafarApp extends StatefulWidget {
+  const SafarApp({super.key, required this.services});
+
+  final Services services;
+
+  @override
+  State<SafarApp> createState() => _SafarAppState();
+}
+
+class _SafarAppState extends State<SafarApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  AuthStatus? _lastStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final services = widget.services;
+    return ServicesScope(
+      services: services,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([services.locale, services.auth]),
+        builder: (context, _) {
+          final language = services.locale.language;
+          final status = services.auth.status;
+          if (_lastStatus != status) {
+            _lastStatus = status;
+            // A sign-in or sign-out drops any screen pushed on top of the old root.
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _navigatorKey.currentState?.popUntil(
+                (route) => route.isFirst,
+              ),
+            );
+          }
+          return MaterialApp(
+            navigatorKey: _navigatorKey,
+            onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+            debugShowCheckedModeBanner: false,
+            locale: language.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: ThemeData(
+              colorSchemeSeed: const Color(0xFF2E7D6B),
+              useMaterial3: true,
+              visualDensity: VisualDensity.comfortable,
+            ),
+            // Roman Urdu shares the language code `ur`, which Flutter lays out
+            // right-to-left; the chosen language sets the direction instead.
+            builder: (context, child) => Directionality(
+              textDirection: language.textDirection,
+              child: child!,
+            ),
+            home: switch (status) {
+              AuthStatus.unknown => const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              ),
+              AuthStatus.signedOut => const LoginFlow(),
+              AuthStatus.signedIn => const ChildrenGate(),
+            },
+          );
+        },
+      ),
+    );
+  }
+}
