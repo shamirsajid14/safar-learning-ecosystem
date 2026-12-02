@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth.access import Access, Principal, check_child_access
 from app.auth.deps import current_principal
 from app.db import get_db
-from app.models import SignalEvent
+from app.models import ActivityRun, ChildSession, SignalEvent
 from app.schemas.events import (
     REGISTERED_ACTIVITIES,
     EventBatchIn,
@@ -32,10 +33,26 @@ def ingest_events(
         for child_id in {e.child_id for e in batch.events}
     }
 
-    # PROJECT.md §6: "Reject events whose activity is not registered." Rejected per-event
-    # rather than failing the whole batch, so one bad event doesn't cost the others their
-    # place in an offline queue's retry. Events for a child the caller can't play as are
-    # rejected the same way.
+    run_ids = {
+        event.activity_run_id
+        for event in batch.events
+        if allowed[event.child_id] and event.activity in REGISTERED_ACTIVITIES
+    }
+    run_contexts = {}
+    if run_ids:
+        run_rows = db.execute(
+            select(
+                ActivityRun.id, ActivityRun.session_id, ChildSession.child_id, ActivityRun.activity
+            )
+            .join(ChildSession, ChildSession.id == ActivityRun.session_id)
+            .where(ActivityRun.id.in_(run_ids))
+        )
+        run_contexts = {
+            run_id: (session_id, child_id, activity)
+            for run_id, session_id, child_id, activity in run_rows
+        }
+
+    # Reject individual events so an offline queue can deliver the valid ones.
     valid_events = []
     rejected_events = []
     for e in batch.events:
@@ -45,6 +62,8 @@ def ingest_events(
             )
         elif not allowed[e.child_id]:
             rejected_events.append(RejectedEvent(event_id=e.event_id, reason="no_access"))
+        elif run_contexts.get(e.activity_run_id) != (e.session_id, e.child_id, e.activity):
+            rejected_events.append(RejectedEvent(event_id=e.event_id, reason="invalid_run_context"))
         else:
             valid_events.append(e)
     rejected = len(rejected_events)
@@ -54,7 +73,7 @@ def ingest_events(
             accepted=0, duplicates=0, rejected=rejected, rejected_events=rejected_events
         )
 
-    rows = [
+    insert_rows = [
         {
             "event_id": event.event_id,
             "child_id": event.child_id,
@@ -74,7 +93,7 @@ def ingest_events(
 
     stmt = (
         insert(SignalEvent)
-        .values(rows)
+        .values(insert_rows)
         .on_conflict_do_nothing(index_elements=["event_id"])
         .returning(SignalEvent.event_id)
     )
@@ -83,7 +102,7 @@ def ingest_events(
 
     return EventBatchResult(
         accepted=accepted,
-        duplicates=len(rows) - accepted,
+        duplicates=len(insert_rows) - accepted,
         rejected=rejected,
         rejected_events=rejected_events,
     )

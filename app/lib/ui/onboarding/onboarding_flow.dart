@@ -6,6 +6,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../onboarding/onboarding_controller.dart';
 import '../../services.dart';
 import '../common.dart';
+import 'labels.dart';
 import 'onboarding_steps.dart';
 
 /// The onboarding flow (PROJECT.md §6, PRD FR-1 to FR-4): one question per screen,
@@ -81,13 +82,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         final submitting = c.submitStatus == SubmitStatus.submitting;
         final messages = <String>[
           ?_issueText(l10n, c.shownIssue),
-          if (c.step != OnboardingStep.review) ...?c.serverErrors[c.step],
+          if (c.step != OnboardingStep.review)
+            for (final error in c.serverErrors[c.step] ?? const <FieldError>[])
+              if (translatedOnboardingError(l10n, error) == null) error.message,
           if (isReview && c.submitStatus == SubmitStatus.failed) ...[
             if (c.serverErrors.isNotEmpty)
               l10n.onbSubmitNeedsLook
             else if (c.submitError != null)
               apiErrorMessage(l10n, ApiException(c.submitError!)),
-            ...?c.serverErrors[OnboardingStep.review],
+            for (final error
+                in c.serverErrors[OnboardingStep.review] ??
+                    const <FieldError>[])
+              translatedOnboardingError(l10n, error) ?? error.message,
           ],
         ];
         final canGoBack = !c.isFirst || widget.onLeave != null;

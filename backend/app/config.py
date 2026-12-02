@@ -13,9 +13,9 @@ class Settings(BaseSettings):
     minio_bucket: str = "media"
 
     jwt_secret: str = "dev-only-secret-change-me-for-any-real-deployment"
-    # Access tokens are short-ish; the app renews them with a refresh token
+    # The app renews access tokens with a refresh token
     # (POST /auth/refresh), which rotates on every use and lasts refresh_ttl_days.
-    token_ttl_hours: int = 24 * 7
+    token_ttl_hours: int = 12
     refresh_ttl_days: int = 90
     otp_ttl_minutes: int = 5
     otp_max_attempts: int = 5
@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # Run the model classifier on input and the model judge on output (in addition to
     # the fixed rules). Turn off only for tests that count model calls.
     tutor_llm_safety_checks: bool = True
+
+    @property
+    def access_token_ttl_seconds(self) -> int:
+        return self.token_ttl_hours * 3600
 
     @property
     def is_development(self) -> bool:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safar/l10n/gen/app_localizations.dart';
 import 'package:safar/locale_controller.dart';
 import 'package:safar/onboarding/onboarding_controller.dart';
 import 'package:safar/ui/onboarding/onboarding_flow.dart';
@@ -27,16 +28,18 @@ Future<void> _choose(WidgetTester tester, AppHarness h, String key) async {
 Future<void> _answerAll(
   WidgetTester tester,
   AppHarness h, {
-  bool guardian = true,
+  bool prefilledGuardian = false,
   String name = 'Ali',
 }) async {
   await _choose(tester, h, 'consent-terms');
   await _next(tester, h);
-  if (guardian) {
+  if (prefilledGuardian) {
+    expect(find.text('Amina'), findsOneWidget);
+  } else {
     await tester.enterText(find.byKey(const Key('guardian-name')), 'Amina');
     await _choose(tester, h, 'choice-mother');
-    await _next(tester, h);
   }
+  await _next(tester, h);
   await tester.enterText(find.byKey(const Key('child-name')), name);
   await _next(tester, h);
 
@@ -136,7 +139,7 @@ void main() {
     expect(find.text('Kaun khel raha hai?'), findsOneWidget);
   });
 
-  testWidgets('add a sibling: no guardian question, then both in the picker', (
+  testWidgets('adding a sibling prefills guardian details from the API', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(2560, 1600);
@@ -152,15 +155,15 @@ void main() {
     await tester.tap(find.byKey(const Key('add-child')));
     await h.settle(tester);
     expect(find.text('Add a child'), findsWidgets);
-    expect(find.text('Question 1 of 9'), findsOneWidget);
+    expect(find.text('Question 1 of 10'), findsOneWidget);
 
-    await _answerAll(tester, h, guardian: false, name: 'Sara');
-    expect(find.text('You'), findsNothing, reason: 'no guardian row');
+    await _answerAll(tester, h, prefilledGuardian: true, name: 'Sara');
     await tester.tap(find.byKey(const Key('onb-submit')));
     await h.settle(tester);
 
     expect(h.onboardingBodies, hasLength(2));
     expect(h.onboardingBodies.last['guardian_name'], 'Amina');
+    expect(h.onboardingBodies.last['guardian_relationship'], 'mother');
     expect(find.text('Who is playing?'), findsOneWidget);
     expect(find.text('Ali'), findsOneWidget);
     expect(find.text('Sara'), findsOneWidget);
@@ -223,6 +226,61 @@ void main() {
     await h.settle(tester);
     expect(find.textContaining("Can't reach Safar"), findsOneWidget);
     expect(_controller(tester).step, OnboardingStep.review);
+  });
+
+  testWidgets('stable validation codes follow loc and the selected language', (
+    tester,
+  ) async {
+    final h = AppHarness(signedIn: true);
+    await h.pump(tester);
+    final c = _controller(tester);
+    c.update(
+      (a) => a
+        ..consentTerms = true
+        ..guardianName = 'Amina'
+        ..guardianRelationship = 'mother'
+        ..childName = 'Ali'
+        ..dateOfBirth = DateTime(DateTime.now().year - 8, 1, 1)
+        ..area = 'lahore'
+        ..schooling = 'school'
+        ..schoolId = 'a1b2c3d4-0000-4000-8000-000000000001'
+        ..grade = '3'
+        ..homeLanguages = ['urdu'],
+    );
+    for (final (field, code, step) in [
+      ('date_of_birth', 'age_out_of_range', OnboardingStep.dateOfBirth),
+      ('school_name', 'school_required', OnboardingStep.school),
+      ('school_id', 'school_not_found', OnboardingStep.school),
+    ]) {
+      c.goTo(OnboardingStep.review);
+      h.onboardingReply = FakeResponse(422, {
+        'detail': [
+          {
+            'loc': ['body', field],
+            'type': code,
+            'msg': 'Raw fallback',
+          },
+        ],
+      });
+      await h.settle(tester);
+      await _choose(tester, h, 'onb-submit');
+      expect(c.step, step);
+      expect(c.answers.childName, 'Ali');
+      for (final language in AppLanguage.values) {
+        await h.locale.set(language);
+        await h.settle(tester);
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(OnboardingFlow)),
+        );
+        final message = switch (code) {
+          'age_out_of_range' => l10n.onbDobOutOfRange,
+          'school_required' => l10n.onbSchoolRequired,
+          _ => l10n.onbSchoolNotFound,
+        };
+        expect(find.text(message), findsOneWidget);
+        expect(find.text('Raw fallback'), findsNothing);
+      }
+    }
   });
 
   testWidgets('the draft survives closing the app mid-flow', (tester) async {

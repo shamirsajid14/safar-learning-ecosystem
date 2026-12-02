@@ -1,7 +1,16 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, SmallInteger, String, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    SmallInteger,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,11 +27,17 @@ MOOD_VALENCE_MIN = -2
 MOOD_VALENCE_MAX = 2
 
 
-class ChildSession(Base):
+class IdempotentStart:
+    start_key_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    start_payload_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class ChildSession(IdempotentStart, Base):
     """A play session. Named ChildSession so it never shadows sqlalchemy.orm.Session."""
 
     __tablename__ = "sessions"
     __table_args__ = (
+        UniqueConstraint("start_key_hash", name="uq_sessions_start_key_hash"),
         CheckConstraint(
             f"mood_before IS NULL OR mood_before BETWEEN {MOOD_VALENCE_MIN} AND {MOOD_VALENCE_MAX}",
             name="ck_sessions_mood_before",
@@ -44,9 +59,10 @@ class ChildSession(Base):
     mood_after: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
 
 
-class ActivityRun(Base):
+class ActivityRun(IdempotentStart, Base):
     __tablename__ = "activity_runs"
     __table_args__ = (
+        UniqueConstraint("start_key_hash", name="uq_activity_runs_start_key_hash"),
         CheckConstraint(
             "status IN (" + ", ".join(f"'{s}'" for s in ACTIVITY_RUN_STATUSES) + ")",
             name="ck_activity_runs_status",
@@ -64,6 +80,7 @@ class ActivityRun(Base):
     activity: Mapped[str] = mapped_column(String, index=True)
     activity_version: Mapped[str] = mapped_column(String)
     day_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    trial_order: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     status: Mapped[str] = mapped_column(String, default="started")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -6,6 +6,8 @@ import re
 from datetime import date
 from uuid import UUID
 
+from pydantic_core import PydanticCustomError
+
 from app.onboarding.age import age_in_years
 
 # D2 (decision log 2026-10-05): the product supports ages 5-12.
@@ -36,18 +38,24 @@ def normalize_phone(raw: str) -> str:
 
 def validate_date_of_birth(dob: date, today: date) -> None:
     if dob > today:
-        raise ValueError("date of birth cannot be in the future")
+        raise PydanticCustomError(
+            "date_of_birth_in_future", "date of birth cannot be in the future"
+        )
     age = age_in_years(dob, today)
     if age < MIN_SUPPORTED_AGE or age > MAX_SUPPORTED_AGE:
-        raise ValueError(
-            f"date of birth implies age {age}, which is outside the supported range "
-            f"{MIN_SUPPORTED_AGE}-{MAX_SUPPORTED_AGE}"
+        raise PydanticCustomError(
+            "age_out_of_range",
+            "date of birth implies age {age}, which is outside the supported range "
+            "{min_age}-{max_age}",
+            {"age": age, "min_age": MIN_SUPPORTED_AGE, "max_age": MAX_SUPPORTED_AGE},
         )
 
 
 def validate_schooling(schooling: str, school_id: UUID | None, school_name: str | None) -> None:
     if schooling == "school" and not school_id and not school_name:
-        raise ValueError("school_id or school_name is required when schooling is 'school'")
+        raise PydanticCustomError(
+            "school_required", "school_id or school_name is required when schooling is 'school'"
+        )
 
 
 def validate_home_languages(languages: list[str]) -> None:

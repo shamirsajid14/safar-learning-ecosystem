@@ -52,6 +52,13 @@ class UserOut(BaseModel):
     is_active: bool
 
 
+class GuardianProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    relationship: str
+
+
 class StaffUserIn(PhoneIn):
     """POST /users (admin only): teacher, therapist and admin accounts."""
 

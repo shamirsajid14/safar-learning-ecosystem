@@ -1,8 +1,11 @@
 """Refresh-token rotation and logout, and CORS for the Flutter web build."""
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth.tokens import ALGORITHM
+from app.config import Settings, settings
 from app.main import app
 from tests.fixtures.auth import auth, purge, unique_phone
 
@@ -29,6 +32,28 @@ def test_login_returns_a_refresh_token_that_rotates() -> None:
 
         third = client.post("/auth/refresh", json={"refresh_token": body["refresh_token"]})
         assert third.status_code == 200
+    finally:
+        purge([], [], [phone])
+
+
+@pytest.mark.parametrize(("override", "expected_seconds"), [(None, 43_200), ("3", 10_800)])
+def test_access_token_expiry_matches_expires_in(
+    monkeypatch: pytest.MonkeyPatch, override: str | None, expected_seconds: int
+) -> None:
+    monkeypatch.delenv("TOKEN_TTL_HOURS", raising=False)
+    if override is not None:
+        monkeypatch.setenv("TOKEN_TTL_HOURS", override)
+    monkeypatch.setattr(settings, "token_ttl_hours", Settings(_env_file=None).token_ttl_hours)
+
+    phone = unique_phone()
+    try:
+        first = sign_in(phone)
+        refreshed = client.post("/auth/refresh", json={"refresh_token": first["refresh_token"]})
+        assert refreshed.status_code == 200
+
+        for tokens in (first, refreshed.json()):
+            claims = jwt.decode(tokens["access_token"], settings.jwt_secret, algorithms=[ALGORITHM])
+            assert claims["exp"] - claims["iat"] == tokens["expires_in"] == expected_seconds
     finally:
         purge([], [], [phone])
 

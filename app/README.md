@@ -23,6 +23,6 @@ flutter test integration_test/foundations_test.dart -d <emulator> --dart-define=
 
 - `lib/api/`: dio client and typed models.
 - `lib/auth/`: phone OTP sign-in state, token in secure storage.
-- `lib/events/`: the offline event queue (SQLite via sqflite), synced to `POST /events/batch`.
+- `lib/events/`: the offline event queue (SQLite on the tablet and secure browser storage on web), synced to `POST /events/batch`.
 - `lib/l10n/`: ARB files for `en`, `ur` (Urdu script, right-to-left) and `ur_Latn` (Roman Urdu, left-to-right). Generated code is in `lib/l10n/gen/`.
 - `lib/ui/`: screens.

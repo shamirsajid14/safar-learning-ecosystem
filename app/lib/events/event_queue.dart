@@ -55,7 +55,7 @@ Duration backoffDelay(
 
 /// Offline-first event queue (PROJECT.md rule #9, PRD FR-11).
 ///
-/// - [enqueue] writes to SQLite first; nothing waits on the network.
+/// - [enqueue] writes to local storage first; nothing waits on the network.
 /// - [syncNow] sends pending events oldest-first in batches to `POST /events/batch`.
 /// - An event leaves the device only once the server has answered for it (accepted or
 ///   duplicate). A re-send is always safe: the server de-duplicates by `event_id`.
@@ -75,7 +75,7 @@ class EventQueue extends ChangeNotifier {
     Random? random,
   }) : _random = random ?? Random();
 
-  final EventStore store;
+  final EventStorage store;
   final SendBatch send;
   final int batchSize;
   final Duration debounce;

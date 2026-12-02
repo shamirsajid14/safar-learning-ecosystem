@@ -71,7 +71,7 @@ class EventBatchIn(BaseModel):
     events: list[EventIn]
 
 
-RejectReason = Literal["unregistered_activity", "no_access"]
+RejectReason = Literal["unregistered_activity", "no_access", "invalid_run_context"]
 
 
 class RejectedEvent(BaseModel):

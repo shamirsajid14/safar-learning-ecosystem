@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -73,7 +74,16 @@ def onboard(
         school_id = payload.school_id
         if school_id is not None:
             if db.get(School, school_id) is None:
-                raise HTTPException(status_code=422, detail="school_id not found")
+                raise RequestValidationError(
+                    [
+                        {
+                            "type": "school_not_found",
+                            "loc": ["body", "school_id"],
+                            "msg": "school_id not found",
+                            "input": str(school_id),
+                        }
+                    ]
+                )
         elif payload.schooling == "school":
             # OnboardingIn already guarantees school_name is set when school_id isn't.
             school = School(name=payload.school_name, area=payload.area)

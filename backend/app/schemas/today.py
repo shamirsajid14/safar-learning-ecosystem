@@ -4,6 +4,15 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
+class ResumableRunOut(BaseModel):
+    session_id: UUID
+    run_id: UUID
+    activity: Literal["stars_not_clouds"]
+    activity_version: str
+    trial_order: list[str]
+    accepted_event_ids: list[UUID]
+
+
 class TodayOut(BaseModel):
     child_id: UUID
     phase: Literal["week1", "recheck", "plan"]
@@ -14,3 +23,11 @@ class TodayOut(BaseModel):
     reoffer: list[str] = []
     # Re-check only: which re-check this is (1 = first, 6 weeks after week 1).
     recheck_sequence: int | None = None
+    finished_activities: list[str] = []
+    resumable_run: ResumableRunOut | None = None
+
+
+class Week1ProgressOut(BaseModel):
+    child_id: UUID
+    completed_day_indices: list[int]
+    total_days: int

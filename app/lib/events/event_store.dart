@@ -4,6 +4,17 @@ import 'package:sqflite/sqflite.dart';
 
 import 'queued_event.dart';
 
+abstract interface class EventStorage {
+  Future<void> close();
+  Future<void> add(QueuedEvent event);
+  Future<List<StoredEvent>> pending(int? limit);
+  Future<void> removeDelivered(Iterable<String> eventIds);
+  Future<void> park(String eventId, String reason);
+  Future<void> recordFailedAttempt(Iterable<String> eventIds, String reason);
+  Future<int> count(String status);
+  Future<int> attemptsFor(String eventId);
+}
+
 /// An event as stored on the device.
 class StoredEvent {
   const StoredEvent({
@@ -24,7 +35,7 @@ class StoredEvent {
 /// Rows are written before anything is sent and are only deleted once the server has
 /// answered for them (accepted or duplicate). Events the server refuses are kept with
 /// status `parked`, never deleted, so nothing a child did is ever lost on the device.
-class EventStore {
+class EventStore implements EventStorage {
   EventStore._(this._db);
 
   final Database _db;
@@ -65,9 +76,11 @@ class EventStore {
     return EventStore._(db);
   }
 
+  @override
   Future<void> close() => _db.close();
 
   /// Stores [event]. Storing the same `event_id` twice is a no-op.
+  @override
   Future<void> add(QueuedEvent event) async {
     await _db.insert(_table, {
       'event_id': event.eventId,
@@ -77,8 +90,9 @@ class EventStore {
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
-  /// The oldest [limit] pending events, in the order they happened on the device.
-  Future<List<StoredEvent>> pending(int limit) async {
+  /// Pending events in device order, optionally limited to the oldest [limit].
+  @override
+  Future<List<StoredEvent>> pending(int? limit) async {
     final rows = await _db.query(
       _table,
       columns: ['seq', 'event_id', 'body'],
@@ -98,6 +112,7 @@ class EventStore {
   }
 
   /// The server has these events (accepted or duplicate).
+  @override
   Future<void> removeDelivered(Iterable<String> eventIds) async {
     final ids = eventIds.toList();
     if (ids.isEmpty) return;
@@ -109,6 +124,7 @@ class EventStore {
   }
 
   /// The server refused this event. It stays on the device.
+  @override
   Future<void> park(String eventId, String reason) async {
     await _db.update(
       _table,
@@ -119,6 +135,7 @@ class EventStore {
   }
 
   /// A send attempt failed without an answer for these events; they stay pending.
+  @override
   Future<void> recordFailedAttempt(
     Iterable<String> eventIds,
     String reason,
@@ -132,6 +149,7 @@ class EventStore {
     );
   }
 
+  @override
   Future<int> count(String status) async {
     final result = await _db.rawQuery(
       'SELECT COUNT(*) AS n FROM $_table WHERE status = ?',
@@ -140,6 +158,7 @@ class EventStore {
     return result.first['n'] as int;
   }
 
+  @override
   Future<int> attemptsFor(String eventId) async {
     final rows = await _db.query(
       _table,

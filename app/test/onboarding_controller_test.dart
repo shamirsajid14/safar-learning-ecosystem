@@ -300,8 +300,40 @@ void main() {
     });
   });
 
+  test(
+    'guardian prefill preserves edits made while the request is pending',
+    () async {
+      http.latency = const Duration(milliseconds: 10);
+      http.on(
+        'GET',
+        '/me/guardian-profile',
+        (_) => const FakeResponse(200, {
+          'name': 'Saved guardian',
+          'relationship': 'father',
+        }),
+      );
+      final c = make(sibling: true);
+      final pending = c.prefillGuardian();
+      c.update((a) => a.guardianName = 'My edit');
+      c.update((a) => a.guardianName = '');
+      await pending;
+      expect(c.answers.guardianName, '');
+      expect(c.answers.guardianRelationship, 'father');
+    },
+  );
+
+  test('missing guardian profile leaves manual onboarding available', () async {
+    final c = make();
+    await c.prefillGuardian();
+    expect(c.answers.guardianName, '');
+    expect(c.answers.guardianRelationship, isNull);
+    expect(c.steps, contains(OnboardingStep.guardian));
+  });
+
   group('422 mapping', () {
     final all = OnboardingStep.values.toSet();
+    List<String>? messages(List<FieldError>? errors) =>
+        errors?.map((error) => error.message).toList();
 
     test('fields map to their questions; Pydantic prefixes are dropped', () {
       final mapped = mapFieldErrors([
@@ -318,13 +350,15 @@ void main() {
           'guardian_phone',
         ], 'not a valid Pakistani mobile number'),
       ], available: all);
-      expect(mapped[OnboardingStep.childName], ['Field required']);
-      expect(mapped[OnboardingStep.area], ["area must be one of ('karachi',)"]);
-      expect(mapped[OnboardingStep.consent], [
+      expect(messages(mapped[OnboardingStep.childName]), ['Field required']);
+      expect(messages(mapped[OnboardingStep.area]), [
+        "area must be one of ('karachi',)",
+      ]);
+      expect(messages(mapped[OnboardingStep.consent]), [
         'consent terms must be accepted',
       ]);
-      expect(mapped[OnboardingStep.school], ['too long']);
-      expect(mapped[OnboardingStep.review], [
+      expect(messages(mapped[OnboardingStep.school]), ['too long']);
+      expect(messages(mapped[OnboardingStep.review]), [
         'not a valid Pakistani mobile number',
       ]);
     });
@@ -344,14 +378,14 @@ void main() {
       ], available: all);
       expect(mapped[OnboardingStep.dateOfBirth], hasLength(1));
       expect(mapped[OnboardingStep.school], hasLength(2));
-      expect(mapped[OnboardingStep.review], ['something else']);
+      expect(messages(mapped[OnboardingStep.review]), ['something else']);
     });
 
     test('a question not in this run goes to the review screen', () {
       final mapped = mapFieldErrors([
         const FieldError(['guardian_name'], 'Field required'),
       ], available: all.difference({OnboardingStep.guardian}));
-      expect(mapped[OnboardingStep.review], ['Field required']);
+      expect(messages(mapped[OnboardingStep.review]), ['Field required']);
     });
 
     test('FieldError.parse reads FastAPI bodies', () {
@@ -404,7 +438,10 @@ void main() {
       expect(result, isNull);
       expect(c.submitStatus, SubmitStatus.failed);
       expect(c.step, OnboardingStep.dateOfBirth);
-      expect(c.serverErrors[OnboardingStep.homeLanguages], ['bad language']);
+      expect(
+        c.serverErrors[OnboardingStep.homeLanguages]?.single.message,
+        'bad language',
+      );
       expect(await store.readDraft(userId), isNotNull, reason: 'kept');
 
       c.update((a) => a.dateOfBirth = DateTime(2018, 6, 1));

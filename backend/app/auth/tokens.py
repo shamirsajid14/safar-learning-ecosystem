@@ -29,7 +29,7 @@ def issue_token(user_id: uuid.UUID) -> str:
     claims = {
         "sub": str(user_id),
         "iat": now,
-        "exp": now + timedelta(hours=settings.token_ttl_hours),
+        "exp": now + timedelta(seconds=settings.access_token_ttl_seconds),
     }
     return jwt.encode(claims, settings.jwt_secret, algorithm=ALGORITHM)
 

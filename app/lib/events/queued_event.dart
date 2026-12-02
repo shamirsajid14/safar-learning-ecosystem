@@ -71,6 +71,7 @@ class QueuedEvent {
     required String eventType,
     Map<String, dynamic> payload = const {},
     DateTime? at,
+    String? eventId,
   }) {
     final activityVersion = activityVersions[activity];
     if (activityVersion == null) {
@@ -84,7 +85,7 @@ class QueuedEvent {
       throw ArgumentError.value(eventType, 'eventType', 'not an event type');
     }
     return QueuedEvent(
-      eventId: _uuid.v4(),
+      eventId: eventId ?? _uuid.v4(),
       childId: childId,
       sessionId: sessionId,
       activityRunId: activityRunId,

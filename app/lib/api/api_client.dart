@@ -28,12 +28,13 @@ enum ApiErrorKind {
 
 /// One message from a 422 response: where in the request body, and what's wrong.
 class FieldError {
-  const FieldError(this.path, this.message);
+  const FieldError(this.path, this.message, {this.type});
 
   /// The body location without the leading "body", e.g. ["date_of_birth"] or
   /// ["consent", "terms"]. Empty for an error about the body as a whole.
   final List<String> path;
   final String message;
+  final String? type;
 
   /// Parses FastAPI's 422 body: {"detail": [{"loc": [...], "msg": "..."}]} or
   /// {"detail": "..."}.
@@ -44,10 +45,14 @@ class FieldError {
     return [
       for (final d in detail)
         if (d is Map)
-          FieldError([
-            for (final part in (d['loc'] as List? ?? const []).skip(1))
-              part.toString(),
-          ], (d['msg'] ?? '').toString()),
+          FieldError(
+            [
+              for (final part in (d['loc'] as List? ?? const []).skip(1))
+                part.toString(),
+            ],
+            (d['msg'] ?? '').toString(),
+            type: d['type'] is String ? d['type'] as String : null,
+          ),
     ];
   }
 }
@@ -201,6 +206,74 @@ class ApiClient {
     return [
       for (final c in data) ChildSummary.fromJson(c as Map<String, dynamic>),
     ];
+  }
+
+  Future<GuardianProfile?> guardianProfile() async {
+    try {
+      final data = await _authed(
+        (o) => _dio.get('/me/guardian-profile', options: o),
+      );
+      return GuardianProfile.fromJson(data);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  Future<Week1Progress> week1Progress(String childId) async =>
+      Week1Progress.fromJson(
+        await _authed(
+          (o) => _dio.get('/children/$childId/week1-progress', options: o),
+        ),
+      );
+
+  Future<TodaySchedule> today(String childId) async => TodaySchedule.fromJson(
+    await _authed((o) => _dio.get('/children/$childId/today', options: o)),
+  );
+
+  Future<String> startSession(String childId, int? mood) async {
+    final data = await postJson('/sessions', {
+      'child_id': childId,
+      'mood_before': ?mood,
+    });
+    return data['id'] as String;
+  }
+
+  Future<void> endSession(String sessionId, int? mood) async {
+    await _authed(
+      (o) => _dio.patch(
+        '/sessions/$sessionId',
+        data: {'mood_after': ?mood},
+        options: o,
+      ),
+    );
+  }
+
+  Future<String> startRun({
+    required String sessionId,
+    required String activity,
+    required String version,
+    required int? dayIndex,
+    List<String>? trialOrder,
+  }) async {
+    final data = await postJson('/activity-runs', {
+      'session_id': sessionId,
+      'activity': activity,
+      'activity_version': version,
+      'day_index': ?dayIndex,
+      'trial_order': ?trialOrder,
+    });
+    return data['id'] as String;
+  }
+
+  Future<void> endRun(String runId, String status) async {
+    await _authed(
+      (o) => _dio.patch(
+        '/activity-runs/$runId',
+        data: {'status': status},
+        options: o,
+      ),
+    );
   }
 
   /// `POST /onboarding`. A 422 carries [ApiException.fieldErrors].

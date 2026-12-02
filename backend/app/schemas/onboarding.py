@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 from app.onboarding import options
 from app.onboarding.validation import (
@@ -39,7 +39,7 @@ class OnboardingIn(BaseModel):
     area: str
     schooling: Schooling
     school_id: UUID | None = None
-    school_name: str | None = None
+    school_name: str | None = Field(default=None, validate_default=True)
     grade: str | None = None
     home_languages: list[str]
     gender: str | None = None
@@ -96,15 +96,19 @@ class OnboardingIn(BaseModel):
             raise ValueError(f"unknown home languages: {unknown}")
         return value
 
-    @model_validator(mode="after")
-    def check_dob(self) -> "OnboardingIn":
-        validate_date_of_birth(self.date_of_birth, datetime.now(UTC).date())
-        return self
+    @field_validator("date_of_birth")
+    @classmethod
+    def check_dob(cls, value: date) -> date:
+        validate_date_of_birth(value, datetime.now(UTC).date())
+        return value
 
-    @model_validator(mode="after")
-    def check_schooling(self) -> "OnboardingIn":
-        validate_schooling(self.schooling, self.school_id, self.school_name)
-        return self
+    @field_validator("school_name")
+    @classmethod
+    def check_schooling(cls, value: str | None, info: ValidationInfo) -> str | None:
+        # Only check the name when schooling and school_id parsed successfully.
+        if "schooling" in info.data and "school_id" in info.data:
+            validate_schooling(info.data["schooling"], info.data["school_id"], value)
+        return value
 
 
 class OnboardingOut(BaseModel):

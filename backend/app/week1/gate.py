@@ -1,4 +1,4 @@
-"""Week-1 gate logic (rule #4: nothing unlocks before day 7 completes).
+"""Week-1 gate logic (rule #4: nothing unlocks before all seven days complete).
 
 Completion is purely event-driven — there is no calendar-day tracking anywhere here, so a
 missed day never counts against the child (PRD FR-7): a child who disappears for two weeks
@@ -44,7 +44,8 @@ def try_complete_day(db: Session, child_id: uuid.UUID, day_index: int) -> bool:
     has at least one terminal run logged against it. Safe to call repeatedly (idempotent)
     — e.g. after every activity-run status change, not just the one that finishes the day.
 
-    Returns True only if this call is what completed the day.
+    Returns True only if this call is what completed the day. The caller commits
+    progress alongside any work triggered by completing the week.
     """
     required = set(activities_for_day(day_index))
 
@@ -70,9 +71,7 @@ def try_complete_day(db: Session, child_id: uuid.UUID, day_index: int) -> bool:
         .on_conflict_do_nothing(index_elements=["child_id", "day_index"])
         .returning(Week1Progress.day_index)
     )
-    newly_completed = result.first() is not None
-    db.commit()
-    return newly_completed
+    return result.first() is not None
 
 
 def activities_to_reoffer(db: Session, child_id: uuid.UUID, day_index: int) -> list[str]:

@@ -1,16 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
 import '../children_controller.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../onboarding/onboarding_controller.dart';
-import '../onboarding/onboarding_store.dart';
 import '../services.dart';
 import 'avatar_badge.dart';
 import 'common.dart';
 import 'home_screen.dart';
 import 'onboarding/labels.dart';
 import 'onboarding/onboarding_flow.dart';
+import 'week1_progress_screen.dart';
 
 /// After sign-in: onboarding when there are no children yet, otherwise "who is
 /// playing?", then the playing child's home.
@@ -41,7 +43,9 @@ class ChildrenGate extends StatelessWidget {
           return const _FirstChildOnboarding();
         }
         final playing = children.playing;
-        if (playing != null) return HomeScreen(child: playing);
+        if (playing != null) {
+          return HomeScreen(key: ValueKey(playing.id), child: playing);
+        }
         return const ChildPickerScreen();
       },
     );
@@ -96,29 +100,27 @@ class OnboardingHost extends StatefulWidget {
 
 class _OnboardingHostState extends State<OnboardingHost> {
   OnboardingController? _controller;
+  bool _starting = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller == null) _start();
+    if (!_starting) {
+      _starting = true;
+      unawaited(_start());
+    }
   }
 
   Future<void> _start() async {
     final services = ServicesScope.of(context);
     final user = services.auth.user;
     if (user == null) return;
-    // Adding a sibling skips the guardian question only when this device knows
-    // the guardian's answers from an earlier onboarding.
-    final KnownGuardian? known = widget.forSibling
-        ? await services.onboardingStore.readGuardian(user.id)
-        : null;
     final controller = OnboardingController(
       api: services.api,
       store: services.onboardingStore,
       userId: user.id,
       phone: user.phone,
       forSibling: widget.forSibling,
-      knownGuardian: known,
     );
     await controller.load();
     if (!mounted) {
@@ -126,6 +128,7 @@ class _OnboardingHostState extends State<OnboardingHost> {
       return;
     }
     setState(() => _controller = controller);
+    unawaited(controller.prefillGuardian());
   }
 
   @override
@@ -220,6 +223,14 @@ class ChildPickerScreen extends StatelessWidget {
                         _ChildCard(
                           child: child,
                           onTap: () => services.children.play(child),
+                          onProgress: services.auth.user?.role == 'guardian'
+                              ? () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        Week1ProgressScreen(child: child),
+                                  ),
+                                )
+                              : null,
                         ),
                     ],
                   ),
@@ -251,10 +262,11 @@ class ChildPickerScreen extends StatelessWidget {
 }
 
 class _ChildCard extends StatelessWidget {
-  const _ChildCard({required this.child, required this.onTap});
+  const _ChildCard({required this.child, required this.onTap, this.onProgress});
 
   final ChildSummary child;
   final VoidCallback onTap;
+  final VoidCallback? onProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -264,30 +276,40 @@ class _ChildCard extends StatelessWidget {
       width: 200,
       child: Card(
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('child-${child.id}'),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                AvatarBadge(avatar: child.avatar, size: 88),
-                const SizedBox(height: 12),
-                Text(
-                  child.name,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge,
+        child: Column(
+          children: [
+            InkWell(
+              key: Key('child-${child.id}'),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    AvatarBadge(avatar: child.avatar, size: 88),
+                    const SizedBox(height: 12),
+                    Text(
+                      child.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.ageBandLabel(child.ageBand),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.ageBandLabel(child.ageBand),
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ],
+              ),
             ),
-          ),
+            if (onProgress != null)
+              TextButton(
+                key: Key('view-progress-${child.id}'),
+                onPressed: onProgress,
+                child: Text(l10n.viewProgress, textAlign: TextAlign.center),
+              ),
+          ],
         ),
       ),
     );

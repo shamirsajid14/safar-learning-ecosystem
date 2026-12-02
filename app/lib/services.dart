@@ -23,7 +23,7 @@ class Services {
   final AuthController auth;
   final LocaleController locale;
 
-  /// Null on the web build: the event queue belongs to the child (tablet) app.
+  /// The offline queue. Some widget tests omit it.
   final EventQueue? queue;
   final ChildrenController children;
   final OnboardingStore onboardingStore;

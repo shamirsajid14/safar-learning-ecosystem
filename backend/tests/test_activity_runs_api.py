@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import ChildSession, SkillScore
+from app.models import ChildSession, Plan, SkillScore, Week1Progress
 from app.models.sessions import WEEK1_DAYS
-from app.week1.gate import current_day_index
+from app.week1.gate import completed_days, current_day_index
 from app.week1.schedule import activities_for_day
 
 client = TestClient(app)
@@ -232,12 +232,33 @@ def current_day_index_for(child_id: uuid.UUID) -> int | None:
 
 
 def test_finishing_day_seven_triggers_scoring_and_a_generated_plan(child_id: uuid.UUID) -> None:
-    # Issue #39: nothing used to call recompute_scores/regenerate_plan when week 1
-    # finished. Drive a child through all 7 days for real, via the actual API, and
-    # confirm a plan now exists afterward instead of the 404 GET /today used to hit.
+    _assert_week1_completion(child_id, tuple(range(1, WEEK1_DAYS + 1)))
+
+
+def test_finishing_day_six_after_day_seven_triggers_scoring_and_a_plan(
+    child_id: uuid.UUID,
+) -> None:
+    _assert_week1_completion(child_id, (1, 2, 3, 4, 5, 7, 6))
+
+
+def _assert_week1_completion(child_id: uuid.UUID, day_order: tuple[int, ...]) -> None:
     session_id = _create_session(child_id)
+    completion = {"status": "completed"}
+    final_day = day_order[-1]
     try:
-        for day in range(1, WEEK1_DAYS + 1):
+        for day in day_order:
+            if day == final_day:
+                with SessionLocal() as db:
+                    assert completed_days(db, child_id) == set(day_order[:-1])
+                    assert db.query(SkillScore).filter_by(child_id=child_id).count() == 0
+
+                today = client.get(f"/children/{child_id}/today")
+                assert today.status_code == 200
+                assert today.json()["phase"] == "week1"
+                assert today.json()["day_index"] == final_day
+                assert today.json()["plan_id"] is None
+                assert client.get(f"/children/{child_id}/plan").status_code == 404
+
             for activity in activities_for_day(day):
                 created = client.post(
                     "/activity-runs",
@@ -248,12 +269,12 @@ def test_finishing_day_seven_triggers_scoring_and_a_generated_plan(child_id: uui
                         "day_index": day,
                     },
                 )
+                assert created.status_code == 201
                 run_id = created.json()["id"]
 
                 if activity == "stars_not_clouds":
-                    # The only registered extractor needs real events to score anything —
-                    # an activity-run alone carries no signal_events.
-                    client.post(
+                    # An activity run alone has no trial events to score.
+                    batch = client.post(
                         "/events/batch",
                         json={
                             "events": [
@@ -276,22 +297,48 @@ def test_finishing_day_seven_triggers_scoring_and_a_generated_plan(child_id: uui
                             ]
                         },
                     )
+                    assert batch.status_code == 200
+                    assert batch.json()["accepted"] == 5
 
-                response = client.patch(f"/activity-runs/{run_id}", json={"status": "completed"})
+                patch_path = f"/activity-runs/{run_id}"
+                response = client.patch(patch_path, json=completion)
                 assert response.status_code == 200
 
+        ended_at = response.json()["ended_at"]
+        assert ended_at is not None
         assert current_day_index_for(child_id) is None  # week 1 fully complete
+
+        today = client.get(f"/children/{child_id}/today")
+        assert today.status_code == 200
+        assert today.json()["phase"] == "plan"
+
+        with SessionLocal() as db:
+            completed_at = db.get(Week1Progress, (child_id, final_day)).completed_at
+            [plan] = db.query(Plan).filter_by(child_id=child_id).all()
+            assert plan.version == 1
+            assert plan.created_by == "engine"
+            plan_id = plan.id
+            scores = db.query(SkillScore).filter_by(child_id=child_id).all()
+            assert scores
+            assert all(score.is_baseline for score in scores)
+            score_ids = {score.id for score in scores}
 
         plan_response = client.get(f"/children/{child_id}/plan")
         assert plan_response.status_code == 200
-        assert plan_response.json()["created_by"] == "engine"
+        assert plan_response.json()["id"] == str(plan_id)
 
-        db = SessionLocal()
-        try:
+        assert today.json()["plan_id"] == str(plan_id)
+
+        replay = client.patch(patch_path, json=completion)
+        assert replay.status_code == 200
+        assert replay.json()["ended_at"] == ended_at
+
+        with SessionLocal() as db:
+            progress = db.get(Week1Progress, (child_id, final_day))
+            assert progress.completed_at == completed_at
+            plans = db.query(Plan).filter_by(child_id=child_id).all()
+            assert [plan.id for plan in plans] == [plan_id]
             scores = db.query(SkillScore).filter_by(child_id=child_id).all()
-            assert len(scores) > 0
-            assert all(s.is_baseline for s in scores)
-        finally:
-            db.close()
+            assert {score.id for score in scores} == score_ids
     finally:
         _delete_session(session_id)

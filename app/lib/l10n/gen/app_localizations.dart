@@ -99,6 +99,312 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @viewProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'View progress'**
+  String get viewProgress;
+
+  /// No description provided for @week1ProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Week 1 progress'**
+  String get week1ProgressTitle;
+
+  /// No description provided for @week1NoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'No days completed yet.'**
+  String get week1NoDays;
+
+  /// No description provided for @week1Day.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String week1Day(int day);
+
+  /// No description provided for @week1Complete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get week1Complete;
+
+  /// No description provided for @week1NotComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed yet'**
+  String get week1NotComplete;
+
+  /// No description provided for @onbSchoolNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That school is no longer available. Choose another or enter its name.'**
+  String get onbSchoolNotFound;
+
+  /// No description provided for @todayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayTitle;
+
+  /// No description provided for @todayRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in activities'**
+  String get todayRecheck;
+
+  /// No description provided for @todayNoActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no activities to play right now.'**
+  String get todayNoActivities;
+
+  /// No description provided for @todayReoffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again if you like'**
+  String get todayReoffers;
+
+  /// No description provided for @todayPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'This activity is coming soon.'**
+  String get todayPlaceholder;
+
+  /// No description provided for @todayPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get todayPlay;
+
+  /// No description provided for @todayContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get todayContinue;
+
+  /// No description provided for @todaySkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get todaySkip;
+
+  /// No description provided for @todayFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish session'**
+  String get todayFinish;
+
+  /// No description provided for @todaySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. Waiting to sync.'**
+  String get todaySaved;
+
+  /// No description provided for @todayMoodBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you feel before playing?'**
+  String get todayMoodBefore;
+
+  /// No description provided for @todayMoodAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you feel after playing?'**
+  String get todayMoodAfter;
+
+  /// No description provided for @todayMoodSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip check-in'**
+  String get todayMoodSkip;
+
+  /// No description provided for @moodVeryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Very low'**
+  String get moodVeryLow;
+
+  /// No description provided for @moodLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get moodLow;
+
+  /// No description provided for @moodOkay.
+  ///
+  /// In en, this message translates to:
+  /// **'Okay'**
+  String get moodOkay;
+
+  /// No description provided for @moodGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get moodGood;
+
+  /// No description provided for @moodVeryGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Very good'**
+  String get moodVeryGood;
+
+  /// No description provided for @starsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars, not clouds'**
+  String get starsTitle;
+
+  /// No description provided for @starsInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the star. Wait when you see a cloud.'**
+  String get starsInstructions;
+
+  /// No description provided for @starsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Start game'**
+  String get starsReady;
+
+  /// No description provided for @starsStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop for now'**
+  String get starsStop;
+
+  /// No description provided for @starsEffort.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for giving it a try!'**
+  String get starsEffort;
+
+  /// No description provided for @starsStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get starsStar;
+
+  /// No description provided for @starsCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get starsCloud;
+
+  /// No description provided for @starsWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Get ready'**
+  String get starsWait;
+
+  /// No description provided for @starsStorageError.
+  ///
+  /// In en, this message translates to:
+  /// **'The response could not be saved. Try saving it again.'**
+  String get starsStorageError;
+
+  /// No description provided for @todayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for now'**
+  String get todayDone;
+
+  /// No description provided for @todayBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to activities'**
+  String get todayBack;
+
+  /// No description provided for @activitySensory.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfort settings'**
+  String get activitySensory;
+
+  /// No description provided for @activityWhichWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Which word?'**
+  String get activityWhichWord;
+
+  /// No description provided for @activityPond.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the pond'**
+  String get activityPond;
+
+  /// No description provided for @activityFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the instructions'**
+  String get activityFollow;
+
+  /// No description provided for @activityCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the pattern'**
+  String get activityCopy;
+
+  /// No description provided for @activityStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story and questions'**
+  String get activityStory;
+
+  /// No description provided for @activityRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and answer'**
+  String get activityRead;
+
+  /// No description provided for @activitySpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this line'**
+  String get activitySpeak;
+
+  /// No description provided for @activityPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the picture'**
+  String get activityPicture;
+
+  /// No description provided for @activityRetell.
+  ///
+  /// In en, this message translates to:
+  /// **'Retell the story'**
+  String get activityRetell;
+
+  /// No description provided for @activityFeel.
+  ///
+  /// In en, this message translates to:
+  /// **'How do they feel?'**
+  String get activityFeel;
+
+  /// No description provided for @activityWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you do?'**
+  String get activityWhat;
+
+  /// No description provided for @activityOops.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get activityOops;
+
+  /// No description provided for @activityLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a level'**
+  String get activityLevel;
+
+  /// No description provided for @activityAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About me'**
+  String get activityAbout;
+
   /// App name shown in the title bar.
   ///
   /// In en, this message translates to:

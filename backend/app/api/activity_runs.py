@@ -3,28 +3,34 @@ from typing import cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import CursorResult, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session
 
 from app.auth.access import Access, Principal, authorize_child
 from app.auth.deps import current_principal
 from app.db import get_db
-from app.models import ActivityRun, ChildSession
-from app.models.sessions import WEEK1_DAYS
+from app.models import ActivityRun, Child, ChildSession
 from app.rechecks.service import try_complete as try_complete_recheck
 from app.schemas.activity_runs import ActivityRunCreateIn, ActivityRunOut, ActivityRunUpdateIn
 from app.scoring.pipeline import recompute_and_replan
-from app.week1.gate import try_complete_day
+from app.start_requests import IdempotencyKey, create_start
+from app.week1.gate import is_week1_complete, try_complete_day
 
 router = APIRouter(tags=["activity-runs"])
 
 
-@router.post("/activity-runs", response_model=ActivityRunOut, status_code=201)
+@router.post(
+    "/activity-runs",
+    response_model=ActivityRunOut,
+    status_code=201,
+    responses={409: {"description": "Idempotency-Key conflict"}},
+)
 def create_activity_run(
     payload: ActivityRunCreateIn,
     request: Request,
     principal: Principal = Depends(current_principal),
     db: Session = Depends(get_db),
+    idempotency_key: IdempotencyKey = None,
 ) -> ActivityRun:
     # Checked up front for a clean 404 instead of letting the FK constraint surface as a
     # raw 500 from a bad/expired session_id.
@@ -33,16 +39,7 @@ def create_activity_run(
         raise HTTPException(status_code=404, detail="Session not found")
     authorize_child(db, principal, session.child_id, Access.PLAY, request)
 
-    run = ActivityRun(
-        session_id=payload.session_id,
-        activity=payload.activity,
-        activity_version=payload.activity_version,
-        day_index=payload.day_index,
-    )
-    db.add(run)
-    db.commit()
-    db.refresh(run)
-    return run
+    return create_start(db, ActivityRun, payload, principal, idempotency_key)
 
 
 def _advance_week1_gate(db: Session, run: ActivityRun) -> None:
@@ -57,14 +54,16 @@ def _advance_week1_gate(db: Session, run: ActivityRun) -> None:
         try_complete_recheck(db, session.child_id, datetime.now(UTC))
         return
 
-    day_completed = try_complete_day(db, session.child_id, run.day_index)
-    if day_completed and run.day_index == WEEK1_DAYS:
-        # Week 1 just finished: establish the child's baseline scores and first
-        # engine-generated plan (issue #39). This closes the gap GET /today's 404
-        # branch used to flag — previously nothing ever called these. Periodic
-        # re-evaluation every 6-8 weeks (PROJECT.md §1) is separate, still-unbuilt
-        # work — that needs a scheduler, not an activity-run hook.
-        recompute_and_replan(db, session.child_id, is_baseline=True)
+    child_id = session.child_id
+    # Serialize progress updates for this child so concurrent completions on two
+    # different days cannot both trigger the baseline pipeline.
+    db.execute(select(Child.id).where(Child.id == child_id).with_for_update(key_share=True))
+
+    if try_complete_day(db, child_id, run.day_index) and is_week1_complete(db, child_id):
+        # The pipeline commits the final day, baseline scores and plan together.
+        recompute_and_replan(db, child_id, is_baseline=True)
+    else:
+        db.commit()
 
 
 @router.patch("/activity-runs/{run_id}", response_model=ActivityRunOut)

@@ -121,6 +121,34 @@ def test_onboarding_school_missing_both_fields_is_422() -> None:
     phone = _unique_phone()
     response = client.post("/onboarding", json=_payload(phone, schooling="school"))
     assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "type": "school_required",
+                "loc": ["body", "school_name"],
+                "msg": "school_id or school_name is required when schooling is 'school'",
+                "input": None,
+            }
+        ]
+    }
+
+
+def test_onboarding_unknown_school_id_is_422() -> None:
+    school_id = str(uuid.uuid4())
+    response = client.post(
+        "/onboarding", json=_payload(_unique_phone(), schooling="school", school_id=school_id)
+    )
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "type": "school_not_found",
+                "loc": ["body", "school_id"],
+                "msg": "school_id not found",
+                "input": school_id,
+            }
+        ]
+    }
 
 
 def test_onboarding_invalid_relationship_is_422() -> None:
@@ -151,20 +179,44 @@ def test_onboarding_future_dob_is_422() -> None:
     future = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
     response = client.post("/onboarding", json=_payload(phone, date_of_birth=future))
     assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "type": "date_of_birth_in_future",
+                "loc": ["body", "date_of_birth"],
+                "msg": "date of birth cannot be in the future",
+                "input": future,
+            }
+        ]
+    }
 
 
 def test_onboarding_too_young_dob_is_422() -> None:
     phone = _unique_phone()
-    too_young = datetime.now(UTC).date().replace(year=datetime.now(UTC).year - 1).isoformat()
+    too_young = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
     response = client.post("/onboarding", json=_payload(phone, date_of_birth=too_young))
     assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "type": "age_out_of_range",
+                "loc": ["body", "date_of_birth"],
+                "msg": "date of birth implies age 0, which is outside the supported range 5-12",
+                "input": too_young,
+                "ctx": {"age": 0, "min_age": 5, "max_age": 12},
+            }
+        ]
+    }
 
 
 def test_onboarding_too_old_dob_is_422() -> None:
     phone = _unique_phone()
-    too_old = datetime.now(UTC).date().replace(year=datetime.now(UTC).year - 25).isoformat()
+    too_old = (datetime.now(UTC).date() - timedelta(days=25 * 365)).isoformat()
     response = client.post("/onboarding", json=_payload(phone, date_of_birth=too_old))
     assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "date_of_birth"]
+    assert error["type"] == "age_out_of_range"
 
 
 def test_onboarding_empty_home_languages_is_422() -> None:

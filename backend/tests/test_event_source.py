@@ -1,7 +1,6 @@
 """Event provenance (decision log 2026-09-29): game vs agent, and scoring reads games only."""
 
 import uuid
-from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,22 +12,14 @@ from app.events.service import record_agent_event
 from app.main import app
 from app.models import SignalEvent
 from app.scoring.service import recompute_scores
-from tests.fixtures.events import make_event
+from tests.fixtures.events import make_api_event, make_event
 
 client = TestClient(app)
 
 
 def test_client_events_are_stored_as_game_even_if_source_is_sent(child_id: uuid.UUID) -> None:
     event = {
-        "event_id": str(uuid.uuid4()),
-        "child_id": str(child_id),
-        "session_id": str(uuid.uuid4()),
-        "activity_run_id": str(uuid.uuid4()),
-        "activity": "stars_not_clouds",
-        "activity_version": "1.0.0",
-        "event_type": "tap",
-        "ts_client": datetime.now(UTC).isoformat(),
-        "payload": {},
+        **make_api_event(child_id),
         # A client cannot claim agent provenance; unknown fields are ignored.
         "source": "agent",
         "model": "fake",

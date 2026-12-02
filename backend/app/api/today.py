@@ -3,33 +3,57 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.auth.access import Access
+from app.auth.access import ROLE_LEVELS, Access, Principal
 from app.auth.deps import child_access
 from app.db import get_db
+from app.models.sessions import WEEK1_DAYS
 from app.plan_engine.catalog import activities_for_modules
 from app.plan_engine.service import current_plan, modules_for_plan
 from app.rechecks.service import open_recheck, remaining_activities
-from app.schemas.today import TodayOut
-from app.week1.gate import activities_to_reoffer, current_day_index
+from app.schemas.today import TodayOut, Week1ProgressOut
+from app.week1.gate import activities_to_reoffer, completed_days, current_day_index
+from app.week1.recovery import week1_run_state
 from app.week1.schedule import activities_for_day
 
 router = APIRouter(tags=["today"])
 
 
 @router.get(
+    "/children/{child_id}/week1-progress",
+    response_model=Week1ProgressOut,
+    dependencies=[Depends(child_access(Access.MANAGE))],
+)
+def get_week1_progress(child_id: UUID, db: Session = Depends(get_db)) -> Week1ProgressOut:
+    """Return the completed Week 1 day indices for the child's guardian."""
+    return Week1ProgressOut(
+        child_id=child_id,
+        completed_day_indices=sorted(completed_days(db, child_id)),
+        total_days=WEEK1_DAYS,
+    )
+
+
+@router.get(
     "/children/{child_id}/today",
     response_model=TodayOut,
-    dependencies=[Depends(child_access(Access.VIEW))],
 )
-def get_today(child_id: UUID, db: Session = Depends(get_db)) -> TodayOut:
+def get_today(
+    child_id: UUID,
+    principal: Principal = Depends(child_access(Access.VIEW)),
+    db: Session = Depends(get_db),
+) -> TodayOut:
     day = current_day_index(db, child_id)
     if day is not None:
+        finished, resume = week1_run_state(
+            db, child_id, day, can_play=Access.PLAY in ROLE_LEVELS.get(principal.role, ())
+        )
         return TodayOut(
             child_id=child_id,
             phase="week1",
             day_index=day,
             activities=list(activities_for_day(day)),
             reoffer=activities_to_reoffer(db, child_id, day),
+            finished_activities=finished,
+            resumable_run=resume,
         )
 
     recheck = open_recheck(db, child_id)

@@ -352,6 +352,18 @@ class _TextAnswerState extends State<_TextAnswer> {
   late final _controller = TextEditingController(text: widget.initial);
 
   @override
+  void didUpdateWidget(covariant _TextAnswer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initial != widget.initial &&
+        _controller.text != widget.initial) {
+      _controller.value = TextEditingValue(
+        text: widget.initial,
+        selection: TextSelection.collapsed(offset: widget.initial.length),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -370,6 +382,39 @@ class _TextAnswerState extends State<_TextAnswer> {
         counterText: '',
       ),
       onChanged: widget.onChanged,
+    );
+  }
+}
+
+class _FieldMessages extends StatelessWidget {
+  const _FieldMessages(this.controller, this.fields);
+
+  final OnboardingController controller;
+  final Set<String> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final errors = controller.serverErrors[controller.step] ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final error in errors)
+          if (fields.contains(error.path.firstOrNull))
+            if (translatedOnboardingError(l10n, error) case final message?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
+      ],
     );
   }
 }
@@ -494,6 +539,7 @@ class _DateOfBirthStep extends StatelessWidget {
           label: Text(dob == null ? l10n.onbDobPick : l10n.onbDobChange),
           onPressed: () => _pick(context),
         ),
+        _FieldMessages(c, const {'date_of_birth'}),
       ],
     );
   }
@@ -559,6 +605,7 @@ class _SchoolStepState extends State<_SchoolStep> {
             initial: a.schoolName,
             onChanged: (v) => c.update((a) => a.schoolName = v),
           ),
+          _FieldMessages(c, const {'school_name'}),
           const SizedBox(height: 12),
           TextButton(
             key: const Key('school-back-to-search'),
@@ -587,6 +634,7 @@ class _SchoolStepState extends State<_SchoolStep> {
           ),
           onChanged: _search,
         ),
+        _FieldMessages(c, const {'school_id', 'school_name'}),
         const SizedBox(height: 16),
         if (_failed)
           Text(l10n.errorNoConnection)
@@ -786,7 +834,13 @@ class _ReviewStep extends StatelessWidget {
                         Text(value, style: theme.textTheme.titleMedium),
                         if (step != null && c.serverErrors.containsKey(step))
                           Text(
-                            c.serverErrors[step]!.join(' '),
+                            c.serverErrors[step]!
+                                .map(
+                                  (e) =>
+                                      translatedOnboardingError(l10n, e) ??
+                                      e.message,
+                                )
+                                .join(' '),
                             style: TextStyle(color: theme.colorScheme.tertiary),
                           ),
                       ],

@@ -9,6 +9,7 @@ import 'auth/auth_controller.dart';
 import 'auth/token_store.dart';
 import 'children_controller.dart';
 import 'config.dart';
+import 'events/browser_event_store.dart';
 import 'events/event_queue.dart';
 import 'events/event_store.dart';
 import 'locale_controller.dart';
@@ -46,24 +47,20 @@ Future<Services> createServices(
 
   connectSession(auth, children, onboarding);
 
-  EventQueue? queue;
-  if (!kIsWeb) {
-    final path =
-        queueDbPath ?? p.join(await getDatabasesPath(), 'event_queue.db');
-    queue = EventQueue(
-      store: await EventStore.open(path),
-      send: api.postEventBatch,
-    );
-    // Sync whenever someone is signed in; events wait on the device otherwise.
-    auth.addListener(() {
-      if (auth.status == AuthStatus.signedIn) {
-        queue!.start();
-      } else {
-        queue!.stop();
-      }
-    });
-    await queue.refreshCounts();
-  }
+  final store = kIsWeb
+      ? BrowserEventStore()
+      : await EventStore.open(
+          queueDbPath ?? p.join(await getDatabasesPath(), 'event_queue.db'),
+        );
+  final queue = EventQueue(store: store, send: api.postEventBatch);
+  auth.addListener(() {
+    if (auth.status == AuthStatus.signedIn) {
+      queue.start();
+    } else {
+      queue.stop();
+    }
+  });
+  await queue.refreshCounts();
 
   await auth.restore();
   return Services(

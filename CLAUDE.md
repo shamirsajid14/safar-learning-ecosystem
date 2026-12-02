@@ -172,7 +172,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `consents` | id, child_id, guardian_id, version, audio bool, video bool, teacher_share bool, granted_at, revoked_at? |
 | `teacher_inputs` (optional, later) | id, child_id, teacher_id, notes jsonb, submitted_at |
 | `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before? / mood_after? (valence −2..+2, context only, never scored) |
-| `activity_runs` | id, session_id, activity, activity_version, day_index?, status (started/completed/skipped/quit), started_at, ended_at |
+| `activity_runs` | id, session_id, activity, activity_version, day_index?, trial_order? (resumable Week 1 Stars), status (started/completed/skipped/quit), started_at, ended_at |
 | `signal_events` | event_id PK, activity_run_id, child_id, event_type, ts_client, ts_server, payload jsonb, source (game/agent), model?, prompt_version? (both set iff agent) |
 | `media_objects` | id, child_id, activity_run_id, kind (audio/video), storage_key, consent_id, created_at |
 | `skill_scores` | id, child_id, dimension, score 0–100, confidence 0–1, is_baseline bool, evidence jsonb, computed_at |
@@ -190,6 +190,8 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `rechecks` | id, child_id, sequence, due_at, created_at, completed_at? (one open per child) |
 | `guardian_notices` | id, child_id, kind (learning_struggle), activity, area (skill key), created_at, read_at? |
 
+Sessions and activity runs optionally store a caller-scoped start-key hash and a validated payload hash for retrying creation.
+
 ### API (v0)
 
 | Method | Path | Purpose |
@@ -199,12 +201,13 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | PATCH | `/children/{id}` | edit onboarding answers later |
 | POST | `/children/{id}/consent` | update consent |
 | POST | `/children/{id}/teacher-input` | optional, later |
-| POST | `/sessions` | start session |
+| POST | `/sessions` | start session, with optional `Idempotency-Key` for retries |
 | PATCH | `/sessions/{id}` | end session, mood after |
-| POST | `/activity-runs` | start activity |
+| POST | `/activity-runs` | start activity, with optional `Idempotency-Key` for retries and optional `trial_order` for resumable Week 1 Stars v2 runs |
 | PATCH | `/activity-runs/{id}` | complete/skip/quit |
 | POST | `/events/batch` | ingest events (idempotent); the response lists each refused event with a reason (`unregistered_activity`, `no_access`) |
-| GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus week-1 `reoffer` of earlier skips |
+| GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus Week 1 `reoffer`, `finished_activities`, and optional `resumable_run` |
+| GET | `/children/{id}/week1-progress` | guardian reads the actual completed day indices (in ascending order) and total scheduled days for their child |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
 | POST | `/children/{id}/score` | (internal/dev) recompute scores |
 | GET | `/children/{id}/plan` | current plan + rationale |
@@ -230,6 +233,8 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | GET | `/support-signals?status=` | admin support-signal queue |
 
 Auth (built 2026-10-29): phone-OTP login, bearer JWT carrying only the user id; role and access are re-read on every request. Access per child (`app/auth/access.py`): guardian = own children (view, play, manage); teacher = a guardian's care-team grant while consent `teacher_share` is on (view, play); therapist = a grant (view, clinical); admin = all children (view, clinical), never onboarding answers or consent. Every check is written to `access_log`. Tests run as an internal `system` principal unless marked `@pytest.mark.auth`.
+
+For `POST /onboarding`, age and school validation return HTTP 422 with a `detail` list. Each error has a field path in `loc`, an English fallback in `msg`, and the rejected field value in `input`. Use `type` as the translation key. The codes are `age_out_of_range` and `date_of_birth_in_future` on `date_of_birth`, `school_required` on `school_name` when neither school field is supplied, and `school_not_found` on `school_id`. The age range error also includes `ctx.age`, `ctx.min_age`, and `ctx.max_age`.
 
 ### Plan engine (v0 rules; example shape)
 

@@ -10,6 +10,163 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get viewProgress => 'View progress';
+
+  @override
+  String get week1ProgressTitle => 'Week 1 progress';
+
+  @override
+  String get week1NoDays => 'No days completed yet.';
+
+  @override
+  String week1Day(int day) {
+    return 'Day $day';
+  }
+
+  @override
+  String get week1Complete => 'Complete';
+
+  @override
+  String get week1NotComplete => 'Not completed yet';
+
+  @override
+  String get onbSchoolNotFound =>
+      'That school is no longer available. Choose another or enter its name.';
+
+  @override
+  String get todayTitle => 'Today';
+
+  @override
+  String get todayRecheck => 'Check-in activities';
+
+  @override
+  String get todayNoActivities => 'There are no activities to play right now.';
+
+  @override
+  String get todayReoffers => 'Try again if you like';
+
+  @override
+  String get todayPlaceholder => 'This activity is coming soon.';
+
+  @override
+  String get todayPlay => 'Play';
+
+  @override
+  String get todayContinue => 'Continue';
+
+  @override
+  String get todaySkip => 'Skip for now';
+
+  @override
+  String get todayFinish => 'Finish session';
+
+  @override
+  String get todaySaved => 'Saved on this device. Waiting to sync.';
+
+  @override
+  String get todayMoodBefore => 'How do you feel before playing?';
+
+  @override
+  String get todayMoodAfter => 'How do you feel after playing?';
+
+  @override
+  String get todayMoodSkip => 'Skip check-in';
+
+  @override
+  String get moodVeryLow => 'Very low';
+
+  @override
+  String get moodLow => 'Low';
+
+  @override
+  String get moodOkay => 'Okay';
+
+  @override
+  String get moodGood => 'Good';
+
+  @override
+  String get moodVeryGood => 'Very good';
+
+  @override
+  String get starsTitle => 'Stars, not clouds';
+
+  @override
+  String get starsInstructions => 'Tap the star. Wait when you see a cloud.';
+
+  @override
+  String get starsReady => 'Start game';
+
+  @override
+  String get starsStop => 'Stop for now';
+
+  @override
+  String get starsEffort => 'Thanks for giving it a try!';
+
+  @override
+  String get starsStar => 'Star';
+
+  @override
+  String get starsCloud => 'Cloud';
+
+  @override
+  String get starsWait => 'Get ready';
+
+  @override
+  String get starsStorageError =>
+      'The response could not be saved. Try saving it again.';
+
+  @override
+  String get todayDone => 'Done for now';
+
+  @override
+  String get todayBack => 'Back to activities';
+
+  @override
+  String get activitySensory => 'Comfort settings';
+
+  @override
+  String get activityWhichWord => 'Which word?';
+
+  @override
+  String get activityPond => 'Watch the pond';
+
+  @override
+  String get activityFollow => 'Follow the instructions';
+
+  @override
+  String get activityCopy => 'Copy the pattern';
+
+  @override
+  String get activityStory => 'Story and questions';
+
+  @override
+  String get activityRead => 'Read and answer';
+
+  @override
+  String get activitySpeak => 'Say this line';
+
+  @override
+  String get activityPicture => 'Name the picture';
+
+  @override
+  String get activityRetell => 'Retell the story';
+
+  @override
+  String get activityFeel => 'How do they feel?';
+
+  @override
+  String get activityWhat => 'What would you do?';
+
+  @override
+  String get activityOops => 'Try again';
+
+  @override
+  String get activityLevel => 'Choose a level';
+
+  @override
+  String get activityAbout => 'About me';
+
+  @override
   String get appTitle => 'Safar';
 
   @override

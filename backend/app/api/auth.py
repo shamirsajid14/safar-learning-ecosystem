@@ -28,7 +28,7 @@ def _tokens(db: Session, user: User) -> TokenOut:
     return TokenOut(
         access_token=issue_token(user.id),
         refresh_token=refresh_token,
-        expires_in=settings.token_ttl_hours * 3600,
+        expires_in=settings.access_token_ttl_seconds,
         user_id=user.id,
         role=user.role,
     )
@@ -87,7 +87,7 @@ def refresh_tokens(body: RefreshIn, db: Session = Depends(get_db)) -> TokenOut:
     return TokenOut(
         access_token=issue_token(user.id),
         refresh_token=new_refresh,
-        expires_in=settings.token_ttl_hours * 3600,
+        expires_in=settings.access_token_ttl_seconds,
         user_id=user.id,
         role=user.role,
     )

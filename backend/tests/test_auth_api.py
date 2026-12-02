@@ -1,7 +1,6 @@
 """Login (phone OTP), roles, per-child access and the audit log. Runs with real tokens."""
 
 import uuid
-from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +11,7 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import AccessLog, Plan, User
 from tests.fixtures.auth import auth, onboarding_payload, purge, unique_phone, world
+from tests.fixtures.events import make_api_event
 
 pytestmark = pytest.mark.auth
 client = TestClient(app)
@@ -117,21 +117,8 @@ def test_guardian_sees_only_their_own_child() -> None:
 
 def test_events_for_another_child_are_rejected() -> None:
     with world(client) as w:
-
-        def event(child: uuid.UUID) -> dict:
-            return {
-                "event_id": str(uuid.uuid4()),
-                "child_id": str(child),
-                "session_id": str(uuid.uuid4()),
-                "activity_run_id": str(uuid.uuid4()),
-                "activity": "stars_not_clouds",
-                "activity_version": "1.0.0",
-                "event_type": "tap",
-                "ts_client": datetime.now(UTC).isoformat(),
-                "payload": {},
-            }
-
-        mine, theirs = event(w.children["child_a"]), event(w.children["child_b"])
+        mine = make_api_event(w.children["child_a"])
+        theirs = make_api_event(w.children["child_b"])
         body = {"events": [mine, theirs]}
         result = client.post("/events/batch", json=body, headers=w.h("parent_a")).json()
         assert (result["accepted"], result["rejected"]) == (1, 1)

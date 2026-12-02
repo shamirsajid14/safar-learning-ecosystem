@@ -9,6 +9,7 @@ from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import ChildSession
 from app.schemas.sessions import SessionCreateIn, SessionOut, SessionUpdateIn, StruggleOut
+from app.start_requests import IdempotencyKey, create_start
 from app.struggle.service import (
     check_persistent_struggle,
     guardian_notices_due,
@@ -18,23 +19,21 @@ from app.struggle.service import (
 router = APIRouter(tags=["sessions"])
 
 
-@router.post("/sessions", response_model=SessionOut, status_code=201)
+@router.post(
+    "/sessions",
+    response_model=SessionOut,
+    status_code=201,
+    responses={409: {"description": "Idempotency-Key conflict"}},
+)
 def create_session(
     payload: SessionCreateIn,
     request: Request,
     principal: Principal = Depends(current_principal),
     db: Session = Depends(get_db),
+    idempotency_key: IdempotencyKey = None,
 ) -> ChildSession:
     authorize_child(db, principal, payload.child_id, Access.PLAY, request)
-    session = ChildSession(
-        child_id=payload.child_id,
-        device_info=payload.device_info,
-        mood_before=payload.mood_before,
-    )
-    db.add(session)
-    db.commit()
-    db.refresh(session)
-    return session
+    return create_start(db, ChildSession, payload, principal, idempotency_key)
 
 
 @router.patch("/sessions/{session_id}", response_model=SessionOut)

@@ -6,7 +6,7 @@ For each activity: the event types it emits, the shape of `payload` for each, an
 
 ## When scores are recomputed
 
-`POST /children/{id}/score` and the moment day 7 completes both run the same pipeline (`app/scoring/pipeline.py`):
+`POST /children/{id}/score` and completion of the last outstanding Week 1 day both run the same pipeline (`app/scoring/pipeline.py`):
 1. Recompute scores.
 2. Run the comfort-pattern detector.
 3. Regenerate the plan.
@@ -105,6 +105,8 @@ Go/no-go, two runs (days 1 and 4).
 |---|---|---|
 | `response` (**v2**, one per trial, withheld trials too) | `{"trial_type": "go"\|"nogo", "responded": bool, "reaction_ms": int\|null}` | `impulse_control` |
 | `tap` (v1, legacy) | `{"target": "star"\|"cloud", "reaction_ms": int}` | `impulse_control` |
+
+For resumable Week 1 play, send an ordered array of 60 `"go"` and 20 `"nogo"` entries as `trial_order` on `POST /activity-runs`. Save each response using UUIDv5 with the run UUID as namespace and `stars_not_clouds:response:<zero-based index>` as the name. For a quit, use `stars_not_clouds:quit` in the same namespace. The v2 event payload stays the same. On the current Week 1 day, `GET /children/{id}/today` gives callers with play access the open run's version, order, and accepted event IDs. Merge those IDs with pending local responses scoped to the same child, session, and run before selecting the next unanswered trial. Runs saved before `trial_order` was available have no recoverable sequence.
 
 - **Score (v2):** d′ mapped onto 0–100. d′ 0 maps to 0 and d′ ≥ 3 maps to 100 [DP], with a log-linear correction. A child who never taps can't score high, which closes the v1 gap.
 - **Evidence (v2):** commission rate per no-go trial (the most stable go/no-go measure, ICC .76 [LIT Hedge]), omission rate, and RT CV on hits (`go_rt_cv`). RT CV is a skill signal, never a marker.
@@ -233,7 +235,8 @@ Persistence after a setback, inside the tower mini-game, three setbacks (days 3,
 - **Score:** the persistence index, 100 × setbacks followed by at least one retry ÷ setbacks. Retries are counted up to 3 per setback.
 - **"Do something else"** is a comfort signal and is rewarded the same as a retry. Events without a `setback_id` (v1) each count as their own setback.
 - **Confidence:** r₀ .5 at n₀ 3 setbacks [DP], cap .7.
-- **Follow-up:** down-weight setbacks that coincide with low mood or calm mode.
+- **Low mood:** the existing scorer counts setbacks at half weight when the session starts at mood −1 or −2 [DP]. It uses the weights in the persistence ratio and the effective sample size for confidence.
+- **Calm mode (pending):** the payload is defined under [`sensory_setup`](#sensory_setup--context-never-scored). Before changing persistence scoring, approve the calm-mode weight, whether it affects the ratio and confidence, and how it combines with the existing low-mood weight. Also decide how to associate a change with a setback, when the state resets, and how older events with no recorded setting should contribute.
 
 ## `level_choice` — scored, `app/scoring/level_choice.py`
 
@@ -309,9 +312,21 @@ Comfort preferences, set on day 1 and re-offered with one tap at each session st
 
 | event_type | payload | feeds |
 |---|---|---|
-| `setting_changed` | `{"setting": str, "value": str, "context": str}` | comfort profile |
+| `setting_changed` | `{"setting": str, "value": str}`, with optional string `context` | comfort profile |
 
-Settings drive delivery straight away and are logged as a measurement covariate. A frequent pattern, such as many calm-mode toggles or quits after loud tasks, can become an `app_pattern` support signal for a human to confirm (below).
+For `activity_version: "1.0.0"`, a calm-mode change uses `event_type: "setting_changed"` and one of these payloads:
+
+```json
+{"setting": "calm_mode", "value": "on"}
+```
+
+```json
+{"setting": "calm_mode", "value": "off"}
+```
+
+`value` is a lowercase string. The app's event envelope forwards the payload as JSON and `/events/batch` stores it as sent. The envelope permits a free-form payload, so a missing calm-mode setting records no calm-mode state. An explicit `"off"` records that calm mode was disabled.
+
+Settings drive delivery straight away. The backend uses comfort reductions as context for a human-reviewed `app_pattern` support signal. This detector counts only `"on"` for calm mode. It does not count `"off"` or events without a calm-mode change.
 
 The detector is `app/support/patterns.py`, rule `frequent_comfort_reduction_v1`. Its thresholds are [DP] placeholders, because there is no novelty baseline yet:
 - It counts at least 6 comfort reductions (calm mode on; sound, volume, animation or music turned low, off, down or quiet) across at least 3 sessions.

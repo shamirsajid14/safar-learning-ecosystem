@@ -40,7 +40,7 @@ enum SubmitStatus { idle, submitting, failed }
 /// Maps the server's 422 messages to the question they are about. Errors on the
 /// body as a whole (the backend's model-level checks name no field) are placed by
 /// their wording; anything unplaced goes to the review screen.
-Map<OnboardingStep, List<String>> mapFieldErrors(
+Map<OnboardingStep, List<FieldError>> mapFieldErrors(
   List<FieldError> errors, {
   required Set<OnboardingStep> available,
 }) {
@@ -69,11 +69,13 @@ Map<OnboardingStep, List<String>> mapFieldErrors(
     return OnboardingStep.review;
   }
 
-  final result = <OnboardingStep, List<String>>{};
+  final result = <OnboardingStep, List<FieldError>>{};
   for (final e in errors) {
     var step = stepFor(e);
     if (!available.contains(step)) step = OnboardingStep.review;
-    (result[step] ??= []).add(_plain(e.message));
+    (result[step] ??= []).add(
+      FieldError(e.path, _plain(e.message), type: e.type),
+    );
   }
   return result;
 }
@@ -112,12 +114,15 @@ class OnboardingController extends ChangeNotifier {
 
   OnboardingAnswers answers = OnboardingAnswers();
   OnboardingStep _step = OnboardingStep.consent;
-  Map<OnboardingStep, List<String>> serverErrors = {};
+  Map<OnboardingStep, List<FieldError>> serverErrors = {};
   StepIssue? shownIssue;
   SubmitStatus submitStatus = SubmitStatus.idle;
   ApiErrorKind? submitError;
   OnboardingOptions? options;
   bool optionsFailed = false;
+  bool _guardianNameEdited = false;
+  bool _guardianRelationshipEdited = false;
+  bool _disposed = false;
 
   OnboardingStep get step => _step;
 
@@ -166,9 +171,41 @@ class OnboardingController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fills empty guardian fields after the draft is loaded.
+  Future<void> prefillGuardian() async {
+    try {
+      final profile = await api.guardianProfile();
+      if (_disposed ||
+          profile == null ||
+          submitStatus == SubmitStatus.submitting) {
+        return;
+      }
+      if (!_guardianNameEdited && answers.guardianName.isEmpty) {
+        answers.guardianName = profile.name;
+      }
+      if (!_guardianRelationshipEdited &&
+          answers.guardianRelationship == null) {
+        answers.guardianRelationship = profile.relationship;
+      }
+      notifyListeners();
+    } on ApiException {
+      // Onboarding can proceed with manual answers.
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   /// Changes an answer and saves the draft.
   void update(void Function(OnboardingAnswers a) change) {
+    final name = answers.guardianName;
+    final relationship = answers.guardianRelationship;
     change(answers);
+    _guardianNameEdited |= name != answers.guardianName;
+    _guardianRelationshipEdited |= relationship != answers.guardianRelationship;
     shownIssue = null;
     serverErrors.remove(_step);
     if (_step == OnboardingStep.schooling) {

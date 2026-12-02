@@ -32,26 +32,23 @@ def replace_active_plan(
     created_by: str,
 ) -> Plan:
     for _attempt in range(MAX_PLAN_WRITE_ATTEMPTS):
-        existing = current_plan(db, child_id)
-        next_version = existing.version + 1 if existing else 1
-        if existing is not None:
-            existing.status = "superseded"
-
-        new_plan = Plan(
-            child_id=child_id,
-            version=next_version,
-            status="active",
-            rationale=rationale,
-            created_by=created_by,
-        )
-        db.add(new_plan)
         try:
-            db.flush()
+            with db.begin_nested():
+                existing = current_plan(db, child_id)
+                next_version = existing.version + 1 if existing else 1
+                if existing is not None:
+                    existing.status = "superseded"
+
+                new_plan = Plan(
+                    child_id=child_id,
+                    version=next_version,
+                    status="active",
+                    rationale=rationale,
+                    created_by=created_by,
+                )
+                db.add(new_plan)
         except IntegrityError:
-            # Lost a race with a concurrent plan write for this child (the DB's
-            # one-active-plan-per-child constraint caught it) — retry against whatever
-            # is active now, rather than surface a raw 500.
-            db.rollback()
+            # Retry the plan write while preserving the caller's transaction.
             continue
 
         for module, weight in modules.items():

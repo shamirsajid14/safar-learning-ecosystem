@@ -46,7 +46,7 @@ app.add_middleware(
         r"^http://(localhost|127\.0\.0\.1)(:\d+)?$" if settings.is_development else None
     ),
     allow_methods=["*"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     allow_credentials=False,
     max_age=600,
 )

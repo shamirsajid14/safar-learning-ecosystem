@@ -5,6 +5,7 @@ import 'package:safar/app.dart';
 import 'package:safar/auth/auth_controller.dart';
 import 'package:safar/auth/token_store.dart';
 import 'package:safar/children_controller.dart';
+import 'package:safar/events/event_queue.dart';
 import 'package:safar/locale_controller.dart';
 import 'package:safar/main.dart';
 import 'package:safar/onboarding/onboarding_store.dart';
@@ -119,6 +120,12 @@ class AppHarness {
       ..on('GET', '/auth/me', (_) => const FakeResponse(200, meJson))
       ..on('POST', '/auth/logout', (_) => const FakeResponse(204))
       ..on('GET', '/me/children', (_) => FakeResponse(200, serverChildren))
+      ..on('GET', '/me/guardian-profile', (_) {
+        final profile = serverGuardian;
+        return profile == null
+            ? const FakeResponse(404)
+            : FakeResponse(200, profile);
+      })
       ..on('GET', '/onboarding/options', (r) {
         final q = (r.query['q'] as String?)?.toLowerCase();
         final schools = [
@@ -134,6 +141,10 @@ class AppHarness {
         final reply = onboardingReply;
         if (reply != null) return reply;
         final body = r.data as Map;
+        serverGuardian ??= {
+          'name': body['guardian_name'],
+          'relationship': body['guardian_relationship'],
+        };
         final id =
             'c0000000-0000-4000-8000-00000000000${serverChildren.length + 1}';
         serverChildren.add(
@@ -162,6 +173,8 @@ class AppHarness {
 
   /// What `GET /me/children` returns.
   final serverChildren = <Map<String, dynamic>>[];
+  Map<String, dynamic>? serverGuardian;
+  EventQueue? queue;
 
   /// Every `POST /onboarding` body.
   final onboardingBodies = <Map<String, dynamic>>[];
@@ -173,7 +186,7 @@ class AppHarness {
     api: api,
     auth: auth,
     locale: locale,
-    queue: null,
+    queue: queue,
     children: children,
     onboardingStore: onboardingStore,
   );

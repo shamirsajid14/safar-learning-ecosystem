@@ -10,6 +10,162 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get viewProgress => 'پیش رفت دیکھیں';
+
+  @override
+  String get week1ProgressTitle => 'پہلے ہفتے کی پیش رفت';
+
+  @override
+  String get week1NoDays => 'ابھی کوئی دن مکمل نہیں ہوا۔';
+
+  @override
+  String week1Day(int day) {
+    return 'دن $day';
+  }
+
+  @override
+  String get week1Complete => 'مکمل';
+
+  @override
+  String get week1NotComplete => 'ابھی مکمل نہیں';
+
+  @override
+  String get onbSchoolNotFound =>
+      'یہ اسکول اب فہرست میں نہیں ہے۔ کوئی اور چنیں یا اسکول کا نام لکھیں۔';
+
+  @override
+  String get todayTitle => 'آج';
+
+  @override
+  String get todayRecheck => 'جائزے کی سرگرمیاں';
+
+  @override
+  String get todayNoActivities => 'ابھی کھیلنے کے لیے کوئی سرگرمی نہیں ہے۔';
+
+  @override
+  String get todayReoffers => 'چاہیں تو دوبارہ کھیلیں';
+
+  @override
+  String get todayPlaceholder => 'یہ سرگرمی جلد دستیاب ہوگی۔';
+
+  @override
+  String get todayPlay => 'کھیلیں';
+
+  @override
+  String get todayContinue => 'جاری رکھیں';
+
+  @override
+  String get todaySkip => 'ابھی چھوڑ دیں';
+
+  @override
+  String get todayFinish => 'نشست ختم کریں';
+
+  @override
+  String get todaySaved => 'اس آلے پر محفوظ ہے۔ ہم وقت ہونے کا انتظار ہے۔';
+
+  @override
+  String get todayMoodBefore => 'کھیلنے سے پہلے کیسا محسوس ہو رہا ہے؟';
+
+  @override
+  String get todayMoodAfter => 'کھیلنے کے بعد کیسا محسوس ہو رہا ہے؟';
+
+  @override
+  String get todayMoodSkip => 'سوال چھوڑ دیں';
+
+  @override
+  String get moodVeryLow => 'بہت اداس';
+
+  @override
+  String get moodLow => 'اداس';
+
+  @override
+  String get moodOkay => 'ٹھیک';
+
+  @override
+  String get moodGood => 'اچھا';
+
+  @override
+  String get moodVeryGood => 'بہت اچھا';
+
+  @override
+  String get starsTitle => 'تارے، بادل نہیں';
+
+  @override
+  String get starsInstructions => 'تارے کو چھوئیں۔ بادل دکھے تو انتظار کریں۔';
+
+  @override
+  String get starsReady => 'کھیل شروع کریں';
+
+  @override
+  String get starsStop => 'ابھی رک جائیں';
+
+  @override
+  String get starsEffort => 'کوشش کرنے کا شکریہ!';
+
+  @override
+  String get starsStar => 'تارا';
+
+  @override
+  String get starsCloud => 'بادل';
+
+  @override
+  String get starsWait => 'تیار ہو جائیں';
+
+  @override
+  String get starsStorageError => 'جواب محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get todayDone => 'ابھی کے لیے مکمل';
+
+  @override
+  String get todayBack => 'سرگرمیوں پر واپس جائیں';
+
+  @override
+  String get activitySensory => 'آرام کی ترتیبات';
+
+  @override
+  String get activityWhichWord => 'کون سا لفظ؟';
+
+  @override
+  String get activityPond => 'تالاب دیکھیں';
+
+  @override
+  String get activityFollow => 'ہدایات پر عمل کریں';
+
+  @override
+  String get activityCopy => 'نقش دہرائیں';
+
+  @override
+  String get activityStory => 'کہانی اور سوالات';
+
+  @override
+  String get activityRead => 'پڑھیں اور جواب دیں';
+
+  @override
+  String get activitySpeak => 'یہ جملہ بولیں';
+
+  @override
+  String get activityPicture => 'تصویر کا نام بتائیں';
+
+  @override
+  String get activityRetell => 'کہانی دوبارہ سنائیں';
+
+  @override
+  String get activityFeel => 'انہیں کیسا لگ رہا ہے؟';
+
+  @override
+  String get activityWhat => 'آپ کیا کریں گے؟';
+
+  @override
+  String get activityOops => 'پھر کوشش کریں';
+
+  @override
+  String get activityLevel => 'درجہ چنیں';
+
+  @override
+  String get activityAbout => 'میرے بارے میں';
+
+  @override
   String get appTitle => 'سفر';
 
   @override
@@ -456,6 +612,164 @@ class AppLocalizationsUr extends AppLocalizations {
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
 class AppLocalizationsUrLatn extends AppLocalizationsUr {
   AppLocalizationsUrLatn() : super('ur_Latn');
+
+  @override
+  String get viewProgress => 'Pesh raft dekhein';
+
+  @override
+  String get week1ProgressTitle => 'Pehle haftay ki pesh raft';
+
+  @override
+  String get week1NoDays => 'Abhi koi din mukammal nahi hua.';
+
+  @override
+  String week1Day(int day) {
+    return 'Din $day';
+  }
+
+  @override
+  String get week1Complete => 'Mukammal';
+
+  @override
+  String get week1NotComplete => 'Abhi mukammal nahi';
+
+  @override
+  String get onbSchoolNotFound =>
+      'Yeh school ab fehrist mein nahi hai. Koi aur chunein ya school ka naam likhein.';
+
+  @override
+  String get todayTitle => 'Aaj';
+
+  @override
+  String get todayRecheck => 'Jaizay ki sargarmiyan';
+
+  @override
+  String get todayNoActivities => 'Abhi khelnay ke liye koi sargarmi nahi hai.';
+
+  @override
+  String get todayReoffers => 'Chahein to dobara khelein';
+
+  @override
+  String get todayPlaceholder => 'Yeh sargarmi jald dastiyab hogi.';
+
+  @override
+  String get todayPlay => 'Khelein';
+
+  @override
+  String get todayContinue => 'Jaari rakhein';
+
+  @override
+  String get todaySkip => 'Abhi chhor dein';
+
+  @override
+  String get todayFinish => 'Nashist khatam karein';
+
+  @override
+  String get todaySaved => 'Is aalay par mehfooz hai. Sync ka intezar hai.';
+
+  @override
+  String get todayMoodBefore => 'Khelnay se pehle kaisa mehsoos ho raha hai?';
+
+  @override
+  String get todayMoodAfter => 'Khelnay ke baad kaisa mehsoos ho raha hai?';
+
+  @override
+  String get todayMoodSkip => 'Sawal chhor dein';
+
+  @override
+  String get moodVeryLow => 'Bohat udaas';
+
+  @override
+  String get moodLow => 'Udaas';
+
+  @override
+  String get moodOkay => 'Theek';
+
+  @override
+  String get moodGood => 'Achha';
+
+  @override
+  String get moodVeryGood => 'Bohat achha';
+
+  @override
+  String get starsTitle => 'Taaray, baadal nahi';
+
+  @override
+  String get starsInstructions =>
+      'Taaray ko chhuain. Baadal dikhay to intezar karein.';
+
+  @override
+  String get starsReady => 'Khel shuru karein';
+
+  @override
+  String get starsStop => 'Abhi ruk jayein';
+
+  @override
+  String get starsEffort => 'Koshish karnay ka shukriya!';
+
+  @override
+  String get starsStar => 'Taara';
+
+  @override
+  String get starsCloud => 'Baadal';
+
+  @override
+  String get starsWait => 'Tayyar ho jayein';
+
+  @override
+  String get starsStorageError =>
+      'Jawab mehfooz nahi ho saka. Dobara koshish karein.';
+
+  @override
+  String get todayDone => 'Abhi ke liye mukammal';
+
+  @override
+  String get todayBack => 'Sargarmiyon par wapas jayein';
+
+  @override
+  String get activitySensory => 'Aaram ki tarteebat';
+
+  @override
+  String get activityWhichWord => 'Kaun sa lafz?';
+
+  @override
+  String get activityPond => 'Talaab dekhein';
+
+  @override
+  String get activityFollow => 'Hidayaat par amal karein';
+
+  @override
+  String get activityCopy => 'Naqsh dohrayein';
+
+  @override
+  String get activityStory => 'Kahani aur sawalaat';
+
+  @override
+  String get activityRead => 'Parhein aur jawab dein';
+
+  @override
+  String get activitySpeak => 'Yeh jumla bolein';
+
+  @override
+  String get activityPicture => 'Tasveer ka naam batayein';
+
+  @override
+  String get activityRetell => 'Kahani dobara sunayein';
+
+  @override
+  String get activityFeel => 'Unhein kaisa lag raha hai?';
+
+  @override
+  String get activityWhat => 'Aap kya karein ge?';
+
+  @override
+  String get activityOops => 'Phir koshish karein';
+
+  @override
+  String get activityLevel => 'Darja chunein';
+
+  @override
+  String get activityAbout => 'Meray baaray mein';
 
   @override
   String get appTitle => 'Safar';

@@ -74,15 +74,17 @@ Future<void> _onboard(
   await _tapKey(tester, 'consent-terms');
   await _tapKey(tester, 'consent-audio');
   await _tapKey(tester, 'onb-next');
+  await _pumpUntil(tester, find.byKey(const Key('guardian-name')));
   if (askGuardian) {
-    await _pumpUntil(tester, find.byKey(const Key('guardian-name')));
     await tester.enterText(
       find.byKey(const Key('guardian-name')),
       'E2E Guardian',
     );
     await _tapKey(tester, 'choice-mother');
-    await _tapKey(tester, 'onb-next');
+  } else {
+    await _pumpUntil(tester, find.text('E2E Guardian'));
   }
+  await _tapKey(tester, 'onb-next');
   await _pumpUntil(tester, find.byKey(const Key('child-name')));
   await tester.enterText(find.byKey(const Key('child-name')), childName);
   await _tapKey(tester, 'onb-next');
@@ -271,7 +273,7 @@ Future<void> runFoundationsFlow(WidgetTester tester, Services services) async {
   await tester.pageBack();
   await tester.pumpAndSettle();
   final beforeLogout = (await _io(tester, services.auth.tokenStore.read))!;
-  await tester.tap(find.byKey(const Key('sign-out')));
+  await _tapKey(tester, 'sign-out');
   await _pumpUntil(tester, find.byKey(const Key('phone-field')));
   expect(await _io(tester, services.auth.tokenStore.read), isNull);
   final status = await _io(

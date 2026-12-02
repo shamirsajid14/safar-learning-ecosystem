@@ -239,3 +239,84 @@ class OnboardingResult {
         ageBand: json['age_band'] as String,
       );
 }
+
+class GuardianProfile {
+  const GuardianProfile(this.name, this.relationship);
+
+  final String name;
+  final String relationship;
+
+  factory GuardianProfile.fromJson(Map<String, dynamic> json) =>
+      GuardianProfile(json['name'] as String, json['relationship'] as String);
+}
+
+class Week1Progress {
+  const Week1Progress(this.totalDays, this.completedDayIndices);
+
+  final int totalDays;
+  final Set<int> completedDayIndices;
+
+  factory Week1Progress.fromJson(Map<String, dynamic> json) => Week1Progress(
+    json['total_days'] as int,
+    Set.unmodifiable((json['completed_day_indices'] as List).cast<int>()),
+  );
+}
+
+class TodaySchedule {
+  const TodaySchedule(
+    this.phase,
+    this.dayIndex,
+    this.activities,
+    this.reoffer, {
+    this.finishedActivities = const [],
+    this.resumableRun,
+  });
+
+  final String phase;
+  final int? dayIndex;
+  final List<String> activities;
+  final List<String> reoffer;
+  final List<String> finishedActivities;
+  final ResumableRun? resumableRun;
+
+  factory TodaySchedule.fromJson(Map<String, dynamic> json) => TodaySchedule(
+    json['phase'] as String,
+    json['day_index'] as int?,
+    List<String>.from(json['activities'] as List),
+    List<String>.from((json['reoffer'] as List?) ?? const []),
+    finishedActivities: List<String>.from(
+      (json['finished_activities'] as List?) ?? const [],
+    ),
+    resumableRun: switch (json['resumable_run']) {
+      final Map<String, dynamic> run => ResumableRun.fromJson(run),
+      _ => null,
+    },
+  );
+}
+
+class ResumableRun {
+  const ResumableRun({
+    required this.sessionId,
+    required this.runId,
+    required this.activity,
+    required this.version,
+    required this.trialOrder,
+    required this.acceptedEventIds,
+  });
+
+  final String sessionId;
+  final String runId;
+  final String activity;
+  final String version;
+  final List<String> trialOrder;
+  final Set<String> acceptedEventIds;
+
+  factory ResumableRun.fromJson(Map<String, dynamic> json) => ResumableRun(
+    sessionId: json['session_id'] as String,
+    runId: json['run_id'] as String,
+    activity: json['activity'] as String,
+    version: json['activity_version'] as String,
+    trialOrder: List<String>.from(json['trial_order'] as List),
+    acceptedEventIds: Set<String>.from(json['accepted_event_ids'] as List),
+  );
+}

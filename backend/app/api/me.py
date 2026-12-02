@@ -7,11 +7,30 @@ from sqlalchemy.orm import Session
 from app.auth.access import Access, Principal, check_child_access
 from app.auth.deps import current_principal
 from app.db import get_db
-from app.models import CareTeamGrant, Child
+from app.models import CareTeamGrant, Child, Guardian
 from app.onboarding.age import age_band
+from app.schemas.auth import GuardianProfileOut
 from app.schemas.children import MyChildOut
 
 router = APIRouter(tags=["children"])
+
+
+@router.get("/me/guardian-profile", response_model=GuardianProfileOut)
+def my_guardian_profile(
+    principal: Principal = Depends(current_principal),
+    db: Session = Depends(get_db),
+) -> GuardianProfileOut:
+    if principal.role != "guardian":
+        raise HTTPException(status_code=403, detail="not available for this role")
+
+    if principal.guardian_id is None:
+        raise HTTPException(status_code=404, detail="guardian profile not found")
+
+    guardian = db.get(Guardian, principal.guardian_id)
+    if guardian is None:
+        raise HTTPException(status_code=404, detail="guardian profile not found")
+
+    return GuardianProfileOut.model_validate(guardian)
 
 
 @router.get("/me/children", response_model=list[MyChildOut])

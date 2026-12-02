@@ -83,6 +83,30 @@ void main() {
       );
 
   test(
+    'expired access token refreshes before reading Week 1 progress',
+    () async {
+      rotatingServer();
+      await signedInWith(
+        'access-0',
+        'refresh-0',
+        left: const Duration(hours: 1),
+      );
+      now = now.add(const Duration(hours: 2));
+      http.on('GET', '/children/child/week1-progress', (request) {
+        expect(request.headers['Authorization'], 'Bearer access-1');
+        return const FakeResponse(200, {
+          'completed_day_indices': [1, 3],
+          'total_days': 7,
+        });
+      });
+      expect((await api.week1Progress('child')).completedDayIndices, {1, 3});
+      expect(refreshCalls, 1);
+      expect((await tokens.read())!.refreshToken, 'refresh-1');
+      expect(sessionEnded, 0);
+    },
+  );
+
+  test(
     'requestOtp sends the phone without a token and reads dev_code',
     () async {
       await signedInWith('old', 'old-refresh');

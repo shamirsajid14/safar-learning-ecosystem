@@ -1,4 +1,13 @@
+import '../../api/api_client.dart';
 import '../../l10n/gen/app_localizations.dart';
+
+String? translatedOnboardingError(AppLocalizations l10n, FieldError error) =>
+    switch ((error.path.firstOrNull, error.type)) {
+      ('date_of_birth', 'age_out_of_range') => l10n.onbDobOutOfRange,
+      ('school_name', 'school_required') => l10n.onbSchoolRequired,
+      ('school_id', 'school_not_found') => l10n.onbSchoolNotFound,
+      _ => null,
+    };
 
 /// Labels for the option keys `GET /onboarding/options` returns. A key the app
 /// doesn't know yet (the lists can grow without an app release, D7) shows as the
