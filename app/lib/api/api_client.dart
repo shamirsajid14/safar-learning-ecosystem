@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../auth/token_store.dart';
@@ -106,14 +108,17 @@ class ApiClient {
     required this.tokenStore,
     this.onSessionEnded,
     Dio? dio,
+    Duration connectTimeout = const Duration(seconds: 10),
+    Duration receiveTimeout = const Duration(seconds: 20),
+    this.publicRequestTimeout = const Duration(seconds: 25),
     this.refreshMargin = const Duration(minutes: 10),
     DateTime Function()? now,
   }) : _dio = dio ?? Dio(),
        _now = now ?? DateTime.now {
     _dio.options
       ..baseUrl = baseUrl
-      ..connectTimeout = const Duration(seconds: 10)
-      ..receiveTimeout = const Duration(seconds: 20)
+      ..connectTimeout = connectTimeout
+      ..receiveTimeout = receiveTimeout
       ..sendTimeout = const Duration(seconds: 20)
       ..contentType = Headers.jsonContentType
       ..responseType = ResponseType.json;
@@ -128,6 +133,7 @@ class ApiClient {
 
   /// Refresh this long before the access token expires.
   final Duration refreshMargin;
+  final Duration publicRequestTimeout;
   final DateTime Function() _now;
 
   Future<RefreshResult>? _refreshing;
@@ -182,8 +188,14 @@ class ApiClient {
   /// An authenticated JSON POST, for endpoints without a typed method yet.
   Future<Map<String, dynamic>> postJson(
     String path,
-    Map<String, dynamic> body,
-  ) => _authed((o) => _dio.post(path, data: body, options: o));
+    Map<String, dynamic> body, {
+    String? idempotencyKey,
+  }) => _authed((o) {
+    if (idempotencyKey != null) {
+      o.headers!['Idempotency-Key'] = idempotencyKey;
+    }
+    return _dio.post(path, data: body, options: o);
+  });
 
   /// `GET /onboarding/options` (no sign-in needed). [schoolQuery] filters the school
   /// list by name.
@@ -331,8 +343,17 @@ class ApiClient {
     String path,
     Map<String, dynamic> body,
   ) async {
+    final cancel = CancelToken();
     try {
-      final response = await _dio.post<Map<String, dynamic>>(path, data: body);
+      final response = await _dio
+          .post<Map<String, dynamic>>(path, data: body, cancelToken: cancel)
+          .timeout(
+            publicRequestTimeout,
+            onTimeout: () {
+              cancel.cancel();
+              throw const ApiException(ApiErrorKind.network);
+            },
+          );
       return response.data ?? const {};
     } on DioException catch (e) {
       throw _toApiException(e);

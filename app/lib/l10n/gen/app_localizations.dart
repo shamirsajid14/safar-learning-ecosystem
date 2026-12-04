@@ -99,6 +99,240 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @loginPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get loginPhoneLabel;
+
+  /// No description provided for @loginCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your messages'**
+  String get loginCodeLabel;
+
+  /// No description provided for @loginCodeField.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get loginCodeField;
+
+  /// No description provided for @loginSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending code…'**
+  String get loginSending;
+
+  /// No description provided for @loginChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking code…'**
+  String get loginChecking;
+
+  /// No description provided for @loginResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get loginResend;
+
+  /// No description provided for @loginResent.
+  ///
+  /// In en, this message translates to:
+  /// **'A new code was sent. Use the latest code.'**
+  String get loginResent;
+
+  /// No description provided for @onbSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving answers…'**
+  String get onbSaving;
+
+  /// No description provided for @gameComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity finished'**
+  String get gameComplete;
+
+  /// No description provided for @gameStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity stopped'**
+  String get gameStopped;
+
+  /// No description provided for @gamePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Game paused'**
+  String get gamePaused;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncTitle;
+
+  /// No description provided for @syncSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing saved activity…'**
+  String get syncSending;
+
+  /// No description provided for @syncClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting to sync on this device.'**
+  String get syncClear;
+
+  /// No description provided for @syncHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Some activity could not be sent. It is still on this device.'**
+  String get syncHeld;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity is saved on this device and waiting to sync.'**
+  String get syncPending;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Safar couldn’t sync. Your activity is still on this device.'**
+  String get syncUnavailable;
+
+  /// No description provided for @loadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loadingLabel;
+
+  /// No description provided for @todayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get todayNext;
+
+  /// No description provided for @todayStartConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This start request conflicts with an earlier one. Ask a guardian for help.'**
+  String get todayStartConflict;
+
+  /// No description provided for @todayPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice plan'**
+  String get todayPlan;
+
+  /// No description provided for @pondInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap when you see a fish. If you see a leaf, wait quietly for the next picture.'**
+  String get pondInstructions;
+
+  /// No description provided for @pondFish.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish'**
+  String get pondFish;
+
+  /// No description provided for @pondLeaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf'**
+  String get pondLeaf;
+
+  /// No description provided for @wordInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to a word in English, then tap the picture that matches it.'**
+  String get wordInstructions;
+
+  /// No description provided for @wordListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get wordListen;
+
+  /// No description provided for @wordAudioError.
+  ///
+  /// In en, this message translates to:
+  /// **'The word could not play. Tap Listen to try again.'**
+  String get wordAudioError;
+
+  /// No description provided for @wordCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get wordCat;
+
+  /// No description provided for @wordBat.
+  ///
+  /// In en, this message translates to:
+  /// **'Bat'**
+  String get wordBat;
+
+  /// No description provided for @wordCoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Coat'**
+  String get wordCoat;
+
+  /// No description provided for @wordGoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Goat'**
+  String get wordGoat;
+
+  /// No description provided for @wordBear.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear'**
+  String get wordBear;
+
+  /// No description provided for @wordPear.
+  ///
+  /// In en, this message translates to:
+  /// **'Pear'**
+  String get wordPear;
+
+  /// No description provided for @wordChair.
+  ///
+  /// In en, this message translates to:
+  /// **'Chair'**
+  String get wordChair;
+
+  /// No description provided for @wordHair.
+  ///
+  /// In en, this message translates to:
+  /// **'Hair'**
+  String get wordHair;
+
+  /// No description provided for @wordLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get wordLight;
+
+  /// No description provided for @wordKite.
+  ///
+  /// In en, this message translates to:
+  /// **'Kite'**
+  String get wordKite;
+
   /// No description provided for @viewProgress.
   ///
   /// In en, this message translates to:
@@ -146,6 +380,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today'**
   String get todayTitle;
+
+  /// No description provided for @todayDayOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {total}'**
+  String todayDayOfTotal(int day, int total);
 
   /// No description provided for @todayRecheck.
   ///
@@ -606,7 +846,7 @@ abstract class AppLocalizations {
   /// Sends the onboarding answers. First draft; needs native review.
   ///
   /// In en, this message translates to:
-  /// **'Finish'**
+  /// **'Save and finish'**
   String get onbSubmit;
 
   /// Title of the flow for a sibling. First draft; needs native review.
@@ -642,7 +882,7 @@ abstract class AppLocalizations {
   /// Consent intro. CONTENT: needs legal and native-speaker review. First draft; needs native review.
   ///
   /// In en, this message translates to:
-  /// **'Safar uses your answers only to choose activities for your child. You can change these choices later in settings.'**
+  /// **'Safar uses your answers to choose activities for your child. You can review these choices before you save.'**
   String get onbConsentIntro;
 
   /// Required consent. First draft; needs native review.

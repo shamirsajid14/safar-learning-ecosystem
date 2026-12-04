@@ -10,6 +10,131 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get loginPhoneLabel => 'موبائل نمبر';
+
+  @override
+  String get loginCodeLabel => 'اپنے پیغامات دیکھیں';
+
+  @override
+  String get loginCodeField => 'چھ ہندسوں کا کوڈ';
+
+  @override
+  String get loginSending => 'کوڈ بھیجا جا رہا ہے…';
+
+  @override
+  String get loginChecking => 'کوڈ کی جانچ ہو رہی ہے…';
+
+  @override
+  String get loginResend => 'کوڈ دوبارہ بھیجیں';
+
+  @override
+  String get loginResent =>
+      'نیا کوڈ بھیج دیا گیا ہے۔ تازہ ترین کوڈ استعمال کریں۔';
+
+  @override
+  String get onbSaving => 'جوابات محفوظ کیے جا رہے ہیں…';
+
+  @override
+  String get gameComplete => 'سرگرمی مکمل ہوئی';
+
+  @override
+  String get gameStopped => 'سرگرمی روک دی گئی';
+
+  @override
+  String get gamePaused => 'کھیل رکا ہوا ہے';
+
+  @override
+  String get settingsTitle => 'ترتیبات';
+
+  @override
+  String get syncTitle => 'ہم آہنگی';
+
+  @override
+  String get syncSending => 'محفوظ سرگرمی بھیجی جا رہی ہے…';
+
+  @override
+  String get syncClear => 'اس آلے پر بھیجنے کے لیے کچھ باقی نہیں ہے۔';
+
+  @override
+  String get syncHeld =>
+      'کچھ سرگرمی بھیجی نہیں جا سکی۔ یہ اب بھی اس آلے پر محفوظ ہے۔';
+
+  @override
+  String get syncPending =>
+      'سرگرمی اس آلے پر محفوظ ہے اور بھیجے جانے کا انتظار ہے۔';
+
+  @override
+  String get syncNow => 'ابھی بھیجیں';
+
+  @override
+  String get syncUnavailable =>
+      'سفر سرگرمی بھیج نہیں سکا۔ یہ اب بھی اس آلے پر محفوظ ہے۔';
+
+  @override
+  String get loadingLabel => 'لوڈ ہو رہا ہے…';
+
+  @override
+  String get todayNext => 'اب اگلی سرگرمی';
+
+  @override
+  String get todayStartConflict =>
+      'یہ کھیل پہلے سے شروع کی گئی درخواست سے ٹکرا رہا ہے۔ اپنے سرپرست سے مدد لیں۔';
+
+  @override
+  String get todayPlan => 'مشق کا منصوبہ';
+
+  @override
+  String get pondInstructions =>
+      'مچھلی نظر آئے تو دبائیں۔ اگر پتّا نظر آئے تو اگلی تصویر کا انتظار کریں۔';
+
+  @override
+  String get pondFish => 'مچھلی';
+
+  @override
+  String get pondLeaf => 'پتّا';
+
+  @override
+  String get wordInstructions =>
+      'انگریزی میں ایک لفظ سنیں، پھر اس سے ملتی ہوئی تصویر دبائیں۔';
+
+  @override
+  String get wordListen => 'سنیں';
+
+  @override
+  String get wordAudioError =>
+      'لفظ سنائی نہیں دے سکا۔ دوبارہ کوشش کے لیے سنیں دبائیں۔';
+
+  @override
+  String get wordCat => 'بلی';
+
+  @override
+  String get wordBat => 'چمگادڑ';
+
+  @override
+  String get wordCoat => 'کوٹ';
+
+  @override
+  String get wordGoat => 'بکری';
+
+  @override
+  String get wordBear => 'ریچھ';
+
+  @override
+  String get wordPear => 'ناشپاتی';
+
+  @override
+  String get wordChair => 'کرسی';
+
+  @override
+  String get wordHair => 'بال';
+
+  @override
+  String get wordLight => 'روشنی';
+
+  @override
+  String get wordKite => 'پتنگ';
+
+  @override
   String get viewProgress => 'پیش رفت دیکھیں';
 
   @override
@@ -35,6 +160,11 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get todayTitle => 'آج';
+
+  @override
+  String todayDayOfTotal(int day, int total) {
+    return '$total میں سے دن $day';
+  }
 
   @override
   String get todayRecheck => 'جائزے کی سرگرمیاں';
@@ -281,7 +411,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get onbSkip => 'چھوڑ دیں';
 
   @override
-  String get onbSubmit => 'مکمل کریں';
+  String get onbSubmit => 'محفوظ کریں اور مکمل کریں';
 
   @override
   String get onbAddChildTitle => 'بچہ شامل کریں';
@@ -301,7 +431,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get onbConsentIntro =>
-      'سفر آپ کے جوابات صرف آپ کے بچے کے لیے سرگرمیاں چننے میں استعمال کرتا ہے۔ آپ یہ انتخاب بعد میں سیٹنگز میں بدل سکتے ہیں۔';
+      'سفر آپ کے جوابات سے آپ کے بچے کے لیے سرگرمیاں چنتا ہے۔ آپ محفوظ کرنے سے پہلے اپنے انتخاب دیکھ سکتے ہیں۔';
 
   @override
   String get onbConsentTerms =>
@@ -614,6 +744,131 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   AppLocalizationsUrLatn() : super('ur_Latn');
 
   @override
+  String get loginPhoneLabel => 'Mobile number';
+
+  @override
+  String get loginCodeLabel => 'Apne paighaam dekhein';
+
+  @override
+  String get loginCodeField => '6 hindson ka code';
+
+  @override
+  String get loginSending => 'Code bheja ja raha hai…';
+
+  @override
+  String get loginChecking => 'Code check ho raha hai…';
+
+  @override
+  String get loginResend => 'Code dobara bhejein';
+
+  @override
+  String get loginResent =>
+      'Naya code bhej diya gaya hai. Naya wala code istemal karein.';
+
+  @override
+  String get onbSaving => 'Jawabat mehfooz kiye ja rahe hain…';
+
+  @override
+  String get gameComplete => 'Sargarmi mukammal hui';
+
+  @override
+  String get gameStopped => 'Sargarmi rok di gayi';
+
+  @override
+  String get gamePaused => 'Khel ruka hua hai';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String get syncSending => 'Mehfooz sargarmi bheji ja rahi hai…';
+
+  @override
+  String get syncClear => 'Is device par bhejne ke liye kuch baqi nahi hai.';
+
+  @override
+  String get syncHeld =>
+      'Kuch sargarmi bheji nahi ja saki. Yeh ab bhi is device par mehfooz hai.';
+
+  @override
+  String get syncPending =>
+      'Sargarmi is device par mehfooz hai aur bheje jane ka intezar hai.';
+
+  @override
+  String get syncNow => 'Abhi bhejein';
+
+  @override
+  String get syncUnavailable =>
+      'Safar sargarmi bhej nahi saka. Yeh ab bhi is device par mehfooz hai.';
+
+  @override
+  String get loadingLabel => 'Load ho raha hai…';
+
+  @override
+  String get todayNext => 'Ab agli sargarmi';
+
+  @override
+  String get todayStartConflict =>
+      'Yeh khel pehle se shuru ki gayi darkhwast se takra raha hai. Apne sarparast se madad lein.';
+
+  @override
+  String get todayPlan => 'Mashq ka mansooba';
+
+  @override
+  String get pondInstructions =>
+      'Machhli nazar aaye to dabayein. Agar patta nazar aaye to agli tasveer ka intezar karein.';
+
+  @override
+  String get pondFish => 'Machhli';
+
+  @override
+  String get pondLeaf => 'Patta';
+
+  @override
+  String get wordInstructions =>
+      'Angrezi mein aik lafz sunein, phir us se milti hui tasveer dabayein.';
+
+  @override
+  String get wordListen => 'Sunein';
+
+  @override
+  String get wordAudioError =>
+      'Lafz sunai nahi de saka. Dobara koshish ke liye Sunein dabayein.';
+
+  @override
+  String get wordCat => 'Billi';
+
+  @override
+  String get wordBat => 'Chamgadar';
+
+  @override
+  String get wordCoat => 'Coat';
+
+  @override
+  String get wordGoat => 'Bakri';
+
+  @override
+  String get wordBear => 'Reechh';
+
+  @override
+  String get wordPear => 'Nashpati';
+
+  @override
+  String get wordChair => 'Kursi';
+
+  @override
+  String get wordHair => 'Baal';
+
+  @override
+  String get wordLight => 'Roshni';
+
+  @override
+  String get wordKite => 'Patang';
+
+  @override
   String get viewProgress => 'Pesh raft dekhein';
 
   @override
@@ -639,6 +894,11 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get todayTitle => 'Aaj';
+
+  @override
+  String todayDayOfTotal(int day, int total) {
+    return '$total mein se din $day';
+  }
 
   @override
   String get todayRecheck => 'Jaizay ki sargarmiyan';
@@ -887,7 +1147,7 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String get onbSkip => 'Chhor dein';
 
   @override
-  String get onbSubmit => 'Mukammal karein';
+  String get onbSubmit => 'Mehfooz karein aur mukammal karein';
 
   @override
   String get onbAddChildTitle => 'Bacha shamil karein';
@@ -907,7 +1167,7 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get onbConsentIntro =>
-      'Safar aap ke jawabat sirf aap ke bachay ke liye sargarmiyan chunne mein istemal karta hai. Aap yeh intikhab baad mein settings mein badal sakte hain.';
+      'Safar aap ke jawabat se aap ke bachay ke liye sargarmiyan chunta hai. Aap mehfooz karne se pehle apne intikhab dekh sakte hain.';
 
   @override
   String get onbConsentTerms =>

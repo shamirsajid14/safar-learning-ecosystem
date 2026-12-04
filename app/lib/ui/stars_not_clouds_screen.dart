@@ -8,7 +8,10 @@ import 'package:uuid/uuid.dart';
 import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'activity_page.dart';
+import 'color_blocks_page.dart';
 import 'common.dart';
+import 'safar_theme.dart';
 
 const starsNotClouds = 'stars_not_clouds';
 const _starsTrialCount = 80;
@@ -57,6 +60,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
   Timer? _timer;
   int _index = 0;
   bool _ready = true;
+  bool _paused = false;
   bool _showing = false;
   bool _saving = false;
   bool _done = false;
@@ -94,6 +98,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
       _timer?.cancel();
       _clock.stop();
       setState(() {
+        _paused = _paused || !_ready;
         _ready = true;
         _showing = false;
       });
@@ -229,76 +234,96 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
           _quit();
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.starsTitle),
-          automaticallyImplyLeading: false,
-        ),
-        body: PageBody(
-          children: [
-            if (_done) ...[
-              Text(
-                l10n.starsEffort,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              BigButton(
-                key: const Key('stars-finish'),
-                label: l10n.todayBack,
-                onPressed: _leave,
-              ),
-            ] else if (_unsaved != null && !_saving) ...[
-              Text(l10n.starsStorageError),
-              const SizedBox(height: 16),
-              BigButton(
-                label: l10n.tryAgain,
-                onPressed: () => _save(_unsaved!),
-              ),
-            ] else if (_ready && !_saving) ...[
-              Text(
-                l10n.starsInstructions,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              BigButton(
-                key: const Key('stars-start'),
-                label: _answered.isEmpty ? l10n.starsReady : l10n.todayContinue,
-                onPressed: _showTrial,
-              ),
-            ] else
-              Center(
-                child: SizedBox(
-                  width: 240,
-                  height: 160,
-                  child: _showing
-                      ? FilledButton.tonal(
-                          key: const Key('stars-target'),
-                          onPressed: () => _respond(true),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                isStar ? Icons.star_rounded : Icons.cloud,
-                                size: 70,
-                              ),
-                              Semantics(liveRegion: true, child: Text(target)),
-                            ],
-                          ),
-                        )
-                      : Center(child: Text(l10n.starsWait)),
+      child: _done || (_ready && !_saving) || (_unsaved != null && !_saving)
+          ? ActivityPage(
+              title: _done
+                  ? (_quitRequested ? l10n.gameStopped : l10n.gameComplete)
+                  : l10n.starsTitle,
+              icon: _done ? Icons.check_rounded : Icons.star_rounded,
+              color: SafarColors.peach,
+              children: [
+                if (_done) ...[
+                  Text(l10n.starsEffort, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  BigButton(
+                    key: const Key('stars-finish'),
+                    label: l10n.todayBack,
+                    onPressed: _leave,
+                  ),
+                ] else if (_unsaved != null) ...[
+                  SafarNotice(l10n.starsStorageError, error: true),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: l10n.tryAgain,
+                    onPressed: () => _save(_unsaved!),
+                  ),
+                ] else ...[
+                  if (_paused)
+                    Text(l10n.gamePaused, textAlign: TextAlign.center),
+                  Text(l10n.starsInstructions, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  BigButton(
+                    key: const Key('stars-start'),
+                    label: _answered.isEmpty && !_paused
+                        ? l10n.starsReady
+                        : l10n.todayContinue,
+                    onPressed: _showTrial,
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    key: const Key('stars-stop'),
+                    onPressed: _quit,
+                    child: Text(l10n.starsStop),
+                  ),
+                ],
+              ],
+            )
+          : Theme(
+              data: SafarTheme.trial,
+              child: Scaffold(
+                appBar: AppBar(
+                  title: Text(l10n.starsTitle),
+                  automaticallyImplyLeading: false,
+                ),
+                body: PageBody(
+                  children: [
+                    Center(
+                      child: SizedBox(
+                        width: 240,
+                        height: 160,
+                        child: _showing
+                            ? FilledButton.tonal(
+                                key: const Key('stars-target'),
+                                onPressed: () => _respond(true),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      isStar ? Icons.star_rounded : Icons.cloud,
+                                      size: 70,
+                                    ),
+                                    Semantics(
+                                      liveRegion: true,
+                                      child: Text(target),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : Center(child: Text(l10n.starsWait)),
+                      ),
+                    ),
+                    if (_unsaved == null) ...[
+                      const SizedBox(height: 24),
+                      OutlinedButton(
+                        key: const Key('stars-stop'),
+                        onPressed: _saving ? null : _quit,
+                        child: Text(l10n.starsStop),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            if (!_done && _unsaved == null) ...[
-              const SizedBox(height: 24),
-              OutlinedButton(
-                key: const Key('stars-stop'),
-                onPressed: _saving ? null : _quit,
-                child: Text(l10n.starsStop),
-              ),
-            ],
-          ],
-        ),
-      ),
+            ),
     );
   }
 

@@ -308,6 +308,7 @@ class OnboardingController extends ChangeNotifier {
   /// are remembered for adding a sibling. On a 422 the messages are placed next to
   /// their questions and the flow jumps to the first one.
   Future<OnboardingResult?> submit({required String locale}) async {
+    if (submitStatus == SubmitStatus.submitting) return null;
     final firstIncomplete = steps.where((s) => issueFor(s) != null);
     if (firstIncomplete.isNotEmpty) {
       goTo(firstIncomplete.first);

@@ -5,6 +5,7 @@ import 'l10n/gen/app_localizations.dart';
 import 'services.dart';
 import 'ui/children_gate.dart';
 import 'ui/login_screens.dart';
+import 'ui/safar_theme.dart';
 
 class SafarApp extends StatefulWidget {
   const SafarApp({super.key, required this.services});
@@ -45,11 +46,9 @@ class _SafarAppState extends State<SafarApp> {
             locale: language.locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: ThemeData(
-              colorSchemeSeed: const Color(0xFF2E7D6B),
-              useMaterial3: true,
-              visualDensity: VisualDensity.comfortable,
-            ),
+            theme: language.textDirection == TextDirection.rtl
+                ? SafarTheme.urdu
+                : SafarTheme.latin,
             // Roman Urdu shares the language code `ur`, which Flutter lays out
             // right-to-left; the chosen language sets the direction instead.
             builder: (context, child) => Directionality(

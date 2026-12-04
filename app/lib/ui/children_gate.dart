@@ -3,15 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
+import '../auth/auth_controller.dart';
 import '../children_controller.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../onboarding/onboarding_controller.dart';
 import '../services.dart';
 import 'avatar_badge.dart';
+import 'color_blocks_page.dart';
 import 'common.dart';
 import 'home_screen.dart';
 import 'onboarding/labels.dart';
 import 'onboarding/onboarding_flow.dart';
+import 'safar_theme.dart';
+import 'settings_screen.dart';
 import 'week1_progress_screen.dart';
 
 /// After sign-in: onboarding when there are no children yet, otherwise "who is
@@ -35,7 +39,15 @@ class ChildrenGate extends StatelessWidget {
               );
             }
           case ChildrenStatus.failed:
-            return _LoadFailed(onRetry: children.refresh);
+            return _LoadFailed(
+              onRetry: () async {
+                final auth = services.auth;
+                if (auth.user == null) await auth.restore();
+                if (auth.status == AuthStatus.signedIn) {
+                  await children.refresh();
+                }
+              },
+            );
           case ChildrenStatus.loaded:
             break;
         }
@@ -60,18 +72,18 @@ class _LoadFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        actions: const [LanguageSwitch(), SizedBox(width: 8)],
-      ),
-      body: PageBody(
+    return ColorBlocksPage(
+      title: l10n.appTitle,
+      maxWidth: 520,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          const SafarMark(Icons.cloud_off_rounded, SafarColors.peach),
+          const SizedBox(height: 16),
+          SafarNotice(
             l10n.errorNoConnection,
             key: const Key('children-failed'),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
+            error: true,
           ),
           const SizedBox(height: 24),
           BigButton(label: l10n.tryAgain, onPressed: onRetry),
@@ -143,7 +155,7 @@ class _OnboardingHostState extends State<OnboardingHost> {
       _controller!.answers.homeLanguages,
     );
     await services.children.refresh();
-    widget.onDone();
+    if (mounted) widget.onDone();
   }
 
   @override
@@ -200,71 +212,75 @@ class ChildPickerScreen extends StatelessWidget {
     Services services,
   ) {
     final kids = services.children.children;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.pickerTitle),
-        actions: const [LanguageSwitch(), SizedBox(width: 8)],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    const colors = [SafarColors.mint, SafarColors.peach, SafarColors.lavender];
+    return ColorBlocksPage(
+      title: l10n.pickerTitle,
+      body: Column(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final tileWidth = width < 500 ? width : (width - 16) / 2;
+              return Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 16,
+                runSpacing: 16,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 16,
-                    runSpacing: 16,
-                    children: [
-                      for (final child in kids)
-                        _ChildCard(
-                          child: child,
-                          onTap: () => services.children.play(child),
-                          onProgress: services.auth.user?.role == 'guardian'
-                              ? () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        Week1ProgressScreen(child: child),
-                                  ),
-                                )
-                              : null,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  OutlinedButton.icon(
-                    key: const Key('add-child'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(64),
-                      textStyle: const TextStyle(fontSize: 20),
+                  for (final (index, child) in kids.indexed)
+                    SizedBox(
+                      width: tileWidth,
+                      child: _ChildCard(
+                        child: child,
+                        color: colors[index % colors.length],
+                        onTap: () => services.children.play(child),
+                        onProgress: services.auth.user?.role == 'guardian'
+                            ? () => openWeek1Progress(context, child)
+                            : null,
+                      ),
                     ),
-                    icon: const Icon(Icons.add),
-                    label: Text(l10n.pickerAddChild),
-                    onPressed: () => _addChild(context),
-                  ),
-                  const SizedBox(height: 16),
-                  TextButton(
-                    key: const Key('picker-sign-out'),
-                    onPressed: services.auth.signOut,
-                    child: Text(l10n.signOut),
-                  ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
-        ),
+          const SizedBox(height: 24),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('add-child'),
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l10n.pickerAddChild),
+                onPressed: () => _addChild(context),
+              ),
+              TextButton(
+                onPressed: () => openSettings(context),
+                child: Text(l10n.settingsTitle),
+              ),
+              TextButton(
+                key: const Key('picker-sign-out'),
+                onPressed: services.auth.signOut,
+                child: Text(l10n.signOut),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
 class _ChildCard extends StatelessWidget {
-  const _ChildCard({required this.child, required this.onTap, this.onProgress});
+  const _ChildCard({
+    required this.child,
+    required this.color,
+    required this.onTap,
+    this.onProgress,
+  });
 
   final ChildSummary child;
+  final Color color;
   final VoidCallback onTap;
   final VoidCallback? onProgress;
 
@@ -272,45 +288,58 @@ class _ChildCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 200,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            InkWell(
-              key: Key('child-${child.id}'),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    AvatarBadge(avatar: child.avatar, size: 88),
-                    const SizedBox(height: 12),
-                    Text(
-                      child.name,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge,
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: Key('child-${child.id}'),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  AvatarBadge(avatar: child.avatar, size: 68, monochrome: true),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(child.name, style: theme.textTheme.titleLarge),
+                        Text(l10n.ageBandLabel(child.ageBand)),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.ageBandLabel(child.ageBand),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: SafarColors.navy,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (onProgress != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FilledButton.icon(
+                  key: Key('view-progress-${child.id}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SafarColors.ivory,
+                    foregroundColor: SafarColors.navy,
+                  ),
+                  icon: const Icon(Icons.bar_chart_rounded),
+                  onPressed: onProgress,
+                  label: Text(l10n.viewProgress, textAlign: TextAlign.center),
                 ),
               ),
             ),
-            if (onProgress != null)
-              TextButton(
-                key: Key('view-progress-${child.id}'),
-                onPressed: onProgress,
-                child: Text(l10n.viewProgress, textAlign: TextAlign.center),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }

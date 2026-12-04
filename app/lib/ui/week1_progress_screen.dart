@@ -3,7 +3,16 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'color_blocks_page.dart';
 import 'common.dart';
+import 'safar_theme.dart';
+import 'settings_screen.dart';
+
+void openWeek1Progress(BuildContext context, ChildSummary child) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => Week1ProgressScreen(child: child)),
+  );
+}
 
 class Week1ProgressScreen extends StatefulWidget {
   const Week1ProgressScreen({super.key, required this.child});
@@ -29,22 +38,29 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.week1ProgressTitle),
-        actions: const [LanguageSwitch()],
-      ),
+    final queue = ServicesScope.of(context).queue;
+    return ColorBlocksPage(
+      title: l10n.week1ProgressTitle,
+      subtitle: Text(widget.child.name),
+      onBack: Navigator.of(context).pop,
       body: FutureBuilder<Week1Progress>(
         future: _progress,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: l10n.loadingLabel,
+              ),
+            );
           }
           if (snapshot.hasError) {
-            return PageBody(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(apiErrorMessage(l10n, snapshot.error!)),
+                SafarNotice(
+                  apiErrorMessage(l10n, snapshot.error!),
+                  error: true,
+                ),
                 const SizedBox(height: 16),
                 BigButton(
                   label: l10n.tryAgain,
@@ -56,17 +72,23 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
             );
           }
           final progress = snapshot.requireData;
-          return PageBody(
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.child.name, style: theme.textTheme.headlineSmall),
               if (progress.completedDayIndices.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(l10n.week1NoDays),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SafarPanel(
+                    color: SafarColors.lavender,
+                    child: Text(l10n.week1NoDays),
+                  ),
                 ),
-              const SizedBox(height: 16),
               for (var day = 1; day <= progress.totalDays; day++)
                 Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  color: progress.completedDayIndices.contains(day)
+                      ? SafarColors.mint
+                      : SafarColors.paper,
                   child: ListTile(
                     key: Key('progress-day-$day'),
                     leading: Icon(
@@ -82,6 +104,7 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
                     ),
                   ),
                 ),
+              if (queue != null) SyncStatusPanel(queue: queue),
             ],
           );
         },

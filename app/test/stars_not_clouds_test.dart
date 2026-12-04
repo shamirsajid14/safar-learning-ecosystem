@@ -62,25 +62,31 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('stars-target')), findsOneWidget);
 
-      Future<void> waitForSaved(int count) async {
-        for (var i = 0; i < 20 && queue.pendingCount < count; i++) {
+      final stop = find.byKey(const Key('stars-stop'));
+      final finish = find.byKey(const Key('stars-finish'));
+      Future<void> waitForSaved(int count, Finder nextControl) async {
+        for (var i = 0; i < 100; i++) {
+          if (queue.pendingCount == count &&
+              nextControl.evaluate().isNotEmpty) {
+            return;
+          }
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 10)),
           );
-          await tester.pump(const Duration(milliseconds: 20));
+          await tester.pump();
         }
         expect(queue.pendingCount, count);
+        expect(nextControl, findsOneWidget);
       }
 
       await tester.pump(const Duration(milliseconds: 750));
-      await waitForSaved(1);
+      await waitForSaved(1, stop);
       expect((await tester.runAsync(queue.syncNow))!.ok, isFalse);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await waitForSaved(2);
-      await tester.tap(find.byKey(const Key('stars-stop')));
-      await waitForSaved(3);
-      expect(find.byKey(const Key('stars-finish')), findsOneWidget);
+      await waitForSaved(2, stop);
+      await tester.tap(stop);
+      await waitForSaved(3, finish);
       expect(tester.takeException(), isNull);
 
       online = true;
@@ -106,6 +112,7 @@ void main() {
       final ids = received.map((e) => e['event_id'] as String).toSet();
       expect(ids.length, 3);
       expect(ids.every((id) => Uuid.isValidUUID(fromString: id)), isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 }

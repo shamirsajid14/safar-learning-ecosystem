@@ -10,6 +10,130 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get loginPhoneLabel => 'Mobile number';
+
+  @override
+  String get loginCodeLabel => 'Check your messages';
+
+  @override
+  String get loginCodeField => '6-digit code';
+
+  @override
+  String get loginSending => 'Sending code…';
+
+  @override
+  String get loginChecking => 'Checking code…';
+
+  @override
+  String get loginResend => 'Resend code';
+
+  @override
+  String get loginResent => 'A new code was sent. Use the latest code.';
+
+  @override
+  String get onbSaving => 'Saving answers…';
+
+  @override
+  String get gameComplete => 'Activity finished';
+
+  @override
+  String get gameStopped => 'Activity stopped';
+
+  @override
+  String get gamePaused => 'Game paused';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String get syncSending => 'Syncing saved activity…';
+
+  @override
+  String get syncClear => 'Nothing is waiting to sync on this device.';
+
+  @override
+  String get syncHeld =>
+      'Some activity could not be sent. It is still on this device.';
+
+  @override
+  String get syncPending =>
+      'Activity is saved on this device and waiting to sync.';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncUnavailable =>
+      'Safar couldn’t sync. Your activity is still on this device.';
+
+  @override
+  String get loadingLabel => 'Loading…';
+
+  @override
+  String get todayNext => 'Up next';
+
+  @override
+  String get todayStartConflict =>
+      'This start request conflicts with an earlier one. Ask a guardian for help.';
+
+  @override
+  String get todayPlan => 'Practice plan';
+
+  @override
+  String get pondInstructions =>
+      'Tap when you see a fish. If you see a leaf, wait quietly for the next picture.';
+
+  @override
+  String get pondFish => 'Fish';
+
+  @override
+  String get pondLeaf => 'Leaf';
+
+  @override
+  String get wordInstructions =>
+      'Listen to a word in English, then tap the picture that matches it.';
+
+  @override
+  String get wordListen => 'Listen';
+
+  @override
+  String get wordAudioError =>
+      'The word could not play. Tap Listen to try again.';
+
+  @override
+  String get wordCat => 'Cat';
+
+  @override
+  String get wordBat => 'Bat';
+
+  @override
+  String get wordCoat => 'Coat';
+
+  @override
+  String get wordGoat => 'Goat';
+
+  @override
+  String get wordBear => 'Bear';
+
+  @override
+  String get wordPear => 'Pear';
+
+  @override
+  String get wordChair => 'Chair';
+
+  @override
+  String get wordHair => 'Hair';
+
+  @override
+  String get wordLight => 'Light';
+
+  @override
+  String get wordKite => 'Kite';
+
+  @override
   String get viewProgress => 'View progress';
 
   @override
@@ -35,6 +159,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayTitle => 'Today';
+
+  @override
+  String todayDayOfTotal(int day, int total) {
+    return 'Day $day of $total';
+  }
 
   @override
   String get todayRecheck => 'Check-in activities';
@@ -282,7 +411,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbSkip => 'Skip';
 
   @override
-  String get onbSubmit => 'Finish';
+  String get onbSubmit => 'Save and finish';
 
   @override
   String get onbAddChildTitle => 'Add a child';
@@ -302,7 +431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbConsentIntro =>
-      'Safar uses your answers only to choose activities for your child. You can change these choices later in settings.';
+      'Safar uses your answers to choose activities for your child. You can review these choices before you save.';
 
   @override
   String get onbConsentTerms =>

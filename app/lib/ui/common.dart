@@ -40,11 +40,13 @@ class BigButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.busy = false,
+    this.busyLabel,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
+  final String? busyLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -54,12 +56,26 @@ class BigButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(72),
         textStyle: Theme.of(context).textTheme.titleLarge,
       ),
-      child: busy
+      child: !busy
+          ? Text(label)
+          : busyLabel == null
           ? const SizedBox.square(
               dimension: 28,
               child: CircularProgressIndicator(strokeWidth: 3),
             )
-          : Text(label),
+          : Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                const SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+                Semantics(liveRegion: true, child: Text(busyLabel!)),
+              ],
+            ),
     );
   }
 }

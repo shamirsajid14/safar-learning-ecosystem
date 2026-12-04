@@ -93,6 +93,29 @@ void main() {
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
   });
 
+  testWidgets('a stalled OTP request clears the spinner and can be retried', (
+    tester,
+  ) async {
+    final h = AppHarness(publicRequestTimeout: const Duration(seconds: 1));
+    await h.pump(tester);
+    h.http.latency = const Duration(seconds: 2);
+    await tester.enterText(find.byKey(const Key('phone-field')), '03001234567');
+    await tester.tap(find.byKey(const Key('send-code')));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining("Can't reach Safar"), findsOneWidget);
+    expect(h.http.requests.length, 1);
+
+    h.http.latency = Duration.zero;
+    await tester.tap(find.byKey(const Key('send-code')));
+    await h.settle(tester);
+    expect(find.byKey(const Key('code-field')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('"use a different number" goes back to the phone screen', (
     tester,
   ) async {
@@ -104,6 +127,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('phone-field')), findsOneWidget);
+  });
+
+  testWidgets('resend keeps a typed code on failure and clears it on success', (
+    tester,
+  ) async {
+    final h = AppHarness();
+    await h.pump(tester);
+    await _enterPhoneAndSend(tester, '03001234567');
+    final code = find.byKey(const Key('code-field'));
+    final resend = find.byKey(const Key('resend-code'));
+    await tester.enterText(code, '123456');
+    h.http.on('POST', '/auth/otp/request', (_) => const FakeResponse.offline());
+    await tester.ensureVisible(resend);
+    await tester.tap(resend);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(code).controller!.text, '123456');
+    expect(find.textContaining("Can't reach Safar"), findsOneWidget);
+
+    h.http.on(
+      'POST',
+      '/auth/otp/request',
+      (_) => const FakeResponse(200, {'sent': true, 'dev_code': '321654'}),
+    );
+    await tester.ensureVisible(resend);
+    await tester.tap(resend);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(code).controller!.text, isEmpty);
+    expect(find.textContaining('321654'), findsOneWidget);
+    expect(
+      find.text('A new code was sent. Use the latest code.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Urdu is right-to-left; Roman Urdu is left-to-right', (

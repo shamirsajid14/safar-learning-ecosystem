@@ -83,12 +83,16 @@ Map<String, dynamic> childJson(String id, String name, {String? avatar}) => {
 
 /// The whole app over a fake backend, with in-memory stores.
 class AppHarness {
-  AppHarness({bool signedIn = false}) {
+  AppHarness({
+    bool signedIn = false,
+    this.publicRequestTimeout = const Duration(seconds: 25),
+  }) {
     api = ApiClient(
       baseUrl: 'http://backend.test',
       tokenStore: tokens,
       onSessionEnded: () => auth.handleSessionEnded(),
       dio: Dio()..httpClientAdapter = http,
+      publicRequestTimeout: publicRequestTimeout,
     );
     auth = AuthController(api: api, tokenStore: tokens);
     children = ChildrenController(api: api);
@@ -163,6 +167,7 @@ class AppHarness {
   }
 
   final http = FakeHttpAdapter();
+  final Duration publicRequestTimeout;
   final tokens = MemoryTokenStore();
   final languages = MemoryLanguageStore();
   final onboardingStore = MemoryOnboardingStore();

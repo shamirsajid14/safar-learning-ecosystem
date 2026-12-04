@@ -1,4 +1,43 @@
 {
+  "loginPhoneLabel": "Mobile number",
+  "loginCodeLabel": "Check your messages",
+  "loginCodeField": "6-digit code",
+  "loginSending": "Sending code…",
+  "loginChecking": "Checking code…",
+  "loginResend": "Resend code",
+  "loginResent": "A new code was sent. Use the latest code.",
+  "onbSaving": "Saving answers…",
+  "gameComplete": "Activity finished",
+  "gameStopped": "Activity stopped",
+  "gamePaused": "Game paused",
+  "settingsTitle": "Settings",
+  "syncTitle": "Sync",
+  "syncSending": "Syncing saved activity…",
+  "syncClear": "Nothing is waiting to sync on this device.",
+  "syncHeld": "Some activity could not be sent. It is still on this device.",
+  "syncPending": "Activity is saved on this device and waiting to sync.",
+  "syncNow": "Sync now",
+  "syncUnavailable": "Safar couldn’t sync. Your activity is still on this device.",
+  "loadingLabel": "Loading…",
+  "todayNext": "Up next",
+  "todayStartConflict": "This start request conflicts with an earlier one. Ask a guardian for help.",
+  "todayPlan": "Practice plan",
+  "pondInstructions": "Tap when you see a fish. If you see a leaf, wait quietly for the next picture.",
+  "pondFish": "Fish",
+  "pondLeaf": "Leaf",
+  "wordInstructions": "Listen to a word in English, then tap the picture that matches it.",
+  "wordListen": "Listen",
+  "wordAudioError": "The word could not play. Tap Listen to try again.",
+  "wordCat": "Cat",
+  "wordBat": "Bat",
+  "wordCoat": "Coat",
+  "wordGoat": "Goat",
+  "wordBear": "Bear",
+  "wordPear": "Pear",
+  "wordChair": "Chair",
+  "wordHair": "Hair",
+  "wordLight": "Light",
+  "wordKite": "Kite",
   "viewProgress": "View progress",
   "week1ProgressTitle": "Week 1 progress",
   "week1NoDays": "No days completed yet.",
@@ -8,6 +47,13 @@
   "week1NotComplete": "Not completed yet",
   "onbSchoolNotFound": "That school is no longer available. Choose another or enter its name.",
   "todayTitle": "Today",
+  "todayDayOfTotal": "Day {day} of {total}",
+  "@todayDayOfTotal": {
+    "placeholders": {
+      "day": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "todayRecheck": "Check-in activities",
   "todayNoActivities": "There are no activities to play right now.",
   "todayReoffers": "Try again if you like",
@@ -219,7 +265,7 @@
   "@onbSkip": {
     "description": "Skips an optional question. First draft; needs native review."
   },
-  "onbSubmit": "Finish",
+  "onbSubmit": "Save and finish",
   "@onbSubmit": {
     "description": "Sends the onboarding answers. First draft; needs native review."
   },
@@ -243,7 +289,7 @@
   "@onbConsentTitle": {
     "description": "Consent screen title. First draft; needs native review."
   },
-  "onbConsentIntro": "Safar uses your answers only to choose activities for your child. You can change these choices later in settings.",
+  "onbConsentIntro": "Safar uses your answers to choose activities for your child. You can review these choices before you save.",
   "@onbConsentIntro": {
     "description": "Consent intro. CONTENT: needs legal and native-speaker review. First draft; needs native review."
   },

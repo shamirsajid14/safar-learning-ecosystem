@@ -143,4 +143,93 @@ void main() {
     expect(find.text('Done for now'), findsOneWidget);
     expect(find.byKey(const Key('play-stars_not_clouds')), findsNothing);
   });
+
+  testWidgets('lost session and run responses keep each key and payload', (
+    tester,
+  ) async {
+    const runId = 'cc09de21-83de-4ed1-a05a-40f98882cca5';
+    final store = (await tester.runAsync(
+      () => EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+    ))!;
+    final h = AppHarness(signedIn: true);
+    h.queue = EventQueue(store: store, send: h.api.postEventBatch);
+    addTearDown(() async {
+      h.queue!.dispose();
+      await store.close();
+    });
+    h.serverChildren.add(childJson('child', 'Ali'));
+    final sessions = <RecordedRequest>[];
+    final runs = <RecordedRequest>[];
+    h.http
+      ..on(
+        'GET',
+        '/children/child/today',
+        (_) => const FakeResponse(200, schedule),
+      )
+      ..on('POST', '/sessions', (request) {
+        sessions.add(request);
+        return sessions.length == 1
+            ? const FakeResponse.offline()
+            : const FakeResponse(201, {'id': 'original-session'});
+      })
+      ..on('POST', '/activity-runs', (request) {
+        runs.add(request);
+        return switch (runs.length) {
+          1 => const FakeResponse.offline(),
+          2 => const FakeResponse(409),
+          _ => const FakeResponse(201, {'id': runId}),
+        };
+      });
+
+    await h.pump(tester);
+    Future<void> tap(Key key, {bool opensMood = false}) async {
+      final finder = find.byKey(key);
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      if (opensMood) {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+      } else {
+        await h.settle(tester);
+      }
+    }
+
+    await tap(const Key('child-child'));
+    await tap(const Key('play-stars_not_clouds'), opensMood: true);
+    await tap(const Key('mood-1'));
+    expect(sessions, hasLength(1));
+    await tap(const Key('play-stars_not_clouds'));
+    expect(sessions, hasLength(2));
+    expect(runs, hasLength(1));
+    await tap(const Key('change-child'));
+    await tap(const Key('child-child'));
+    const retry = Key('retry-start-run');
+    await tap(retry);
+    expect(
+      find.textContaining('conflicts with an earlier one'),
+      findsOneWidget,
+    );
+    expect(find.byType(StarsNotCloudsScreen), findsNothing);
+    expect(runs, hasLength(2));
+    await tap(retry);
+
+    String? keyOf(RecordedRequest request) =>
+        request.headers['Idempotency-Key'] as String?;
+    expect(keyOf(sessions.first), isNotNull);
+    expect(keyOf(sessions.last), keyOf(sessions.first));
+    expect(sessions.last.data, sessions.first.data);
+    expect(keyOf(runs.first), isNotNull);
+    expect(keyOf(runs.first), isNot(keyOf(sessions.first)));
+    for (final run in runs.skip(1)) {
+      expect(keyOf(run), keyOf(runs.first));
+      expect(run.data, runs.first.data);
+    }
+    final game = tester.widget<StarsNotCloudsScreen>(
+      find.byType(StarsNotCloudsScreen),
+    );
+    expect(game.runId, runId);
+    expect(game.sessionId, 'original-session');
+    expect(game.trialOrder, (runs.first.data as Map)['trial_order']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

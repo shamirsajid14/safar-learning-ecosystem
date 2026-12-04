@@ -270,6 +270,8 @@ class TodaySchedule {
     this.reoffer, {
     this.finishedActivities = const [],
     this.resumableRun,
+    this.planId,
+    this.recheckSequence,
   });
 
   final String phase;
@@ -278,12 +280,16 @@ class TodaySchedule {
   final List<String> reoffer;
   final List<String> finishedActivities;
   final ResumableRun? resumableRun;
+  final String? planId;
+  final int? recheckSequence;
 
   factory TodaySchedule.fromJson(Map<String, dynamic> json) => TodaySchedule(
     json['phase'] as String,
     json['day_index'] as int?,
     List<String>.from(json['activities'] as List),
     List<String>.from((json['reoffer'] as List?) ?? const []),
+    planId: json['plan_id'] as String?,
+    recheckSequence: json['recheck_sequence'] as int?,
     finishedActivities: List<String>.from(
       (json['finished_activities'] as List?) ?? const [],
     ),
