@@ -243,6 +243,35 @@ class ApiClient {
     await _authed((o) => _dio.get('/children/$childId/today', options: o)),
   );
 
+  /// `GET /children/{childId}/plan` — returns `null` when no active plan exists yet (404).
+  Future<PracticePlan?> plan(String childId) async {
+    try {
+      return PracticePlan.fromJson(
+        await _authed((o) => _dio.get('/children/$childId/plan', options: o)),
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// `GET /catalog/activities/{activity}` — fetches the latest manifest, or a
+  /// specific pinned `contentVersion` when resuming an active run.
+  Future<ActivityManifest> activityManifest(
+    String activity, {
+    String? contentVersion,
+  }) async => ActivityManifest.fromJson(
+    await _authed(
+      (o) => _dio.get(
+        '/catalog/activities/$activity',
+        queryParameters: contentVersion == null
+            ? null
+            : {'content_version': contentVersion},
+        options: o,
+      ),
+    ),
+  );
+
   Future<String> startSession(String childId, int? mood) async {
     final data = await postJson('/sessions', {
       'child_id': childId,
@@ -293,6 +322,33 @@ class ApiClient {
     final data = await postJson('/onboarding', body);
     return OnboardingResult.fromJson(data);
   }
+
+  /// `PATCH /children/{childId}`. A 422 carries [ApiException.fieldErrors].
+  Future<Map<String, dynamic>> updateChild(
+    String childId,
+    Map<String, dynamic> patch,
+  ) =>
+      _authed((o) => _dio.patch('/children/$childId', data: patch, options: o));
+
+  /// `POST /children/{childId}/consent`.
+  Future<Map<String, dynamic>> updateConsent(
+    String childId, {
+    required bool audio,
+    required bool video,
+    required bool teacherShare,
+    String version = '1.0',
+  }) => _authed(
+    (o) => _dio.post(
+      '/children/$childId/consent',
+      data: {
+        'version': version,
+        'audio': audio,
+        'video': video,
+        'teacher_share': teacherShare,
+      },
+      options: o,
+    ),
+  );
 
   /// Trades the refresh token for a new pair now. Concurrent callers share one
   /// request. [staleAccessToken] is the access token the caller found wanting: if

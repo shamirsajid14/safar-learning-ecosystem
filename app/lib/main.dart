@@ -8,6 +8,7 @@ import 'app.dart';
 import 'auth/auth_controller.dart';
 import 'auth/token_store.dart';
 import 'children_controller.dart';
+import 'comfort_controller.dart';
 import 'config.dart';
 import 'events/browser_event_store.dart';
 import 'events/event_queue.dart';
@@ -28,6 +29,7 @@ Future<Services> createServices(
   TokenStore? tokenStore,
   LanguageStore? languageStore,
   OnboardingStore? onboardingStore,
+  ComfortStore? comfortStore,
   String? queueDbPath,
 }) async {
   final tokens = tokenStore ?? SecureTokenStore();
@@ -42,6 +44,10 @@ Future<Services> createServices(
     store: languageStore ?? const SecureLanguageStore(),
   );
   await locale.load();
+  final comfort = ComfortController(
+    store: comfortStore ?? const SecureComfortStore(),
+  );
+  await comfort.load();
   final children = ChildrenController(api: api);
   final onboarding = onboardingStore ?? SecureOnboardingStore();
 
@@ -70,6 +76,7 @@ Future<Services> createServices(
     queue: queue,
     children: children,
     onboardingStore: onboarding,
+    comfort: comfort,
   );
 }
 

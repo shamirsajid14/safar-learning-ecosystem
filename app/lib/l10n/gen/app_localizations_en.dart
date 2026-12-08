@@ -43,7 +43,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gamePaused => 'Game paused';
 
   @override
+  String get gamePause => 'Pause';
+
+  @override
+  String get wordReplay => 'Play word again';
+
+  @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get comfortTitle => 'Comfort & accessibility';
+
+  @override
+  String get comfortCalmMode => 'Calm colors';
+
+  @override
+  String get comfortCalmModeHelp =>
+      'Use softer, lower-contrast card backgrounds.';
+
+  @override
+  String get comfortReducedMotion => 'Reduce motion';
+
+  @override
+  String get comfortReducedMotionHelp =>
+      'Turn off screen animations and transitions.';
+
+  @override
+  String get comfortLargeText => 'Larger text';
+
+  @override
+  String get comfortLargeTextHelp => 'Increase text size across screens.';
+
+  @override
+  String get comfortSound => 'Sound on';
+
+  @override
+  String get comfortSoundHelp =>
+      'Play spoken word prompts during listening activities.';
+
+  @override
+  String get comfortSoundMutedNotice =>
+      'Sound is turned off in Settings. Turn sound on to hear the word.';
+
+  @override
+  String get comfortTurnSoundOn => 'Turn sound on';
 
   @override
   String get syncTitle => 'Sync';
@@ -68,6 +111,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncUnavailable =>
       'Safar couldn’t sync. Your activity is still on this device.';
+
+  @override
+  String get syncStateSynced => 'Synced';
+
+  @override
+  String get syncStateSaved => 'Saved on device';
+
+  @override
+  String get syncStateSending => 'Sending…';
+
+  @override
+  String get syncStateFailed => 'Sync failed';
+
+  @override
+  String get syncStateHeld => 'Held back';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count saved items waiting to sync.';
+  }
+
+  @override
+  String get syncAllDone => 'All saved results have synced.';
+
+  @override
+  String get reconnectAction => 'Reconnect';
+
+  @override
+  String get reconnectAndSync => 'Reconnect and sync';
+
+  @override
+  String get reconnectAndSave => 'Reconnect and save';
+
+  @override
+  String get reconnectAndStart => 'Reconnect and start';
+
+  @override
+  String get offlineSetupSaved =>
+      'Your answers are saved on this device. Connect to the internet to finish setup.';
+
+  @override
+  String get offlineStartNeeded =>
+      'Starting a new activity needs an internet connection. Your saved progress is safe.';
+
+  @override
+  String get offlineResumeTitle => 'Saved activity on this device';
+
+  @override
+  String offlineResumeBody(String activity) {
+    return 'You can continue $activity offline. Results will sync when you reconnect.';
+  }
+
+  @override
+  String get offlineResumeButton => 'Continue saved activity';
+
+  @override
+  String get todayStartFresh => 'Start over';
 
   @override
   String get loadingLabel => 'Loading…';
@@ -152,6 +252,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get week1NotComplete => 'Not completed yet';
+
+  @override
+  String get progressNextTitle => 'Next step';
+
+  @override
+  String progressNextWeek1(int day) {
+    return 'Continue Week 1 with Day $day.';
+  }
+
+  @override
+  String get progressNextPlan =>
+      'Week 1 is complete. Practice plan activities are ready.';
+
+  @override
+  String progressNextRecheck(int sequence, int remaining) {
+    return 'Check-in $sequence is due. $remaining activities left.';
+  }
+
+  @override
+  String get progressOpenToday => 'Open Today';
+
+  @override
+  String progressDaysSummary(int completed, int total) {
+    return '$completed of $total days completed';
+  }
+
+  @override
+  String get progressCurrentActivities => 'Current activities';
+
+  @override
+  String get progressOptionalPractice => 'Optional practice';
+
+  @override
+  String get progressPlanTitle => 'Practice plan';
+
+  @override
+  String get progressPlanLocked =>
+      'Your child\'s practice plan unlocks after all 7 Week 1 days are complete.';
+
+  @override
+  String get progressPlanEmpty =>
+      'No practice areas are listed in this plan yet.';
+
+  @override
+  String get progressPlanUnavailable =>
+      'Practice plan details aren\'t available right now.';
+
+  @override
+  String get progressScheduleUnavailable =>
+      'Today\'s activities aren\'t available right now.';
+
+  @override
+  String get progressRecheckTitle => '6-week check-in';
+
+  @override
+  String progressRecheckCount(int done, int remaining) {
+    return '$done done, $remaining remaining';
+  }
+
+  @override
+  String get progressLoading => 'Loading progress and plan…';
+
+  @override
+  String get todayLoading => 'Loading today\'s activities…';
+
+  @override
+  String todayNextWeek1(int day) {
+    return 'Finish today\'s activities to complete Day $day.';
+  }
+
+  @override
+  String get todayNextPlan => 'Pick any practice activity below.';
+
+  @override
+  String get todayNextRecheck =>
+      'Complete the check-in activities below to update the practice plan.';
+
+  @override
+  String get moduleFocusAttention => 'Focus & attention';
+
+  @override
+  String get moduleSpeechLanguage => 'Speech & language';
+
+  @override
+  String get moduleSocialEmotional => 'Social & feelings';
+
+  @override
+  String get moduleConfidenceBuilder => 'Confidence builder';
+
+  @override
+  String get moduleRoutineSensory => 'Routine & comfort';
 
   @override
   String get onbSchoolNotFound =>
@@ -724,6 +915,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickerAddChild => 'Add a child';
+
+  @override
+  String get pickerResumeChild => 'Resume adding a child';
+
+  @override
+  String get onbDraftRestored => 'Resumed your saved setup draft.';
+
+  @override
+  String get onbDiscardDraft => 'Start fresh';
+
+  @override
+  String get onbReloadOptions => 'Reload options';
+
+  @override
+  String get editProfileTitle => 'Edit profile';
+
+  @override
+  String get editProfileButton => 'Edit profile';
+
+  @override
+  String get editProfileSave => 'Save changes';
+
+  @override
+  String get editProfileSaved => 'Profile updated.';
+
+  @override
+  String get editConsentSection => 'Update permissions';
+
+  @override
+  String get editConsentHelp =>
+      'Turn on only if you want to record a new set of permissions.';
+
+  @override
+  String get accessChangedError =>
+      'Your access to this child has changed. Return to the child list to refresh.';
+
+  @override
+  String get accessRoleError =>
+      'This account can\'t open the child list. Sign out or check your account role.';
+
+  @override
+  String get returnToChildren => 'Back to child list';
 
   @override
   String ageBand(String from, String to) {

@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
+import '../api/models.dart';
 import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../services.dart';
 import 'activity_page.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
@@ -14,72 +17,123 @@ import 'word_audio.dart';
 
 const watchThePond = 'watch_the_pond';
 const whichWord = 'which_word';
+const _uuid = Uuid();
+
+// Deterministic event IDs scoped to the run UUID so resumed or replayed trials
+// de-duplicate cleanly on the server.
+String assessmentResponseId(String activity, String runId, int index) =>
+    _uuid.v5(runId, '$activity:response:$index');
+
+String assessmentQuitId(String activity, String runId) =>
+    _uuid.v5(runId, '$activity:quit');
 
 typedef PondTrial = ({bool target, bool distractor, int bucket});
 
-List<PondTrial> pondTrials({required bool secondSet}) {
-  final random = Random(secondSet ? 821 : 379);
+List<PondTrial> pondTrials({
+  required bool secondSet,
+  Map<String, dynamic> timing = const {},
+}) {
+  final seed =
+      (timing[secondSet ? 'set_b_seed' : 'set_a_seed'] as int?) ??
+      (secondSet ? 821 : 379);
+  final distractorInterval = (timing['distractor_interval'] as int?) ?? 10;
+  final distractorOffset =
+      (timing[secondSet ? 'set_b_distractor_offset' : 'set_a_distractor_offset']
+          as int?) ??
+      (secondSet ? 7 : 3);
+  final buckets = (timing['buckets'] as int?) ?? 2;
+  final targets = (timing['targets_per_bucket'] as int?) ?? 15;
+  final nontargets = (timing['nontargets_per_bucket'] as int?) ?? 45;
+  final random = Random(seed);
   return [
-    for (var bucket = 0; bucket < 2; bucket++) ...[
+    for (var bucket = 0; bucket < buckets; bucket++) ...[
       for (final (index, target) in ([
-        ...List.filled(15, true),
-        ...List.filled(45, false),
+        ...List.filled(targets, true),
+        ...List.filled(nontargets, false),
       ]..shuffle(random)).indexed)
         (
           target: target,
-          distractor: index % 10 == (secondSet ? 7 : 3),
+          distractor: index % distractorInterval == distractorOffset,
           bucket: bucket,
         ),
     ],
   ];
 }
 
-enum _Picture {
-  cat('🐈'),
-  bat('🦇'),
-  coat('🧥'),
-  goat('🐐'),
-  bear('🐻'),
-  pear('🍐'),
-  chair('🪑'),
-  hair('💇'),
-  light('💡'),
-  kite('🪁');
+typedef WordItem = ({String key, IconData icon, Color tint});
+typedef _WordTrial = ({WordItem first, WordItem second, WordItem target});
 
-  const _Picture(this.symbol);
-  final String symbol;
+const _knownWords = <String, (IconData, Color)>{
+  'cat': (Icons.pets_rounded, SafarColors.peach),
+  'bat': (Icons.nights_stay_rounded, SafarColors.lavender),
+  'coat': (Icons.checkroom_rounded, SafarColors.mint),
+  'goat': (Icons.cruelty_free_rounded, SafarColors.peach),
+  'bear': (Icons.forest_rounded, SafarColors.sand),
+  'pear': (Icons.eco_rounded, SafarColors.mint),
+  'chair': (Icons.chair_rounded, SafarColors.peach),
+  'hair': (Icons.face_retouching_natural_rounded, SafarColors.lavender),
+  'light': (Icons.lightbulb_rounded, SafarColors.yellow),
+  'kite': (Icons.air_rounded, SafarColors.mint),
+};
 
-  String label(AppLocalizations l10n) => switch (this) {
-    cat => l10n.wordCat,
-    bat => l10n.wordBat,
-    coat => l10n.wordCoat,
-    goat => l10n.wordGoat,
-    bear => l10n.wordBear,
-    pear => l10n.wordPear,
-    chair => l10n.wordChair,
-    hair => l10n.wordHair,
-    light => l10n.wordLight,
-    kite => l10n.wordKite,
-  };
+const _defaultWordPairs = <(String, String)>[
+  ('cat', 'bat'),
+  ('coat', 'goat'),
+  ('bear', 'pear'),
+  ('chair', 'hair'),
+  ('light', 'kite'),
+];
+
+WordItem _wordItem(String key) {
+  final known = _knownWords[key];
+  return (
+    key: key,
+    icon: known?.$1 ?? Icons.record_voice_over_rounded,
+    tint: known?.$2 ?? SafarColors.lavender,
+  );
 }
 
-typedef _WordTrial = ({_Picture first, _Picture second, _Picture target});
+String _wordLabel(AppLocalizations l10n, String key) => switch (key) {
+  'cat' => l10n.wordCat,
+  'bat' => l10n.wordBat,
+  'coat' => l10n.wordCoat,
+  'goat' => l10n.wordGoat,
+  'bear' => l10n.wordBear,
+  'pear' => l10n.wordPear,
+  'chair' => l10n.wordChair,
+  'hair' => l10n.wordHair,
+  'light' => l10n.wordLight,
+  'kite' => l10n.wordKite,
+  _ =>
+    key.isEmpty
+        ? key
+        : '${key[0].toUpperCase()}${key.substring(1).replaceAll('_', ' ')}',
+};
 
-final _wordTrials = <_WordTrial>[
-  for (var round = 0; round < 4; round++)
-    for (final (index, (first, second)) in const [
-      (_Picture.cat, _Picture.bat),
-      (_Picture.coat, _Picture.goat),
-      (_Picture.bear, _Picture.pear),
-      (_Picture.chair, _Picture.hair),
-      (_Picture.light, _Picture.kite),
-    ].indexed)
-      (
-        first: round.isOdd ? second : first,
-        second: round.isOdd ? first : second,
-        target: (round ~/ 2 + index).isEven ? first : second,
-      ),
-];
+List<_WordTrial> _buildWordTrials(ActivityManifest? manifest) {
+  final rawPairs = manifest?.assets['pairs'];
+  final pairs = <(String, String)>[];
+  if (rawPairs is List) {
+    for (final entry in rawPairs) {
+      if (entry is Map &&
+          entry['first'] is String &&
+          entry['second'] is String) {
+        pairs.add((entry['first'] as String, entry['second'] as String));
+      }
+    }
+  }
+  final effectivePairs = pairs.isNotEmpty ? pairs : _defaultWordPairs;
+  final rounds = (manifest?.timing['rounds'] as int?) ?? 4;
+  return [
+    for (var round = 0; round < rounds; round++)
+      for (final (index, (firstKey, secondKey)) in effectivePairs.indexed)
+        (
+          first: _wordItem(round.isOdd ? secondKey : firstKey),
+          second: _wordItem(round.isOdd ? firstKey : secondKey),
+          target: _wordItem((round ~/ 2 + index).isEven ? firstKey : secondKey),
+        ),
+  ];
+}
 
 class AssessmentScreen extends StatefulWidget {
   const AssessmentScreen({
@@ -90,6 +144,8 @@ class AssessmentScreen extends StatefulWidget {
     required this.runId,
     required this.queue,
     this.dayIndex,
+    this.savedEventIds = const {},
+    this.manifest,
     this.playPrompt = playWord,
   });
 
@@ -99,6 +155,8 @@ class AssessmentScreen extends StatefulWidget {
   final String runId;
   final EventQueue queue;
   final int? dayIndex;
+  final Set<String> savedEventIds;
+  final ActivityManifest? manifest;
   final Future<void> Function(String) playPrompt;
 
   @override
@@ -107,7 +165,9 @@ class AssessmentScreen extends StatefulWidget {
 
 class _AssessmentScreenState extends State<AssessmentScreen>
     with WidgetsBindingObserver {
-  late final _pond = pondTrials(secondSet: (widget.dayIndex ?? 0) >= 6);
+  late final List<PondTrial> _pond;
+  late final List<_WordTrial> _wordTrials;
+  final _answered = <int>{};
   final _clock = Stopwatch();
   Timer? _timer;
   int _index = 0;
@@ -125,22 +185,73 @@ class _AssessmentScreenState extends State<AssessmentScreen>
 
   bool get _isPond => widget.activity == watchThePond;
   int get _count => _isPond ? _pond.length : _wordTrials.length;
+  bool get _hasUuidRun => Uuid.isValidUUID(fromString: widget.runId);
+  bool get _pauseAllowed => widget.manifest?.timing['pause_allowed'] != false;
+  bool get _replayAllowed => widget.manifest?.timing['replay_allowed'] != false;
+
+  Duration get _pondStimulusDuration {
+    final raw = widget.manifest?.timing['stimulus_ms'];
+    if (raw is int && raw > 0) return Duration(milliseconds: raw);
+    return const Duration(milliseconds: 1200);
+  }
+
+  Duration get _pondGapDuration {
+    final raw = widget.manifest?.timing['inter_trial_gap_ms'];
+    if (raw is int && raw > 0) return Duration(milliseconds: raw);
+    return const Duration(milliseconds: 400);
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final timing = widget.manifest?.timing ?? const <String, dynamic>{};
+    final secondSetMinDay = (timing['second_set_min_day'] as int?) ?? 6;
+    _pond = pondTrials(
+      secondSet: (widget.dayIndex ?? 0) >= secondSetMinDay,
+      timing: timing,
+    );
+    _wordTrials = _buildWordTrials(widget.manifest);
+    if (_hasUuidRun && widget.savedEventIds.isNotEmpty) {
+      for (var i = 0; i < _count; i++) {
+        if (widget.savedEventIds.contains(
+          assessmentResponseId(widget.activity, widget.runId, i),
+        )) {
+          _answered.add(i);
+        }
+      }
+      if (widget.savedEventIds.contains(
+        assessmentQuitId(widget.activity, widget.runId),
+      )) {
+        _status = 'quit';
+      }
+      _nextUnanswered();
+      if (_status == null && _index >= _count) {
+        _status = 'completed';
+      }
+    }
+  }
+
+  void _nextUnanswered() {
+    while (_answered.contains(_index)) {
+      _index++;
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground || _status != null) return;
+    _pause(fromLifecycle: true);
+  }
+
+  void _pause({bool fromLifecycle = false}) {
+    if (_status != null || _saving) return;
     _timer?.cancel();
     _clock.stop();
     _stopPrompt();
     setState(() {
-      _paused = _paused || !_ready;
+      _paused = fromLifecycle ? (_paused || !_ready) : true;
       _ready = true;
       _showing = false;
     });
@@ -158,7 +269,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
       _clock
         ..reset()
         ..start();
-      _timer = Timer(const Duration(milliseconds: 1200), _finishPondTrial);
+      _timer = Timer(_pondStimulusDuration, _finishPondTrial);
     });
   }
 
@@ -176,23 +287,25 @@ class _AssessmentScreenState extends State<AssessmentScreen>
     );
   }
 
-  Future<void> _listen() async {
+  Future<void> _listen({bool replay = false}) async {
     final generation = ++_promptGeneration;
     setState(() {
       _listening = true;
       _audioError = false;
-      _showing = false;
+      if (!replay) _showing = false;
     });
     try {
-      await widget.playPrompt(_wordTrials[_index].target.name);
+      await widget.playPrompt(_wordTrials[_index].target.key);
       if (!mounted || generation != _promptGeneration) return;
       setState(() => _showing = true);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_showing) return;
-        _clock
-          ..reset()
-          ..start();
-      });
+      if (!replay) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_showing) return;
+          _clock
+            ..reset()
+            ..start();
+        });
+      }
     } on Object {
       if (mounted && generation == _promptGeneration) {
         setState(() => _audioError = true);
@@ -210,13 +323,14 @@ class _AssessmentScreenState extends State<AssessmentScreen>
     _listening = false;
   }
 
-  void _choose(_Picture selected) {
+  void _choose(WordItem selected) {
     if (!_clock.isRunning || !_showing) return;
     _clock.stop();
+    _stopPrompt();
     unawaited(
       _record('response', {
-        'target': _wordTrials[_index].target.name,
-        'selected': selected.name,
+        'target': _wordTrials[_index].target.key,
+        'selected': selected.key,
         'reaction_ms': _clock.elapsedMilliseconds,
       }),
     );
@@ -227,7 +341,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
     _timer?.cancel();
     _clock.stop();
     _stopPrompt();
-    unawaited(_record('quit', {'trials_remaining': _count - _index}));
+    unawaited(_record('quit', {'trials_remaining': _count - _answered.length}));
   }
 
   Future<void> _record(String type, Map<String, dynamic> payload) => _save(
@@ -238,6 +352,17 @@ class _AssessmentScreenState extends State<AssessmentScreen>
       activity: widget.activity,
       eventType: type,
       payload: payload,
+      eventId: !_hasUuidRun
+          ? null
+          : switch (type) {
+              'response' => assessmentResponseId(
+                widget.activity,
+                widget.runId,
+                _index,
+              ),
+              'quit' => assessmentQuitId(widget.activity, widget.runId),
+              _ => null,
+            },
     ),
   );
 
@@ -259,12 +384,16 @@ class _AssessmentScreenState extends State<AssessmentScreen>
       _saving = false;
       if (event.eventType == 'quit') {
         _status = 'quit';
-      } else if (++_index == _count) {
-        _status = 'completed';
+      } else {
+        _answered.add(_index);
+        _nextUnanswered();
+        if (_index >= _count) {
+          _status = 'completed';
+        }
       }
     });
     if (_isPond && _status == null && _foreground && !_ready) {
-      _timer = Timer(const Duration(milliseconds: 400), _showPond);
+      _timer = Timer(_pondGapDuration, _showPond);
     }
   }
 
@@ -280,147 +409,101 @@ class _AssessmentScreenState extends State<AssessmentScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
-        if (_status == null) {
-          _quit();
-        } else {
-          Navigator.of(context).pop(_status);
-        }
-      },
-      child: _status != null || _unsaved != null || _ready
-          ? ActivityPage(
-              title: switch (_status) {
-                'completed' => l10n.gameComplete,
-                'quit' => l10n.gameStopped,
-                _ => _isPond ? l10n.activityPond : l10n.activityWhichWord,
-              },
-              icon: _status != null
-                  ? Icons.check_rounded
-                  : (_isPond ? Icons.water_rounded : Icons.menu_book_rounded),
-              color: _isPond ? SafarColors.mint : SafarColors.lavender,
-              children: [
-                if (_status != null) ...[
-                  Text(l10n.starsEffort, textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
-                  BigButton(
-                    label: l10n.todayBack,
-                    onPressed: () => Navigator.of(context).pop(_status),
-                  ),
-                ] else if (_unsaved != null) ...[
-                  if (_saving)
-                    Center(
-                      child: CircularProgressIndicator(
-                        semanticsLabel: l10n.loadingLabel,
-                      ),
-                    )
-                  else ...[
-                    SafarNotice(l10n.starsStorageError, error: true),
-                    const SizedBox(height: 12),
-                    BigButton(
-                      label: l10n.tryAgain,
-                      onPressed: () => _save(_unsaved!),
-                    ),
-                  ],
-                ] else ...[
-                  if (_paused)
-                    Text(l10n.gamePaused, textAlign: TextAlign.center),
-                  Text(
-                    _isPond ? l10n.pondInstructions : l10n.wordInstructions,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  BigButton(
-                    key: const Key('assessment-start'),
-                    label: _index == 0 && !_paused
-                        ? l10n.starsReady
-                        : l10n.todayContinue,
-                    onPressed: _isPond
-                        ? _showPond
-                        : () => setState(() => _ready = false),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    key: const Key('assessment-stop'),
-                    onPressed: _quit,
-                    child: Text(l10n.starsStop),
-                  ),
-                ],
-              ],
-            )
-          : Theme(
-              data: SafarTheme.trial,
-              child: Scaffold(
-                appBar: AppBar(
-                  title: Text(
-                    _isPond ? l10n.activityPond : l10n.activityWhichWord,
-                  ),
-                  automaticallyImplyLeading: false,
-                ),
-                body: PageBody(
-                  children: [
-                    if (_isPond)
-                      _pondStimulus(l10n)
-                    else ...[
-                      if (_audioError) Text(l10n.wordAudioError),
-                      if (!_showing)
-                        BigButton(
-                          key: const Key('word-listen'),
-                          label: l10n.wordListen,
-                          busy: _listening,
-                          onPressed: _listen,
-                        )
-                      else
-                        _wordChoices(l10n),
-                    ],
-                    const SizedBox(height: 24),
-                    OutlinedButton(
-                      key: const Key('assessment-stop'),
-                      onPressed: _quit,
-                      child: Text(l10n.starsStop),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return ActivityPlayShell(
+      title: _isPond ? l10n.activityPond : l10n.activityWhichWord,
+      icon: _isPond ? Icons.water_rounded : Icons.menu_book_rounded,
+      color: _isPond ? SafarColors.mint : SafarColors.lavender,
+      instructions: _isPond ? l10n.pondInstructions : l10n.wordInstructions,
+      doneStatus: _status,
+      ready: _ready,
+      paused: _paused,
+      hasProgress: _answered.isNotEmpty || _index > 0,
+      saving: _saving,
+      hasUnsavedError: _unsaved != null,
+      showSavingSpinnerOnUnsaved: true,
+      onStartOrResume: _isPond
+          ? _showPond
+          : () => setState(() => _ready = false),
+      onPause: _pauseAllowed ? _pause : null,
+      onQuit: _quit,
+      onRetrySave: () => _save(_unsaved!),
+      onFinish: () => Navigator.of(context).pop(_status),
+      startButtonKey: const Key('assessment-start'),
+      stopButtonKey: const Key('assessment-stop'),
+      playBody: _isPond ? _pondStimulus(l10n) : _wordBody(l10n),
     );
   }
 
   Widget _pondStimulus(AppLocalizations l10n) {
     final trial = _pond[_index];
+    final label = trial.target ? l10n.pondFish : l10n.pondLeaf;
     return SizedBox(
-      height: 160,
+      height: 196,
       child: !_showing
           ? Center(child: Text(l10n.starsWait))
           : Stack(
               alignment: Alignment.center,
               children: [
-                FilledButton.tonal(
-                  key: const Key('pond-stimulus'),
-                  onPressed: () {
-                    if (_clock.isRunning) {
-                      _responseMs ??= _clock.elapsedMilliseconds;
-                    }
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      trial.target ? '🐟' : '🍃',
-                      semanticsLabel: trial.target
-                          ? l10n.pondFish
-                          : l10n.pondLeaf,
-                      style: const TextStyle(fontSize: 58),
+                SizedBox(
+                  width: 240,
+                  height: 172,
+                  child: FilledButton.tonal(
+                    key: const Key('pond-stimulus'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: trial.target
+                          ? SafarColors.mint
+                          : SafarColors.sand,
+                      foregroundColor: SafarColors.navy,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                    ),
+                    onPressed: () {
+                      if (_clock.isRunning) {
+                        _responseMs ??= _clock.elapsedMilliseconds;
+                      }
+                    },
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          trial.target
+                              ? Icons.set_meal_rounded
+                              : Icons.eco_rounded,
+                          size: 68,
+                          color: SafarColors.navy,
+                        ),
+                        const SizedBox(height: 8),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            label,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
                 if (trial.distractor)
                   const PositionedDirectional(
-                    end: 0,
-                    top: 12,
+                    end: 4,
+                    top: 10,
                     child: ExcludeSemantics(
-                      child: Icon(Icons.flutter_dash, size: 36),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: SafarColors.peach,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.flutter_dash,
+                            size: 32,
+                            color: SafarColors.navy,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -428,25 +511,105 @@ class _AssessmentScreenState extends State<AssessmentScreen>
     );
   }
 
-  Widget _wordChoices(AppLocalizations l10n) {
-    final trial = _wordTrials[_index];
-    return Row(
-      children: [
-        for (final choice in [trial.first, trial.second])
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: FilledButton.tonal(
-                key: Key('word-${choice.name}'),
-                onPressed: () => _choose(choice),
-                child: Text(
-                  choice.symbol,
-                  semanticsLabel: choice.label(l10n),
-                  style: const TextStyle(fontSize: 52),
+  Widget _wordBody(AppLocalizations l10n) {
+    final comfort = ServicesScope.maybeOf(context)?.comfort;
+    Widget buildContent() {
+      final soundOn = comfort?.prefs.soundEnabled ?? true;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!soundOn && comfort != null) ...[
+            SafarNotice(
+              l10n.comfortSoundMutedNotice,
+              key: const Key('word-sound-muted'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('word-turn-sound-on'),
+              onPressed: () => unawaited(comfort.setSoundEnabled(true)),
+              icon: const Icon(Icons.volume_up_rounded),
+              label: Text(l10n.comfortTurnSoundOn),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (_audioError) ...[
+            Text(l10n.wordAudioError, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+          ],
+          if (!_showing)
+            BigButton(
+              key: const Key('word-listen'),
+              label: l10n.wordListen,
+              busy: _listening,
+              onPressed: soundOn ? _listen : null,
+            )
+          else ...[
+            _wordChoices(l10n),
+            if (_replayAllowed) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: OutlinedButton.icon(
+                  key: const Key('word-replay'),
+                  onPressed: _listening || !soundOn
+                      ? null
+                      : () => _listen(replay: true),
+                  icon: const Icon(Icons.volume_up_rounded),
+                  label: Text(l10n.wordReplay),
                 ),
               ),
-            ),
+            ],
+          ],
+        ],
+      );
+    }
+
+    if (comfort == null) return buildContent();
+    return ListenableBuilder(
+      listenable: comfort,
+      builder: (_, _) => buildContent(),
+    );
+  }
+
+  Widget _wordChoices(AppLocalizations l10n) {
+    final trial = _wordTrials[_index];
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 24;
+    Widget tile(WordItem choice) => Padding(
+      padding: const EdgeInsets.all(6),
+      child: FilledButton.tonal(
+        key: Key('word-${choice.key}'),
+        style: FilledButton.styleFrom(
+          backgroundColor: choice.tint,
+          foregroundColor: SafarColors.navy,
+          minimumSize: const Size.fromHeight(144),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
+        ),
+        onPressed: () => _choose(choice),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(choice.icon, size: 52, color: SafarColors.navy),
+            const SizedBox(height: 10),
+            Text(
+              _wordLabel(l10n, choice.key),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ],
+        ),
+      ),
+    );
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [tile(trial.first), tile(trial.second)],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: tile(trial.first)),
+        Expanded(child: tile(trial.second)),
       ],
     );
   }

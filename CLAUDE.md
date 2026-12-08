@@ -434,6 +434,86 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Notes/gotchas:
 ```
 
+### 2026-12-08 (F4 + B5: comfort & accessibility settings, guardian access & support diagnostics)
+- Built:
+  - **B5 (Guardian access & support diagnostics):**
+    - Added `RequestIdMiddleware` (`backend/app/request_id.py`) and wired it into `backend/app/main.py` (with CORS `allow_headers` and `expose_headers` for `X-Request-ID`), echoing safe client request IDs (`^[A-Za-z0-9._-]{1,64}$`) or generating a fresh UUIDv4 on every response.
+    - Updated `POST /events/batch` (`backend/app/api/events.py`) to emit PII-free `safar.sync` outcome logs (`request_id`, `role`, `total`, `accepted`, `duplicates`, `rejected`, and rejection `reasons`) without logging child personal data or raw payloads.
+    - Added authorization & diagnostics integration suite `backend/tests/test_access_diagnostics_api.py` covering cross-child guardian denial + `access_log` recording, the full role/care-team permission matrix (`guardian`, `teacher` with `teacher_share` on/off, `therapist`, `admin`, unauthenticated), `X-Request-ID` echo/sanitization/CORS, and `caplog` proof that failed sync logs contain zero PII.
+    - Documented request ID propagation, PII-free sync tracing, and access auditing in `docs/api-contract.md`.
+  - **F4 (Functional comfort & accessibility settings):**
+    - Added `ComfortPreferences`, `ComfortStore` (`SecureComfortStore` / `MemoryComfortStore`), and `ComfortController` (`app/lib/comfort_controller.dart`), wired into `Services`, `main.dart`, `SafarApp`, and `AppHarness`, persisting Calm mode, Reduced motion, Larger text, and Activity sound across restarts without ever coupling comfort to skill scores.
+    - Added calmer low-saturation palettes (`SafarTheme.latinCalm`, `SafarTheme.urduCalm` in `app/lib/ui/safar_theme.dart`), hid bright corner blocks in `ColorBlocksPage` during calm mode, applied `MediaQuery.disableAnimations` for reduced motion and a `≥ 1.35×` `TextScaler` boost for large text in `SafarApp`.
+    - Added the **Comfort & display** panel (`comfort-settings-panel`) in `SettingsScreen` (`app/lib/ui/settings_screen.dart`), respected muted sound in *Which word?* (`app/lib/ui/assessment_screen.dart`) with an inline **Turn sound on** shortcut listening live to `ComfortController`, and hardened narrow-screen 2× text scale layouts (`SyncStatusPanel` `Wrap`, `ActivityPlayShell` compact pause `IconButton` + ellipsized title, stacked *Which word?* choice cards when scaled > 1.5×).
+    - Added English, Urdu RTL, and Roman Urdu LTR strings and Flutter tests (`app/test/comfort_accessibility_test.dart`) proving preference persistence across restart, muted-sound recovery, and zero-overflow 2× text scale across Login, Child Picker, Child Edit, Guardian Progress, Settings, Today, and *Which word?* in both Urdu RTL and Roman Urdu LTR.
+- Files: `backend/app/request_id.py`, `backend/app/main.py`, `backend/app/api/events.py`, `backend/tests/test_access_diagnostics_api.py`, `docs/api-contract.md`, `app/lib/comfort_controller.dart`, `app/lib/{services,main,app}.dart`, `app/lib/ui/{safar_theme,color_blocks_page,settings_screen,activity_page,assessment_screen,children_gate}.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/support/app_harness.dart`, `app/test/comfort_accessibility_test.dart`, `PROJECT.md`, `CLAUDE.md`.
+- Next: All 10 handoff roadmap modules (B4, F1+B1, F2+B2, F3+B3, F5, F4+B5) are complete and verified; ready for PR review and end-to-end QA.
+
+### 2026-12-08 (F5: child profiles, edit flow, and onboarding draft recovery)
+- Built:
+  - Added `ApiClient.updateChild(...)` (`PATCH /children/{id}`) and `ApiClient.updateConsent(...)` (`POST /children/{id}/consent`) in `app/lib/api/api_client.dart`, and fixed `ChildrenController.refresh()` so edits immediately refresh the active `_playing` child summary.
+  - Upgraded onboarding draft recovery (`app/lib/onboarding/onboarding_controller.dart`, `app/lib/ui/onboarding/onboarding_flow.dart`): added `restoredFromDraft` indicator banner (`onb-draft-restored`) with a **Start fresh** (`discardDraft()`) action, plus an explicit **Reload options** (`onb-reload-options`) retry card when `GET /onboarding/options` fails offline.
+  - Added Guardian Child Profile Edit screen (`app/lib/ui/child_edit_screen.dart`, opened via `edit-child-<id>` on Child Picker) supporting partial `PATCH /children/{id}` updates (`name`, `date_of_birth`, `avatar`, `home_languages`) and optional permission updates via `POST /children/{id}/consent` with inline validation, `422` field mapping, offline **Reconnect and save**, and `403` access-change recovery without touching onboarding drafts.
+  - Updated `ChildPickerScreen` (`app/lib/ui/children_gate.dart`) to detect unfinished sibling drafts (**Resume adding a child**), distinguish `403` role/access errors from offline errors on `_LoadFailed`, and updated `HomeScreen` (`app/lib/ui/home_screen.dart`) to handle `403` access changes cleanly with **Back to child list**.
+  - Added localized strings (`en`/`ur`/`ur_Latn`) and Flutter tests (`app/test/child_edit_test.dart`) verifying draft resume/discard, child edit + consent + offline retry + draft isolation, child switching isolation, and `403` access recovery.
+- Files: `app/lib/api/api_client.dart`, `app/lib/children_controller.dart`, `app/lib/onboarding/onboarding_controller.dart`, `app/lib/ui/onboarding/onboarding_flow.dart`, `app/lib/ui/child_edit_screen.dart`, `app/lib/ui/children_gate.dart`, `app/lib/ui/home_screen.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/child_edit_test.dart`, `PROJECT.md`, `CLAUDE.md`.
+- Next: F4 (functional comfort & accessibility settings, 2× text scale pass in Urdu RTL & Roman Urdu LTR) and B5 (guardian access & support diagnostics).
+
+### 2026-12-08 (F3 + B3: guardian progress, practice plan, and scoring consistency)
+- Built:
+  - **B3 (Progress, practice, and scoring consistency):**
+    - Fixed `backend/app/rechecks/service.py` `_anchor()` so 6-week rechecks never open before all 7 Week-1 days are complete and always anchor to `max(Week1Progress.completed_at)` across nonconsecutively completed days.
+    - Populated `TodayOut.finished_activities` during `phase="recheck"` in `backend/app/api/today.py` (while keeping `activities` as remaining recheck tasks for backwards compatibility).
+    - Added shared consistency fixture suite `backend/tests/test_progress_plan_consistency.py` verifying Today, guardian progress, practice plans, therapist overrides, late sync, baseline preservation, and recheck transitions end-to-end.
+  - **F3 (Guardian progress & practice plan UX):**
+    - Added `PracticePlan` / `PlanModuleWeight` models (`app/lib/api/models.dart`) and `ApiClient.plan(...)` (`app/lib/api/api_client.dart`).
+    - Upgraded `Week1ProgressScreen` (`app/lib/ui/week1_progress_screen.dart`) with a plain-language **Next step** card (+ **Open Today** button), **Current activities** & **Optional practice (re-offers)** card, non-diagnostic **Practice plan** module breakdown, **6-week check-in** progress card, completed-day summary, and explicit loading, empty, and partial-unavailable states.
+    - Updated `HomeScreen` (`app/lib/ui/home_screen.dart`) with plain-language next-action guidance across Week 1, Practice Plan, and Recheck phases plus explicit loading text, sharing localized activity/module labels in `app/lib/ui/common.dart`.
+    - Added English, Urdu RTL, and Roman Urdu LTR strings and expanded fixture tests in `app/test/week1_screens_test.dart` covering incomplete, nonconsecutive, completed/plan, and recheck-due states.
+- Files: `backend/app/rechecks/service.py`, `backend/app/api/today.py`, `backend/tests/test_progress_plan_consistency.py`, `app/lib/api/{models,api_client}.dart`, `app/lib/ui/{common,week1_progress_screen,home_screen}.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/week1_screens_test.dart`, `PROJECT.md`, `CLAUDE.md`.
+- Next: F5 (child profiles & onboarding recovery) and F4 (functional comfort & accessibility settings), then B5 (guardian access & support diagnostics).
+
+### 2026-12-08 (F2 + B2: shared activity play shell & versioned stimulus catalog)
+- Built:
+  - **B2 (Versioned activity & stimulus catalog):**
+    - Added immutable versioned manifests (`backend/app/catalog/manifests.py`) for `stars_not_clouds`, `watch_the_pond`, and `which_word` capturing `activity_version`, `content_version`, `review_status`, `locales`, `timing`, `assets`, and `trial_schema`.
+    - Added Alembic migration `d4f92a8c1b6e` adding nullable `content_version VARCHAR(32)` to `activity_runs`, bound automatically on `POST /activity-runs` (without altering idempotency payload hashes for omitted defaults) and exposed on `ActivityRunOut` and `GET /children/{id}/today` `resumable_run`.
+    - Added `GET /catalog/activities` and `GET /catalog/activities/{activity}?content_version=...` (`backend/app/api/catalog.py`) and integration tests (`backend/tests/test_catalog_api.py`) proving active runs resume with their original content version after a newer catalog version is published.
+    - Documented the catalog contract in `docs/api-contract.md` and added `docs/content-review-checklist.md` for content-team sign-off on `which_word` and `watch_the_pond`.
+  - **F2 (Reusable play shell & manifest-driven activities):**
+    - Added `ActivityPlayShell` (`app/lib/ui/activity_page.dart`) reused by both `StarsNotCloudsScreen` and `AssessmentScreen` for instructions, explicit Pause/Resume during active play, storage-error recovery, and results.
+    - Added `ActivityManifest` model + `ApiClient.activityManifest(...)` + `ActiveRun.contentVersion` pinning so Stars, Pond, and Which Word consume scripted timings and pairs from the pinned manifest (with built-in offline defaults).
+    - Added **Play word again** audio replay in `which_word` and upgraded `watch_the_pond` and `which_word` stimulus tiles to consistent high-contrast styled cards across Android & web.
+    - Added localized strings (`gamePause`, `wordReplay`) in English, Urdu RTL, and Roman Urdu LTR, and expanded Flutter tests (`stars_not_clouds_test.dart`, `assessment_screen_test.dart`, `week1_recovery_test.dart`).
+- Files: `backend/app/catalog/*`, `backend/app/api/catalog.py`, `backend/app/schemas/catalog.py`, `backend/app/models/sessions.py`, `backend/alembic/versions/d4f92a8c1b6e_add_activity_run_content_version.py`, `backend/app/start_requests.py`, `backend/app/schemas/{activity_runs,today}.py`, `backend/app/api/activity_runs.py`, `backend/app/week1/recovery.py`, `backend/app/main.py`, `backend/tests/{test_catalog_api,test_week1_recovery_api}.py`, `docs/{api-contract,content-review-checklist}.md`, `app/lib/api/{models,api_client}.dart`, `app/lib/play_start_store.dart`, `app/lib/ui/{activity_page,stars_not_clouds_screen,assessment_screen,home_screen}.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/{stars_not_clouds_test,assessment_screen_test,week1_recovery_test}.dart`, `PROJECT.md`, `CLAUDE.md`.
+- Next: Pair F3 + B3 (guardian progress, practice plan, and scoring consistency across day transitions and late sync).
+
+### 2026-12-08 (F1 + B1: offline sync, active-run resume, and recovery contracts)
+- Built:
+  - **B1 (Backend recovery contracts):**
+    - Extended `backend/app/week1/recovery.py` and `backend/app/schemas/today.py` so `GET /children/{id}/today` returns `resumable_run` with `accepted_event_ids` for all three playable Week-1 activities (`stars_not_clouds` v2, `watch_the_pond` v2, `which_word` v1) without requiring a DB migration.
+    - Documented the full idempotency, resumable-run, and client failure-recovery matrix in `docs/api-contract.md`.
+    - Added integration tests in `backend/tests/test_recovery_contracts_api.py` and extended `backend/tests/test_week1_recovery_api.py` covering session/run start retries & `409` conflicts, `PATCH` run/session idempotency, replayed/overlapping/intra-batch-duplicate/mixed-rejected event batches (proving zero duplicate rows), late arrivals after closed sessions & Week-1 completion, and fixed-schedule resumable runs.
+  - **F1 (Flutter offline & resume UX):**
+    - Extended `app/lib/play_start_store.dart` to persist `ActiveRun` context and pending `SessionFinish` across restarts.
+    - Added deterministic UUIDv5 trial/quit event IDs and `savedEventIds` resume to `AssessmentScreen` (`watch_the_pond` and `which_word`), matching `stars_not_clouds`.
+    - Upgraded `SyncStatusPanel` (`app/lib/ui/settings_screen.dart`) with explicit status badges and plain-language messages for **Saved on device**, **Sending…**, **Sync failed** (with **Reconnect and sync**), **Held back**, and **Synced**, surfaced on Today, Week 1 Progress, Settings, and offline launch.
+    - Added offline-launch saved-activity resume (`offline-resume-card`) in `HomeScreen`, explicit **Reconnect** / **Reconnect and start** / **Reconnect and save** actions across Today, ChildrenGate, and Onboarding, and `409` start/finish conflict recovery.
+    - Added English, Urdu RTL, and Roman Urdu LTR strings and expanded Flutter tests (`assessment_screen_test.dart`, `week1_recovery_test.dart`, `onboarding_screens_test.dart`).
+- Files: `backend/app/week1/recovery.py`, `backend/app/schemas/today.py`, `backend/tests/test_recovery_contracts_api.py`, `backend/tests/test_week1_recovery_api.py`, `docs/api-contract.md`, `app/lib/play_start_store.dart`, `app/lib/api/models.dart`, `app/lib/ui/{assessment_screen,home_screen,settings_screen,week1_progress_screen,children_gate}.dart`, `app/lib/ui/onboarding/onboarding_flow.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/{assessment_screen_test,week1_recovery_test,onboarding_screens_test}.dart`, `PROJECT.md`, `CLAUDE.md`.
+- Next: Pair F2 + B2 (activity player shell, versioned activity/stimulus catalog, and content-team review for `which_word` / `watch_the_pond`).
+
+### 2026-12-07 (B4: reproducible dev setup, fictional seed, and CI expansion)
+- Built:
+  - Added an idempotent, development-only fictional data seeder (`backend/app/dev_seed.py`, run via `python -m app.dev_seed`) that creates fictional staff accounts (admin, therapist, teacher), a demo school, and a demo guardian with three fictional children covering Day 1 fresh, Day 2 with a `which_word` re-offer, and Week 1 complete with baseline `skill_scores`, an active `plan`, and a therapist care-team grant.
+  - Added regression tests (`backend/tests/test_dev_seed.py`) covering fresh seeding, `/today` + `/week1-progress` + `/profile` + `/plan` outputs, idempotency across re-runs, and the non-development environment guard.
+  - Updated `backend/app/config.py` so `Settings` loads repo-root `.env` and `backend/.env` regardless of working directory, and documented the `docker-compose.local.yml` port-`5433` override in `.env.example`.
+  - Extended `.github/workflows/ci.yml` with `mypy app`, clean-DB single-head / drift (`alembic check`) / downgrade-reupgrade checks, double-run seed verification, a `flutter` job (`dart format`, `flutter analyze --no-fatal-infos`, `flutter test`), and a `contract-smoke` job running `flutter test test_e2e` against live FastAPI + Postgres + MinIO.
+  - Updated `README.md` with reproducible PowerShell and Unix instructions for Docker, migrations, seeding, and all test commands.
+- Files: `backend/app/config.py`, `backend/app/dev_seed.py`, `backend/tests/test_dev_seed.py`, `.env.example`, `.github/workflows/ci.yml`, `README.md`, `PROJECT.md`, `CLAUDE.md`.
+- Next: Pair F1 + B1 (offline/resume UX and session/event recovery contracts), then F2 + B2 and F3 + B3 per the handoff roadmap.
+- Notes/gotchas: `contract-smoke` in GitHub Actions starts MinIO via `docker run` rather than a `services:` block because GitHub Actions `services:` has no `command:` field and MinIO requires `server /data`. `flutter analyze` uses `--no-fatal-infos` until the 27 Flutter SDK deprecation infos from the Dec 4 snapshot are resolved.
+
 ### 2026-11-30 (intern handover; branches joined)
 - Built: the intern handover guide (`docs/HANDOVER.md`, rendered to `docs/Safar-Intern-Handover.pdf` by `docs/build_handover_pdf.py`). Merged `claude/child-fks` into this branch and added the Alembic merge revision `92959b5fc007`, which joins the two heads that both branched from `2e7a14f9c6d3` (`3f8b25a0d7e4` refresh tokens, `7c4b2e9d1a35` child FKs). Closes 2026-11-03 Next (c). `tests/test_events_api.py` now combines both sides: the `child_id` fixture from the FK branch and the `rejected_events` field from the contract fixes. `tests/test_scoring_service.py` uses `datetime.now(UTC)` instead of `date.today()` (current ruff flags DTZ011).
 - Files: `docs/HANDOVER.md`, `docs/Safar-Intern-Handover.pdf`, `docs/build_handover_pdf.py`, `backend/alembic/versions/92959b5fc007_merge_refresh_tokens_and_child_foreign_.py`, `backend/tests/{test_events_api,test_scoring_service}.py`, `PROJECT.md`, `CLAUDE.md`.

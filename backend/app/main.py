@@ -8,6 +8,7 @@ from app.api import (
     activity_runs,
     auth,
     care_team,
+    catalog,
     children,
     events,
     health,
@@ -26,6 +27,7 @@ from app.api import (
 )
 from app.auth.tokens import check_secret_configured
 from app.config import settings
+from app.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.storage import ensure_bucket_exists
 
 
@@ -39,6 +41,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Learning Ecosystem API", version="0.1.0", lifespan=lifespan)
 
 # Auth is a bearer header, never a cookie, so credentials stay off.
+app.add_middleware(RequestIdMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -46,13 +49,15 @@ app.add_middleware(
         r"^http://(localhost|127\.0\.0\.1)(:\d+)?$" if settings.is_development else None
     ),
     allow_methods=["*"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", REQUEST_ID_HEADER],
+    expose_headers=[REQUEST_ID_HEADER],
     allow_credentials=False,
     max_age=600,
 )
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(catalog.router)
 app.include_router(care_team.router)
 app.include_router(events.router)
 app.include_router(profile.router)

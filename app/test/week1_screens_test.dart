@@ -181,4 +181,161 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'guardian progress matches nonconsecutive Week 1 fixture with optional practice',
+    (tester) async {
+      final h = AppHarness(signedIn: true);
+      h.serverChildren.add(childJson('child', 'Ali'));
+      h.http
+        ..on(
+          'GET',
+          '/children/child/week1-progress',
+          (_) => const FakeResponse(200, {
+            'child_id': 'child',
+            'total_days': 7,
+            'completed_day_indices': [1, 3],
+          }),
+        )
+        ..on(
+          'GET',
+          '/children/child/today',
+          (_) => const FakeResponse(200, {
+            'phase': 'week1',
+            'day_index': 2,
+            'activities': ['watch_the_pond', 'how_does_she_feel'],
+            'reoffer': ['which_word'],
+            'finished_activities': ['watch_the_pond'],
+          }),
+        );
+
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('view-progress-child')));
+      await h.settle(tester);
+
+      expect(find.byKey(const Key('progress-next-action')), findsOneWidget);
+      expect(find.text('Continue Week 1 with Day 2.'), findsOneWidget);
+      expect(find.text('2 of 7 days completed'), findsOneWidget);
+      expect(find.byKey(const Key('progress-activities-card')), findsOneWidget);
+      expect(find.byKey(const Key('progress-reoffers')), findsOneWidget);
+      expect(find.text('Which word?'), findsOneWidget);
+      expect(
+        find.text(
+          "Your child's practice plan unlocks after all 7 Week 1 days are complete.",
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'guardian progress shows active practice plan when Week 1 is complete and opens Today',
+    (tester) async {
+      final h = AppHarness(signedIn: true);
+      h.serverChildren.add(childJson('child', 'Ali'));
+      h.http
+        ..on(
+          'GET',
+          '/children/child/week1-progress',
+          (_) => const FakeResponse(200, {
+            'child_id': 'child',
+            'total_days': 7,
+            'completed_day_indices': [1, 2, 3, 4, 5, 6, 7],
+          }),
+        )
+        ..on(
+          'GET',
+          '/children/child/today',
+          (_) => const FakeResponse(200, {
+            'phase': 'plan',
+            'day_index': null,
+            'plan_id': 'plan-1',
+            'activities': ['stars_not_clouds', 'watch_the_pond'],
+          }),
+        )
+        ..on(
+          'GET',
+          '/children/child/plan',
+          (_) => const FakeResponse(200, {
+            'id': 'plan-1',
+            'child_id': 'child',
+            'version': 2,
+            'status': 'active',
+            'created_by': 'therapist',
+            'modules': [
+              {'module': 'focus_attention', 'weight': 0.6},
+              {'module': 'confidence_builder', 'weight': 0.4},
+            ],
+          }),
+        );
+
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('view-progress-child')));
+      await h.settle(tester);
+
+      expect(
+        find.text('Week 1 is complete. Practice plan activities are ready.'),
+        findsOneWidget,
+      );
+      expect(find.text('7 of 7 days completed'), findsOneWidget);
+      expect(find.text('Focus & attention'), findsOneWidget);
+      expect(find.text('60%'), findsOneWidget);
+      expect(find.text('Confidence builder'), findsOneWidget);
+      expect(find.text('40%'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('progress-open-today')));
+      await h.settle(tester);
+      expect(find.text('Practice plan'), findsOneWidget);
+      expect(find.text('Pick any practice activity below.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'guardian progress matches recheck-due fixture and handles unavailable plan calmly',
+    (tester) async {
+      final h = AppHarness(signedIn: true);
+      h.serverChildren.add(childJson('child', 'Ali'));
+      h.http
+        ..on(
+          'GET',
+          '/children/child/week1-progress',
+          (_) => const FakeResponse(200, {
+            'child_id': 'child',
+            'total_days': 7,
+            'completed_day_indices': [1, 2, 3, 4, 5, 6, 7],
+          }),
+        )
+        ..on(
+          'GET',
+          '/children/child/today',
+          (_) => const FakeResponse(200, {
+            'phase': 'recheck',
+            'day_index': null,
+            'recheck_sequence': 1,
+            'activities': ['how_does_she_feel', 'copy_the_pattern'],
+            'finished_activities': ['stars_not_clouds', 'watch_the_pond'],
+          }),
+        )
+        ..on(
+          'GET',
+          '/children/child/plan',
+          (_) => const FakeResponse.offline(),
+        );
+
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('view-progress-child')));
+      await h.settle(tester);
+
+      expect(
+        find.text('Check-in 1 is due. 2 activities left.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('progress-recheck-card')), findsOneWidget);
+      expect(find.text('2 done, 2 remaining'), findsOneWidget);
+      expect(
+        find.text("Practice plan details aren't available right now."),
+        findsOneWidget,
+      );
+    },
+  );
 }

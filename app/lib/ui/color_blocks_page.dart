@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../services.dart';
 import 'common.dart';
 import 'safar_theme.dart';
 
@@ -29,8 +30,12 @@ class ColorBlocksPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final calm =
+        ServicesScope.maybeOf(context)?.comfort.prefs.calmMode ?? false;
     return Theme(
-      data: rtl ? SafarTheme.urdu : SafarTheme.latin,
+      data: calm
+          ? (rtl ? SafarTheme.urduCalm : SafarTheme.latinCalm)
+          : (rtl ? SafarTheme.urdu : SafarTheme.latin),
       child: Builder(
         builder: (context) {
           final type = Theme.of(context).textTheme;
@@ -38,11 +43,12 @@ class ColorBlocksPage extends StatelessWidget {
             body: Stack(
               fit: StackFit.expand,
               children: [
-                const Positioned.fill(
-                  child: IgnorePointer(
-                    child: ClipRect(child: CustomPaint(painter: _Corners())),
+                if (!calm)
+                  const Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipRect(child: CustomPaint(painter: _Corners())),
+                    ),
                   ),
-                ),
                 SafeArea(
                   child: LayoutBuilder(
                     builder: (context, constraints) {

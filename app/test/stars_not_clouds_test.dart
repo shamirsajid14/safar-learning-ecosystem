@@ -115,4 +115,164 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'shared play shell supports explicit Pause and Resume with manifest timing',
+    (tester) async {
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final queue = EventQueue(
+        store: store,
+        send: (events) async => EventBatchResult(
+          accepted: events.length,
+          duplicates: 0,
+          rejected: 0,
+        ),
+      );
+      addTearDown(() async {
+        queue.dispose();
+        await store.close();
+      });
+
+      const manifest = ActivityManifest(
+        activity: starsNotClouds,
+        activityVersion: '2.0.0',
+        contentVersion: '2026.12.1',
+        reviewStatus: 'approved',
+        locales: ['en', 'ur', 'ur-Latn'],
+        timing: {
+          'stimulus_ms_by_age_band': {'5_7': 900, '8_10': 600, '11_12': 600},
+          'inter_trial_gap_ms': 300,
+          'pause_allowed': true,
+        },
+        assets: {},
+        trialSchema: {},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StarsNotCloudsScreen(
+            childId: 'child',
+            sessionId: 'session',
+            runId: 'run',
+            ageBand: '8_10',
+            queue: queue,
+            manifest: manifest,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('stars-start')));
+      await tester.pump();
+      expect(find.byKey(const Key('stars-target')), findsOneWidget);
+      expect(find.byKey(const Key('activity-pause')), findsOneWidget);
+
+      // Pause mid-trial: timer stops, no event is written, and Continue resumes cleanly.
+      await tester.tap(find.byKey(const Key('activity-pause')));
+      await tester.pump();
+      expect(find.text('Game paused'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(queue.pendingCount, 0);
+
+      // Resume and verify manifest timing (600ms for 8_10) records withheld trial.
+      await tester.tap(find.byKey(const Key('stars-start')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(queue.pendingCount, 0);
+      await tester.pump(const Duration(milliseconds: 150));
+      for (var i = 0; i < 20 && queue.pendingCount == 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(queue.pendingCount, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'shared play shell supports explicit Pause and Resume with manifest timing',
+    (tester) async {
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final queue = EventQueue(
+        store: store,
+        send: (events) async => EventBatchResult(
+          accepted: events.length,
+          duplicates: 0,
+          rejected: 0,
+        ),
+      );
+      addTearDown(() async {
+        queue.dispose();
+        await store.close();
+      });
+
+      const manifest = ActivityManifest(
+        activity: starsNotClouds,
+        activityVersion: '2.0.0',
+        contentVersion: '2026.12.1',
+        reviewStatus: 'approved',
+        locales: ['en', 'ur', 'ur-Latn'],
+        timing: {
+          'stimulus_ms_by_age_band': {'5_7': 900, '8_10': 600, '11_12': 600},
+          'inter_trial_gap_ms': 300,
+          'pause_allowed': true,
+        },
+        assets: {},
+        trialSchema: {},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StarsNotCloudsScreen(
+            childId: 'child',
+            sessionId: 'session',
+            runId: 'run',
+            ageBand: '8_10',
+            queue: queue,
+            manifest: manifest,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('stars-start')));
+      await tester.pump();
+      expect(find.byKey(const Key('stars-target')), findsOneWidget);
+      expect(find.byKey(const Key('activity-pause')), findsOneWidget);
+
+      // Pause mid-trial: timer stops, no event is written, and Continue resumes cleanly.
+      await tester.tap(find.byKey(const Key('activity-pause')));
+      await tester.pump();
+      expect(find.text('Game paused'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(queue.pendingCount, 0);
+
+      // Resume and verify manifest timing (600ms for 8_10) records withheld trial.
+      await tester.tap(find.byKey(const Key('stars-start')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(queue.pendingCount, 0);
+      await tester.pump(const Duration(milliseconds: 150));
+      for (var i = 0; i < 20 && queue.pendingCount == 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(queue.pendingCount, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

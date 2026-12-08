@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.access import Access, Principal, authorize_child
 from app.auth.deps import current_principal
+from app.catalog import current_content_version
 from app.db import get_db
 from app.models import ActivityRun, Child, ChildSession
 from app.rechecks.service import try_complete as try_complete_recheck
@@ -39,7 +40,15 @@ def create_activity_run(
         raise HTTPException(status_code=404, detail="Session not found")
     authorize_child(db, principal, session.child_id, Access.PLAY, request)
 
-    return create_start(db, ActivityRun, payload, principal, idempotency_key)
+    resolved_content = payload.content_version or current_content_version(payload.activity)
+    return create_start(
+        db,
+        ActivityRun,
+        payload,
+        principal,
+        idempotency_key,
+        defaults={"content_version": resolved_content},
+    )
 
 
 def _advance_week1_gate(db: Session, run: ActivityRun) -> None:

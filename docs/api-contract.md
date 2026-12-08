@@ -1,15 +1,83 @@
 # API contract notes
 
-The source of truth is the live OpenAPI schema at `/docs` (and `/openapi.json`) once the API is running. This file holds notes that don't fit in OpenAPI: auth flow, idempotency semantics, error conventions.
+The source of truth is the live OpenAPI schema at `/docs` (and `/openapi.json`) once the API is running. This file holds behavioral contracts that don't fit cleanly in OpenAPI: auth flow, idempotency semantics, offline sync, and client failure recovery.
 
-## Idempotency
+## Auth
 
-`POST /events/batch` de-duplicates on client-generated `event_id`. Re-sending the same batch (e.g. after a retry) must be safe.
+Phone-OTP sign-in (`POST /auth/otp/request`, `POST /auth/otp/verify`) returns a bearer JWT access token and a rotating refresh token (`POST /auth/refresh`, `POST /auth/logout`). Roles are `guardian`, `teacher`, `therapist`, and `admin`.
 
-Each event must identify an existing activity run for the supplied session, child, and activity. A missing run or mismatch returns `invalid_run_context` with the event ID in `rejected_events`. Other valid events in the batch can still be accepted.
+- Always send a single in-flight refresh per device; replaying an already-rotated refresh token revokes every refresh token for that user and requires a fresh OTP sign-in.
+- Access tokens are sent in the `Authorization: Bearer <token>` header (never cookies).
 
-`POST /sessions` and `POST /activity-runs` accept an optional `Idempotency-Key` header of 1–255 characters. Make a fresh random key for each new start and keep the key and request body together until the response arrives. A retry with the same authorized caller, endpoint, key, and validated payload returns HTTP 201 with the original resource ID and its current representation. Reusing the key with a different validated payload returns HTTP 409. Each request without a key creates a separate resource. Authorization is checked on every request. The key is retained with the resource, so deleting the resource also removes the retry record.
+## Idempotency & Start Contracts
 
-## Auth (stubbed until Phase 2)
+### `POST /sessions` and `POST /activity-runs`
 
-JWT with roles `guardian`, `teacher`, `therapist`, `admin`.
+Both endpoints accept an optional `Idempotency-Key` header of 1–255 characters.
+
+- Generate a fresh random UUID per new start and persist `{key, body}` locally before sending.
+- **Same authorized caller, endpoint, key, and validated payload:** returns **HTTP 201** with the **original resource ID** and current representation; zero duplicate rows are inserted.
+- **Same key with a different validated payload:** returns **HTTP 409** without modifying the original row.
+- **No key:** every request creates a separate resource.
+- Authorization is re-checked on every request (including replays). Keys are scoped per caller and endpoint, and stored on the resource row (deleting the resource removes the retry record).
+
+### `PATCH /activity-runs/{run_id}` and `PATCH /sessions/{session_id}`
+
+- `PATCH /activity-runs/{run_id}` is idempotent when retried with the **same** terminal status (`completed`, `skipped`, or `quit`): returns **HTTP 200** without overwriting `ended_at`, and idempotently advances the Week-1 gate if needed.
+- `PATCH /activity-runs/{run_id}` with a **different** status after the run already reached a terminal state returns **HTTP 409** without altering the run.
+- `PATCH /sessions/{session_id}` is first-write-wins for `ended_at`: retrying after a dropped response returns **HTTP 200** and preserves the original `ended_at`.
+
+### `POST /events/batch`
+
+- De-duplicates on client-generated `event_id` (UUID primary key). Re-sending an entire batch, an overlapping batch, or repeated `event_id`s within one batch creates **zero duplicate rows** and reports them in `duplicates`.
+- Each event must reference an existing `activity_run_id` matching the event's `(session_id, child_id, activity)`.
+- Invalid events are rejected individually inside `rejected_events` (HTTP 200) so valid events in the same batch still commit:
+  - `unregistered_activity`: unknown activity key.
+  - `no_access`: caller lacks `PLAY` access for `child_id`.
+  - `invalid_run_context`: `activity_run_id` does not exist or mismatches `(session_id, child_id, activity)`.
+- **Late arrivals:** events arriving after an activity run or session has already closed (or after Week 1 has completed) are still accepted and stored idempotently without recomputing an existing Week-1 baseline or active plan.
+
+## Resumable Week-1 Runs (`GET /children/{child_id}/today`)
+
+For callers with `PLAY` access during Week 1, `today.resumable_run` returns the newest open (`status="started"`) run on the current day whose session is still open and whose activity has not already been finished on that day. Supported resumable activities and deterministic event ID namespaces (UUIDv5 with `run_id` as namespace):
+
+| Activity | Version | `trial_order` | Response event ID name | Quit event ID name |
+|---|---|---|---|---|
+| `stars_not_clouds` | `2.0.0` | 80-item list (`60 go`, `20 nogo`) | `stars_not_clouds:response:<index>` | `stars_not_clouds:quit` |
+| `watch_the_pond` | `2.0.0` | `[]` (fixed schedule per day) | `watch_the_pond:response:<index>` | `watch_the_pond:quit` |
+| `which_word` | `1.0.0` | `[]` (fixed 20-trial list) | `which_word:response:<index>` | `which_word:quit` |
+
+Before resuming, the client snapshots local pending events scoped to `(child_id, session_id, run_id, activity, activity_version)` and unions them with `resumable_run.accepted_event_ids` (or uses local pending events alone when resuming offline from persisted local run context) to pick the next unanswered trial index.
+
+## Versioned Activity & Stimulus Catalog (B2)
+
+- `GET /catalog/activities` returns the current published manifest for every catalogued activity.
+- `GET /catalog/activities/{activity}` returns the latest manifest, or `?content_version=<ver>` returns a specific historical manifest (`404` if unknown).
+- Every manifest carries `activity`, `activity_version`, `content_version`, `review_status` (`approved` or `provisional_pending_content_review`), `locales`, `timing`, `assets`, and `trial_schema`.
+- `POST /activity-runs` binds the run to `content_version` (using the caller's validated `content_version` if provided, otherwise the server's current published version for that activity) and returns `content_version` on `ActivityRunOut`.
+- `GET /children/{child_id}/today` includes `resumable_run.content_version`. When resuming an active run, Flutter requests `GET /catalog/activities/{activity}?content_version=<pinned>` (falling back to built-in defaults if offline) so the child finishes the run with its exact original stimuli and timing even if a newer catalog version was published mid-run.
+
+## Client Failure Recovery Matrix
+
+| Endpoint & failure | Server state | Required client recovery |
+|---|---|---|
+| `POST /sessions` or `POST /activity-runs` — timeout, offline, `5xx`, `429` | May or may not have committed | Keep `{Idempotency-Key, body}` locally. Retry with the **exact same key and body** until HTTP 201 returns the original ID, then clear the pending start. |
+| `POST /sessions` or `POST /activity-runs` — `409 Conflict` | Key already committed with a different payload | Stop retrying the stale key, inform the user calmly, clear the conflicting pending start on explicit retry/reset, and generate a fresh key for a new start. |
+| `POST /sessions` or `POST /activity-runs` — `400`, `403`, `404`, `422` | Not committed (invalid or unauthorized) | Clear the pending start so it does not retry forever; refresh session/schedule or surface the error. |
+| `POST /events/batch` — timeout, offline, `5xx`, `429`, `401` (after refresh failure) | Batch may have partially or fully committed | Keep every event pending locally and retry with exponential backoff + jitter. Safe because `event_id` is deduplicated server-side. |
+| `POST /events/batch` — `200` with `rejected_events` | Accepted/duplicate events stored; named events refused permanently | Delete accepted/duplicate events from the local queue; **park** every named rejected event locally with its `reason` (never retry it and never silently drop it). If counts don't match the batch size, keep the whole batch pending and retry. |
+| `POST /events/batch` — `422 Unprocessable Entity` | Whole batch failed schema validation; nothing committed | Narrow down by sending one event at a time; park any individually rejected `422` event locally and deliver the rest. |
+| `PATCH /activity-runs/{id}` — timeout, offline, `5xx` | Run may already be closed | Deliver queued evidence first, keep the pending finish stored locally, and retry `PATCH` with the same status. |
+| `PATCH /activity-runs/{id}` — `409 Conflict` | Run already closed with a different terminal status | Clear the local pending finish and reload `GET /children/{id}/today` to reconcile with server state. |
+| `PATCH /sessions/{id}` — timeout, offline, `5xx` | Session may already be ended | Keep the pending session end (`session_id`, `mood_after`) persisted locally and retry until HTTP 200. |
+| `GET /children/{id}/today` — offline after restart | Server unreachable | If local storage holds an active in-progress run for this child, offer to resume it offline (queueing trials locally) alongside a **Reconnect** action and current sync status. |
+
+## Support Diagnostics & Request IDs (B5)
+
+- Every HTTP response carries an `X-Request-ID` header (allowed and exposed via CORS).
+  - If the caller supplies a safe `X-Request-ID` matching `^[A-Za-z0-9._-]{1,64}$`, the server echoes it back and binds it to the request context.
+  - Otherwise, the server generates a fresh UUIDv4 so malformed or overly long headers cannot break logs.
+- `POST /events/batch` writes a structured PII-free outcome line to the `safar.sync` logger (`events_batch request_id=... role=... total=... accepted=... duplicates=... rejected=... reasons=...`).
+  - Support can trace any partial or rejected sync by correlating `X-Request-ID` with the outcome counts and rejection reasons (`unregistered_activity`, `no_access`, `invalid_run_context`).
+  - Child names, phone numbers, dates of birth, and raw event payloads are never logged.
+- Per-child access decisions (`VIEW`, `PLAY`, `MANAGE`, `CLINICAL`) across `guardian`, `teacher`, `therapist`, and `admin` are enforced server-side on every request and recorded in `access_log` with the caller, child ID, action, and `granted` flag.

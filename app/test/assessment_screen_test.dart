@@ -122,4 +122,140 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets(
+    'which_word uses deterministic UUIDv5 IDs and resumes at the next unanswered trial',
+    (tester) async {
+      const runId = '6d658a4b-4a30-4f7c-8a73-128fd5bc142e';
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final prompts = <String>[];
+      final queue = EventQueue(
+        store: store,
+        send: (events) async => EventBatchResult(
+          accepted: events.length,
+          duplicates: 0,
+          rejected: 0,
+        ),
+      );
+      addTearDown(() async {
+        queue.dispose();
+        await store.close();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssessmentScreen(
+            childId: 'child',
+            sessionId: 'session',
+            runId: runId,
+            activity: whichWord,
+            dayIndex: 1,
+            queue: queue,
+            savedEventIds: {assessmentResponseId(whichWord, runId, 0)},
+            playPrompt: (word) async => prompts.add(word),
+          ),
+        ),
+      );
+
+      // Trial 0 (cat/bat) was already saved, so trial 1 (coat/goat) is next.
+      await tester.tap(find.byKey(const Key('assessment-start')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('word-listen')));
+      await tester.pumpAndSettle();
+      expect(prompts, ['goat']);
+      await tester.tap(find.byKey(const Key('word-goat')));
+      for (var i = 0; i < 20 && queue.pendingCount == 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      final saved = (await tester.runAsync(() => store.pending(null)))!.single;
+      expect(saved.eventId, assessmentResponseId(whichWord, runId, 1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'which_word uses pinned manifest pairs, supports audio replay, and pauses cleanly',
+    (tester) async {
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final prompts = <String>[];
+      final queue = EventQueue(
+        store: store,
+        send: (events) async => EventBatchResult(
+          accepted: events.length,
+          duplicates: 0,
+          rejected: 0,
+        ),
+      );
+      addTearDown(() async {
+        queue.dispose();
+        await store.close();
+      });
+
+      const manifest = ActivityManifest(
+        activity: whichWord,
+        activityVersion: '1.0.0',
+        contentVersion: '2026.12.2',
+        reviewStatus: 'approved',
+        locales: ['en', 'ur', 'ur-Latn'],
+        timing: {'rounds': 2, 'replay_allowed': true, 'pause_allowed': true},
+        assets: {
+          'pairs': [
+            {'first': 'sun', 'second': 'bun'},
+          ],
+        },
+        trialSchema: {},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssessmentScreen(
+            childId: 'child',
+            sessionId: 'session',
+            runId: 'run',
+            activity: whichWord,
+            dayIndex: 1,
+            queue: queue,
+            manifest: manifest,
+            playPrompt: (word) async => prompts.add(word),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('assessment-start')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('word-listen')));
+      await tester.pumpAndSettle();
+      expect(prompts, ['sun']);
+      expect(find.byKey(const Key('word-sun')), findsOneWidget);
+      expect(find.byKey(const Key('word-bun')), findsOneWidget);
+
+      // Replay plays the word again without advancing the trial.
+      await tester.tap(find.byKey(const Key('word-replay')));
+      await tester.pumpAndSettle();
+      expect(prompts, ['sun', 'sun']);
+      expect(queue.pendingCount, 0);
+
+      // Pause and resume returns cleanly to the trial.
+      await tester.tap(find.byKey(const Key('activity-pause')));
+      await tester.pump();
+      expect(find.text('Game paused'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('assessment-start')));
+      await tester.pump();
+      expect(find.byKey(const Key('word-listen')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

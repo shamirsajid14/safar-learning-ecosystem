@@ -3,13 +3,16 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+ResumableActivity = Literal["stars_not_clouds", "watch_the_pond", "which_word"]
+
 
 class ResumableRunOut(BaseModel):
     session_id: UUID
     run_id: UUID
-    activity: Literal["stars_not_clouds"]
+    activity: ResumableActivity
     activity_version: str
-    trial_order: list[str]
+    content_version: str | None = None
+    trial_order: list[str] = []
     accepted_event_ids: list[UUID]
 
 

@@ -28,9 +28,15 @@ def create_start[Start: IdempotentStart](
     payload: BaseModel,
     principal: Principal,
     key: str | None,
+    *,
+    defaults: dict[str, object] | None = None,
 ) -> Start:
     """Create a start after the caller's play access has been checked."""
     values = payload.model_dump()
+    if defaults:
+        for field, default_value in defaults.items():
+            if values.get(field) is None:
+                values[field] = default_value
     row: Start | None
     if key is None:
         row = model(**values)

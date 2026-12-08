@@ -9,7 +9,13 @@ from app.db import get_db
 from app.models.sessions import WEEK1_DAYS
 from app.plan_engine.catalog import activities_for_modules
 from app.plan_engine.service import current_plan, modules_for_plan
-from app.rechecks.service import open_recheck, remaining_activities
+from app.rechecks.service import (
+    finished_activities as recheck_finished_activities,
+)
+from app.rechecks.service import (
+    open_recheck,
+    remaining_activities,
+)
 from app.schemas.today import TodayOut, Week1ProgressOut
 from app.week1.gate import activities_to_reoffer, completed_days, current_day_index
 from app.week1.recovery import week1_run_state
@@ -64,6 +70,7 @@ def get_today(
             phase="recheck",
             day_index=None,
             activities=remaining_activities(db, recheck),
+            finished_activities=recheck_finished_activities(db, recheck),
             recheck_sequence=recheck.sequence,
         )
 

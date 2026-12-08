@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../api/models.dart';
 import '../auth/auth_controller.dart';
 import '../children_controller.dart';
@@ -9,6 +10,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../onboarding/onboarding_controller.dart';
 import '../services.dart';
 import 'avatar_badge.dart';
+import 'child_edit_screen.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'home_screen.dart';
@@ -40,6 +42,8 @@ class ChildrenGate extends StatelessWidget {
             }
           case ChildrenStatus.failed:
             return _LoadFailed(
+              error: children.error,
+              onSignOut: services.auth.signOut,
               onRetry: () async {
                 final auth = services.auth;
                 if (auth.user == null) await auth.restore();
@@ -65,28 +69,56 @@ class ChildrenGate extends StatelessWidget {
 }
 
 class _LoadFailed extends StatelessWidget {
-  const _LoadFailed({required this.onRetry});
+  const _LoadFailed({
+    required this.onRetry,
+    required this.onSignOut,
+    this.error,
+  });
 
   final VoidCallback onRetry;
+  final VoidCallback onSignOut;
+  final ApiErrorKind? error;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final queue = ServicesScope.of(context).queue;
+    final forbidden = error == ApiErrorKind.forbidden;
     return ColorBlocksPage(
       title: l10n.appTitle,
       maxWidth: 520,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SafarMark(Icons.cloud_off_rounded, SafarColors.peach),
+          SafarMark(
+            forbidden ? Icons.lock_outline_rounded : Icons.cloud_off_rounded,
+            SafarColors.peach,
+          ),
           const SizedBox(height: 16),
           SafarNotice(
-            l10n.errorNoConnection,
+            forbidden ? l10n.accessRoleError : l10n.errorNoConnection,
             key: const Key('children-failed'),
             error: true,
           ),
           const SizedBox(height: 24),
-          BigButton(label: l10n.tryAgain, onPressed: onRetry),
+          BigButton(
+            key: const Key('children-retry'),
+            label: l10n.tryAgain,
+            onPressed: onRetry,
+          ),
+          if (forbidden) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('children-failed-sign-out'),
+              onPressed: onSignOut,
+              icon: const Icon(Icons.logout_rounded),
+              label: Text(l10n.signOut),
+            ),
+          ],
+          if (queue != null) ...[
+            const SizedBox(height: 16),
+            SyncStatusPanel(queue: queue),
+          ],
         ],
       ),
     );
@@ -180,12 +212,38 @@ class _FirstChildOnboarding extends StatelessWidget {
       OnboardingHost(forSibling: false, onDone: () {});
 }
 
-class ChildPickerScreen extends StatelessWidget {
+class ChildPickerScreen extends StatefulWidget {
   const ChildPickerScreen({super.key});
 
-  void _addChild(BuildContext context) {
+  @override
+  State<ChildPickerScreen> createState() => _ChildPickerScreenState();
+}
+
+class _ChildPickerScreenState extends State<ChildPickerScreen> {
+  bool _hasSiblingDraft = false;
+  bool _checkedDraft = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_checkedDraft) {
+      _checkedDraft = true;
+      unawaited(_checkSiblingDraft());
+    }
+  }
+
+  Future<void> _checkSiblingDraft() async {
+    final services = ServicesScope.of(context);
+    final userId = services.auth.user?.id;
+    if (userId == null) return;
+    final draft = await services.onboardingStore.readDraft(userId);
+    if (!mounted) return;
+    setState(() => _hasSiblingDraft = draft != null && draft.forSibling);
+  }
+
+  Future<void> _addChild(BuildContext context) async {
     final navigator = Navigator.of(context);
-    navigator.push(
+    await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => OnboardingHost(
           forSibling: true,
@@ -194,6 +252,7 @@ class ChildPickerScreen extends StatelessWidget {
         ),
       ),
     );
+    if (mounted) unawaited(_checkSiblingDraft());
   }
 
   @override
@@ -212,6 +271,7 @@ class ChildPickerScreen extends StatelessWidget {
     Services services,
   ) {
     final kids = services.children.children;
+    final isGuardian = services.auth.user?.role == 'guardian';
     const colors = [SafarColors.mint, SafarColors.peach, SafarColors.lavender];
     return ColorBlocksPage(
       title: l10n.pickerTitle,
@@ -233,8 +293,11 @@ class ChildPickerScreen extends StatelessWidget {
                         child: child,
                         color: colors[index % colors.length],
                         onTap: () => services.children.play(child),
-                        onProgress: services.auth.user?.role == 'guardian'
+                        onProgress: isGuardian
                             ? () => openWeek1Progress(context, child)
+                            : null,
+                        onEdit: isGuardian
+                            ? () => openChildEdit(context, child)
                             : null,
                       ),
                     ),
@@ -250,11 +313,20 @@ class ChildPickerScreen extends StatelessWidget {
             children: [
               OutlinedButton.icon(
                 key: const Key('add-child'),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(l10n.pickerAddChild),
-                onPressed: () => _addChild(context),
+                icon: Icon(
+                  _hasSiblingDraft
+                      ? Icons.edit_note_rounded
+                      : Icons.add_rounded,
+                ),
+                label: Text(
+                  _hasSiblingDraft
+                      ? l10n.pickerResumeChild
+                      : l10n.pickerAddChild,
+                ),
+                onPressed: () => unawaited(_addChild(context)),
               ),
               TextButton(
+                key: const Key('picker-settings'),
                 onPressed: () => openSettings(context),
                 child: Text(l10n.settingsTitle),
               ),
@@ -277,12 +349,14 @@ class _ChildCard extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.onProgress,
+    this.onEdit,
   });
 
   final ChildSummary child;
   final Color color;
   final VoidCallback onTap;
   final VoidCallback? onProgress;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -322,21 +396,40 @@ class _ChildCard extends StatelessWidget {
               ),
             ),
           ),
-          if (onProgress != null)
+          if (onProgress != null || onEdit != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: FilledButton.icon(
-                  key: Key('view-progress-${child.id}'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: SafarColors.ivory,
-                    foregroundColor: SafarColors.navy,
-                  ),
-                  icon: const Icon(Icons.bar_chart_rounded),
-                  onPressed: onProgress,
-                  label: Text(l10n.viewProgress, textAlign: TextAlign.center),
-                ),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (onEdit != null)
+                    OutlinedButton.icon(
+                      key: Key('edit-child-${child.id}'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: SafarColors.ivory,
+                        foregroundColor: SafarColors.navy,
+                      ),
+                      icon: const Icon(Icons.edit_rounded),
+                      onPressed: onEdit,
+                      label: Text(l10n.editProfileButton),
+                    ),
+                  if (onProgress != null)
+                    FilledButton.icon(
+                      key: Key('view-progress-${child.id}'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: SafarColors.ivory,
+                        foregroundColor: SafarColors.navy,
+                      ),
+                      icon: const Icon(Icons.bar_chart_rounded),
+                      onPressed: onProgress,
+                      label: Text(
+                        l10n.viewProgress,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                ],
               ),
             ),
         ],

@@ -99,8 +99,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           if (isReview && c.submitStatus == SubmitStatus.failed) ...[
             if (c.serverErrors.isNotEmpty)
               l10n.onbSubmitNeedsLook
-            else if (c.submitError != null)
+            else if (c.submitError != null) ...[
               apiErrorMessage(l10n, ApiException(c.submitError!)),
+              if (c.submitError == ApiErrorKind.network) l10n.offlineSetupSaved,
+            ],
             for (final error
                 in c.serverErrors[OnboardingStep.review] ??
                     const <FieldError>[])
@@ -177,6 +179,54 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                                 ),
                               ),
                               const SizedBox(height: 12),
+                              if (c.restoredFromDraft) ...[
+                                SafarPanel(
+                                  key: const Key('onb-draft-restored'),
+                                  color: SafarColors.sand,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: [
+                                      Text(l10n.onbDraftRestored),
+                                      TextButton(
+                                        key: const Key('onb-discard-draft'),
+                                        onPressed: submitting
+                                            ? null
+                                            : () => unawaited(c.discardDraft()),
+                                        child: Text(l10n.onbDiscardDraft),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              if (c.optionsFailed) ...[
+                                SafarPanel(
+                                  key: const Key('onb-options-failed'),
+                                  color: SafarColors.peach,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: [
+                                      Text(l10n.errorNoConnection),
+                                      OutlinedButton(
+                                        key: const Key('onb-reload-options'),
+                                        onPressed: submitting
+                                            ? null
+                                            : () => unawaited(c.loadOptions()),
+                                        child: Text(l10n.onbReloadOptions),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
                               SafarPanel(
                                 child: ExcludeFocus(
                                   excluding: submitting,
@@ -220,7 +270,13 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                             }
                           : null,
                       skip: c.isOptional && !submitting ? c.skip : null,
-                      primaryLabel: isReview ? l10n.onbSubmit : l10n.onbNext,
+                      primaryLabel: isReview
+                          ? (c.submitStatus == SubmitStatus.failed &&
+                                    c.serverErrors.isEmpty &&
+                                    c.submitError == ApiErrorKind.network
+                                ? l10n.reconnectAndSave
+                                : l10n.onbSubmit)
+                          : l10n.onbNext,
                       primaryKey: Key(isReview ? 'onb-submit' : 'onb-next'),
                       busy: submitting,
                       primary: isReview ? _submit : c.next,

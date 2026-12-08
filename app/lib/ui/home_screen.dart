@@ -37,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   (String, int?, String?, int?)? _scheduleIdentity;
   String? _sessionId;
   PlayStart? _runStart;
+  ActiveRun? _activeRun;
   final _done = <String>{};
   bool _busy = false;
   Object? _error;
@@ -59,11 +60,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<TodaySchedule> _loadSchedule() async {
     _sessionId ??= await _starts.sessionId();
     _runStart = await _starts.pending(_runs);
+    _activeRun = await _starts.activeRun();
     if (_pendingRun == null) {
       final finish = await _starts.pendingFinish();
       if (finish != null) {
         _pendingRun = finish.$1;
         _pendingEvent = finish.$2;
+        if (mounted) _scheduleRetry();
+      }
+    }
+    if (!_endingSession) {
+      final sessionEnd = await _starts.pendingSessionEnd();
+      if (sessionEnd != null) {
+        _sessionId ??= sessionEnd.sessionId;
+        _moodAfter = sessionEnd.moodAfter;
+        _endingSession = true;
         if (mounted) _scheduleRetry();
       }
     }
@@ -78,7 +89,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (identity != _scheduleIdentity) _done.clear();
     _scheduleIdentity = identity;
     _done.addAll(schedule.finishedActivities);
-    _sessionId ??= schedule.resumableRun?.sessionId;
+    if (_activeRun case final active?) {
+      final superseded =
+          _done.contains(active.activity) ||
+          (schedule.resumableRun != null &&
+              schedule.resumableRun!.runId != active.runId) ||
+          (schedule.phase != 'week1' && active.dayIndex != null);
+      if (superseded) {
+        await _starts.clearActiveRun();
+        _activeRun = null;
+      }
+    }
+    _sessionId ??= schedule.resumableRun?.sessionId ?? _activeRun?.sessionId;
     _progress = schedule.dayIndex != null && _isGuardian
         ? _loadProgress()
         : null;
@@ -116,6 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final offered = schedule.resumableRun;
       final pendingStart = _runStart;
       final String run;
+      final String? contentVersion;
       final List<String>? trialOrder;
       final savedEventIds = <String>{};
       if (pendingStart == null &&
@@ -136,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
           throw const FormatException('Unsupported resumable activity version');
         }
         run = resume.runId;
+        contentVersion = resume.contentVersion;
         _sessionId = resume.sessionId;
         await _starts.saveSession(resume.sessionId);
         trialOrder = resume.trialOrder;
@@ -166,7 +190,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 'child_id': widget.child.id,
                 'mood_before': ?mood,
               });
-          final session = await _sendStart(_sessions, start);
+          final sessionResult = await _sendStart(_sessions, start);
+          final session = sessionResult['id'] as String;
           await _starts.saveSession(session);
           await _starts.clear(_sessions);
           _sessionId = session;
@@ -185,7 +210,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 'trial_order': newStarsTrialOrder(),
             }, skip: skip);
         _runStart = start;
-        run = await _sendStart(_runs, start);
+        final runResult = await _sendStart(_runs, start);
+        run = runResult['id'] as String;
+        contentVersion = runResult['content_version'] as String?;
         _sessionId = start.body['session_id'] as String;
         trialOrder = (start.body['trial_order'] as List?)?.cast<String>();
         await _starts.clear(_runs);
@@ -193,6 +220,8 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
       final sessionId = _sessionId!;
+      final activeDayIndex =
+          (pendingStart?.body['day_index'] as int?) ?? schedule.dayIndex;
       String? status;
       if (skip) {
         status = 'skipped';
@@ -204,32 +233,38 @@ class _HomeScreenState extends State<HomeScreen> {
           eventType: 'skip',
         );
       } else {
-        status = await Navigator.of(context).push<String>(
-          MaterialPageRoute(
-            builder: (_) => activity == starsNotClouds
-                ? StarsNotCloudsScreen(
-                    childId: widget.child.id,
-                    sessionId: sessionId,
-                    runId: run,
-                    ageBand: widget.child.ageBand,
-                    queue: queue,
-                    trialOrder: trialOrder,
-                    savedEventIds: savedEventIds,
-                  )
-                : AssessmentScreen(
-                    activity: activity,
-                    childId: widget.child.id,
-                    sessionId: sessionId,
-                    runId: run,
-                    queue: queue,
-                    dayIndex:
-                        (pendingStart?.body['day_index'] as int?) ??
-                        schedule.dayIndex,
-                  ),
-          ),
+        final manifest = await _loadManifest(
+          activity,
+          contentVersion: contentVersion,
+        );
+        if (!mounted) return;
+        final active = ActiveRun(
+          sessionId: sessionId,
+          runId: run,
+          activity: activity,
+          version: version,
+          contentVersion: contentVersion ?? manifest?.contentVersion,
+          dayIndex: activeDayIndex,
+          trialOrder: trialOrder == null || trialOrder.isEmpty
+              ? null
+              : trialOrder,
+        );
+        await _starts.saveActiveRun(active);
+        _activeRun = active;
+        if (!mounted) return;
+        status = await _openPlayScreen(
+          activity: activity,
+          sessionId: sessionId,
+          runId: run,
+          dayIndex: activeDayIndex,
+          trialOrder: active.trialOrder,
+          savedEventIds: savedEventIds,
+          manifest: manifest,
         );
       }
       if (!mounted || status == null) return;
+      await _starts.clearActiveRun();
+      _activeRun = null;
       final finish = (id: run, status: status, activity: activity);
       setState(() => _pendingRun = finish);
     } on Exception catch (e) {
@@ -240,14 +275,124 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted && _pendingRun != null) await _flush();
   }
 
-  Future<String> _sendStart(String endpoint, PlayStart start) async {
+  Future<ActivityManifest?> _loadManifest(
+    String activity, {
+    String? contentVersion,
+  }) async {
     try {
-      final result = await _services.api.postJson(
+      return await _services.api.activityManifest(
+        activity,
+        contentVersion: contentVersion,
+      );
+    } on Exception {
+      // Built-in defaults keep offline play and older backends working smoothly.
+      return null;
+    }
+  }
+
+  Future<String?> _openPlayScreen({
+    required String activity,
+    required String sessionId,
+    required String runId,
+    required int? dayIndex,
+    required List<String>? trialOrder,
+    required Set<String> savedEventIds,
+    ActivityManifest? manifest,
+  }) {
+    final queue = _services.queue!;
+    return Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => activity == starsNotClouds
+            ? StarsNotCloudsScreen(
+                childId: widget.child.id,
+                sessionId: sessionId,
+                runId: runId,
+                ageBand: widget.child.ageBand,
+                queue: queue,
+                trialOrder: trialOrder,
+                savedEventIds: savedEventIds,
+                manifest: manifest,
+              )
+            : AssessmentScreen(
+                activity: activity,
+                childId: widget.child.id,
+                sessionId: sessionId,
+                runId: runId,
+                queue: queue,
+                dayIndex: dayIndex,
+                savedEventIds: savedEventIds,
+                manifest: manifest,
+              ),
+      ),
+    );
+  }
+
+  Future<void> _resumeSavedOffline() async {
+    final active = _activeRun;
+    final queue = _services.queue;
+    if (_busy || _hasPending || active == null || queue == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final pending = await queue.store.pending(null);
+      if (!mounted) return;
+      final savedEventIds = <String>{
+        for (final event in pending)
+          if (event.body['child_id'] == widget.child.id &&
+              event.body['session_id'] == active.sessionId &&
+              event.body['activity_run_id'] == active.runId &&
+              event.body['activity'] == active.activity &&
+              event.body['activity_version'] == active.version &&
+              (event.body['event_type'] == 'response' ||
+                  event.body['event_type'] == 'quit'))
+            event.eventId,
+      };
+      final status = await _openPlayScreen(
+        activity: active.activity,
+        sessionId: active.sessionId,
+        runId: active.runId,
+        dayIndex: active.dayIndex,
+        trialOrder: active.trialOrder,
+        savedEventIds: savedEventIds,
+      );
+      if (!mounted || status == null) return;
+      await _starts.clearActiveRun();
+      _activeRun = null;
+      final finish = (
+        id: active.runId,
+        status: status,
+        activity: active.activity,
+      );
+      setState(() => _pendingRun = finish);
+    } on Exception catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (mounted && _pendingRun != null) await _flush();
+  }
+
+  Future<void> _resetRunStartConflict() async {
+    await _starts.clear(_runs);
+    if (!mounted) return;
+    setState(() {
+      _runStart = null;
+      _error = null;
+    });
+  }
+
+  Future<Map<String, dynamic>> _sendStart(
+    String endpoint,
+    PlayStart start,
+  ) async {
+    try {
+      return await _services.api.postJson(
         endpoint,
         start.body,
         idempotencyKey: start.key,
       );
-      return result['id'] as String;
     } on ApiException catch (error) {
       if (const {400, 403, 404, 422}.contains(error.statusCode)) {
         await _starts.clear(endpoint);
@@ -258,9 +403,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _finishSession() async {
-    if (_busy || _hasPending) return;
+    if (_busy || _hasPending || _sessionId == null) return;
     setState(() => _busy = true);
     final mood = await _askMood(before: false);
+    if (!mounted) return;
+    await _starts.saveSessionEnd((sessionId: _sessionId!, moodAfter: mood));
     if (!mounted) return;
     setState(() {
       _moodAfter = mood;
@@ -296,15 +443,32 @@ class _HomeScreenState extends State<HomeScreen> {
         // Finishing a run can trigger scoring. Deliver its evidence first.
         final outcome = await queue.syncNow();
         if (!outcome.ok || !mounted) return;
-        await _services.api.endRun(run.id, run.status);
+        try {
+          await _services.api.endRun(run.id, run.status);
+        } on ApiException catch (e) {
+          if (e.statusCode != 409) rethrow;
+          // Run already reached a different terminal status on the server.
+          await _starts.clearFinish();
+          await _starts.clearActiveRun();
+          if (!mounted) return;
+          _activeRun = null;
+          _pendingRun = null;
+          _reload();
+          return;
+        }
         await _starts.clearFinish();
+        await _starts.clearActiveRun();
         if (!mounted) return;
+        _activeRun = null;
         _done.add(run.activity);
         _pendingRun = null;
-        if (_scheduleIdentity?.$1 == 'recheck') _reload();
+        if (_scheduleIdentity?.$1 == 'recheck' || _scheduleIdentity == null) {
+          _reload();
+        }
       }
       if (_endingSession) {
         await _services.api.endSession(_sessionId!, _moodAfter);
+        await _starts.clearSessionEnd();
         await _starts.clearSession();
         if (!mounted) return;
         _sessionId = null;
@@ -394,53 +558,146 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               if (snapshot.connectionState != ConnectionState.done)
                 Center(
-                  child: CircularProgressIndicator(
-                    semanticsLabel: l10n.loadingLabel,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(
+                        semanticsLabel: l10n.loadingLabel,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(l10n.todayLoading, textAlign: TextAlign.center),
+                    ],
                   ),
                 )
               else if (snapshot.hasError) ...[
-                _notice(apiErrorMessage(l10n, snapshot.error!), error: true),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: () => setState(_reload),
-                  child: Text(l10n.tryAgain),
-                ),
+                if (snapshot.error is ApiException &&
+                    (snapshot.error! as ApiException).kind ==
+                        ApiErrorKind.forbidden) ...[
+                  SafarNotice(
+                    l10n.accessChangedError,
+                    key: const Key('today-access-changed'),
+                    error: true,
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    key: const Key('today-return-children'),
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            _services.children.stopPlaying();
+                            unawaited(_services.children.refresh());
+                          },
+                    child: Text(l10n.returnToChildren),
+                  ),
+                ] else ...[
+                  _notice(apiErrorMessage(l10n, snapshot.error!), error: true),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    key: const Key('today-reconnect'),
+                    onPressed: _busy ? null : () => setState(_reload),
+                    child: Text(
+                      snapshot.error is ApiException &&
+                              (snapshot.error! as ApiException).kind ==
+                                  ApiErrorKind.network
+                          ? l10n.reconnectAction
+                          : l10n.tryAgain,
+                    ),
+                  ),
+                ],
+                if (_activeRun case final active?
+                    when !_hasPending && _playable(active.activity)) ...[
+                  const SizedBox(height: 12),
+                  SafarPanel(
+                    key: const Key('offline-resume-card'),
+                    color: SafarColors.lavender,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.offlineResumeTitle,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          l10n.offlineResumeBody(
+                            activityLabel(l10n, active.activity),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          key: const Key('offline-resume-play'),
+                          onPressed: _busy ? null : _resumeSavedOffline,
+                          child: Text(l10n.offlineResumeButton),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ] else
                 ..._activities(l10n, snapshot.requireData),
-              if (_busy)
+              if (_busy && !_hasPending)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: LinearProgressIndicator(),
                 ),
-              if (_error case final error?)
-                _notice(
-                  error is ApiException && error.statusCode == 409
-                      ? l10n.todayStartConflict
-                      : apiErrorMessage(l10n, error),
-                  error: true,
-                ),
+              if (!_hasPending)
+                if (_error case final error?)
+                  _notice(
+                    error is ApiException && error.statusCode == 409
+                        ? l10n.todayStartConflict
+                        : error is ApiException &&
+                              error.kind == ApiErrorKind.network
+                        ? l10n.offlineStartNeeded
+                        : apiErrorMessage(l10n, error),
+                    error: true,
+                  ),
               if (_runStart case final start? when snapshot.hasData)
-                FilledButton(
-                  key: const Key('retry-start-run'),
-                  onPressed: _busy
-                      ? null
-                      : () => _startActivity(
-                          snapshot.requireData,
-                          start.body['activity'] as String,
-                          skip: start.skip,
-                        ),
-                  child: Text(l10n.tryAgain),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (_error case final ApiException e
+                        when e.statusCode == 409)
+                      OutlinedButton(
+                        key: const Key('reset-start-conflict'),
+                        onPressed: _busy ? null : _resetRunStartConflict,
+                        child: Text(l10n.todayStartFresh),
+                      ),
+                    FilledButton(
+                      key: const Key('retry-start-run'),
+                      onPressed: _busy
+                          ? null
+                          : () => _startActivity(
+                              snapshot.requireData,
+                              start.body['activity'] as String,
+                              skip: start.skip,
+                            ),
+                      child: Text(
+                        _error is ApiException &&
+                                (_error! as ApiException).kind ==
+                                    ApiErrorKind.network
+                            ? l10n.reconnectAndStart
+                            : l10n.tryAgain,
+                      ),
+                    ),
+                  ],
                 ),
-              if (_hasPending) ...[
-                _notice(l10n.todaySaved),
-                OutlinedButton(
-                  key: const Key('retry-play-sync'),
-                  onPressed: _busy ? null : _flush,
-                  child: Text(l10n.tryAgain),
+              if (_services.queue case final queue?) ...[
+                const SizedBox(height: 8),
+                SyncStatusPanel(
+                  queue: queue,
+                  hasLocalPending: _hasPending,
+                  isSendingLocal: _busy && _hasPending,
+                  localError: _hasPending && _error is ApiException
+                      ? (_error! as ApiException).kind
+                      : null,
+                  onRetry: _hasPending ? () => unawaited(_flush()) : null,
+                  retryButtonKey: _hasPending
+                      ? const Key('retry-play-sync')
+                      : null,
                 ),
               ],
-              if (_services.queue case final queue? when !_hasPending)
-                SyncStatusPanel(queue: queue),
               if (_sessionId != null &&
                   _runStart == null &&
                   !_hasPending &&
@@ -527,12 +784,32 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget? _scheduleHeading(AppLocalizations l10n, TodaySchedule schedule) {
     final day = schedule.dayIndex;
     if (day == null) {
-      final title = switch (schedule.phase) {
-        'recheck' => l10n.todayRecheck,
-        'plan' => l10n.todayPlan,
-        _ => null,
+      final (title, guidance) = switch (schedule.phase) {
+        'recheck' => (l10n.todayRecheck, l10n.todayNextRecheck),
+        'plan' => (l10n.todayPlan, l10n.todayNextPlan),
+        _ => (null, null),
       };
-      return title == null ? null : _dayLabel(title);
+      if (title == null) return null;
+      return Column(
+        children: [
+          _dayLabel(title),
+          if (guidance != null) ...[
+            const SizedBox(height: 4),
+            Text(guidance, textAlign: TextAlign.center),
+          ],
+          if (schedule.phase == 'recheck') ...[
+            const SizedBox(height: 4),
+            Text(
+              l10n.progressRecheckCount(
+                schedule.finishedActivities.length,
+                schedule.activities.length,
+              ),
+              key: const Key('today-recheck-count'),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ],
+      );
     }
     return FutureBuilder<Week1Progress?>(
       future: _progress,
@@ -545,6 +822,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? l10n.week1Day(day)
                   : l10n.todayDayOfTotal(day, progress.totalDays),
             ),
+            const SizedBox(height: 4),
+            Text(l10n.todayNextWeek1(day), textAlign: TextAlign.center),
             if (progress != null) ...[
               const SizedBox(height: 10),
               Wrap(
@@ -669,7 +948,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: Key('activity-$activity'),
         color: color,
         icon: icon,
-        title: _activityName(l10n, activity),
+        title: activityLabel(l10n, activity),
         status: done
             ? l10n.todayDone
             : playable
@@ -821,23 +1100,3 @@ class _ActivityBlock extends StatelessWidget {
     );
   }
 }
-
-String _activityName(AppLocalizations l10n, String key) => switch (key) {
-  starsNotClouds => l10n.starsTitle,
-  'sensory_setup' => l10n.activitySensory,
-  'which_word' => l10n.activityWhichWord,
-  'watch_the_pond' => l10n.activityPond,
-  'follow_instructions' => l10n.activityFollow,
-  'copy_the_pattern' => l10n.activityCopy,
-  'story_and_questions' => l10n.activityStory,
-  'read_and_answer' => l10n.activityRead,
-  'speak_this_line' => l10n.activitySpeak,
-  'name_the_picture' => l10n.activityPicture,
-  'retell_the_story' => l10n.activityRetell,
-  'how_does_she_feel' => l10n.activityFeel,
-  'what_would_you_do' => l10n.activityWhat,
-  'oops_try_again' => l10n.activityOops,
-  'level_choice' => l10n.activityLevel,
-  'about_me' => l10n.activityAbout,
-  _ => key.replaceAll('_', ' '),
-};

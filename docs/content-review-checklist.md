@@ -1,0 +1,26 @@
+# Activity Content Review Checklist (F2 / B2)
+
+This checklist tracks the content-team sign-off required before flipping `review_status` in `backend/app/catalog/manifests.py` from `provisional_pending_content_review` to `approved` and publishing a new `content_version`.
+
+## 1. Which Word? (`which_word`, payload `v1.0.0`, current content `2026.12.1`)
+
+Current provisional set: 5 English minimal pairs (`cat/bat`, `coat/goat`, `bear/pear`, `chair/hair`, `light/kite`) played across 4 rounds (20 trials) using locally synthesized `.wav` prompts under `app/assets/which_word/`.
+
+- [ ] **Word familiarity:** Confirm every target and foil is familiar to Pakistani children across age bands `5_7`, `8_10`, and `11_12` (or define age-band / locale-specific pair sets in a new `content_version`).
+- [ ] **Audio contrasts:** Verify native-speaker recordings for each pair (replacing synthesized `.wav` files), checking loudness normalization, acoustic clarity of the minimal contrast, and intelligible playback on low-end Android tablets and Chrome.
+- [ ] **Visual stimuli:** Review picture cards for cultural appropriateness, visual distinguishability, and zero ambiguity between foil and target.
+- [ ] **Prompt language & replay:** Confirm whether `prompt_locale` stays English or expands to Urdu minimal pairs, and confirm `replay_allowed: true` behavior matches clinician expectations.
+
+## 2. Watch the Pond (`watch_the_pond`, payload `v2.0.0`, current content `2026.12.1`)
+
+Current provisional parameters: 120 trials (2 buckets × 60 trials; 15 targets / 45 nontargets per bucket), `stimulus_ms: 1200`, `inter_trial_gap_ms: 400`, 10% visual distractor (`set_a_seed: 379` on days `< 6`, `set_b_seed: 821` on days `>= 6`).
+
+- [ ] **Stimulus timing:** Validate `stimulus_ms` (1200 ms) and `inter_trial_gap_ms` (400 ms) across ages 5–12 so target detection is challenging without frustrating 5–7-year-olds.
+- [ ] **Visual presentation:** Approve the Fish (target) / Leaf (nontarget) styled cards and verify contrast/readability in English, Urdu RTL, and Roman Urdu LTR.
+- [ ] **Distractor presentation:** Validate the visual distractor placement, size, and 10% schedule (`distractor_interval: 10`) so `distractor_cost` cleanly separates clean vs. distractor trials without inducing sensory overload.
+
+## Publishing an Approved Version Safely
+
+1. Keep the previous `(activity, "2026.12.1")` entry untouched in `backend/app/catalog/manifests.py` so any active runs in progress continue to resume cleanly with their original stimuli.
+2. Add the new `(activity, "<new_content_version>")` entry with `"review_status": "approved"` and update `CURRENT_CONTENT_VERSIONS[activity]`.
+3. Bundle matching assets in `app/assets/` and verify with `pytest tests/test_catalog_api.py` and `flutter test`.

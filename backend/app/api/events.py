@@ -1,3 +1,6 @@
+import logging
+from collections import Counter
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -7,6 +10,7 @@ from app.auth.access import Access, Principal, check_child_access
 from app.auth.deps import current_principal
 from app.db import get_db
 from app.models import ActivityRun, ChildSession, SignalEvent
+from app.request_id import get_request_id
 from app.schemas.events import (
     REGISTERED_ACTIVITIES,
     EventBatchIn,
@@ -15,6 +19,33 @@ from app.schemas.events import (
 )
 
 router = APIRouter(tags=["events"])
+sync_logger = logging.getLogger("safar.sync")
+
+
+def _log_batch_outcome(
+    request: Request,
+    principal: Principal,
+    *,
+    total: int,
+    accepted: int,
+    duplicates: int,
+    rejected_events: list[RejectedEvent],
+) -> None:
+    """Log non-PII batch outcomes keyed by request_id so support can trace failed syncs."""
+    reasons = dict(sorted(Counter(r.reason for r in rejected_events).items()))
+    level = logging.WARNING if rejected_events else logging.INFO
+    sync_logger.log(
+        level,
+        "events_batch request_id=%s role=%s total=%d accepted=%d duplicates=%d "
+        "rejected=%d reasons=%s",
+        get_request_id(request),
+        principal.role,
+        total,
+        accepted,
+        duplicates,
+        len(rejected_events),
+        reasons,
+    )
 
 
 @router.post("/events/batch", response_model=EventBatchResult)
@@ -25,6 +56,9 @@ def ingest_events(
     db: Session = Depends(get_db),
 ) -> EventBatchResult:
     if not batch.events:
+        _log_batch_outcome(
+            request, principal, total=0, accepted=0, duplicates=0, rejected_events=[]
+        )
         return EventBatchResult(accepted=0, duplicates=0, rejected=0)
 
     # Each child in the batch is checked (and the check logged) once.
@@ -69,6 +103,14 @@ def ingest_events(
     rejected = len(rejected_events)
 
     if not valid_events:
+        _log_batch_outcome(
+            request,
+            principal,
+            total=len(batch.events),
+            accepted=0,
+            duplicates=0,
+            rejected_events=rejected_events,
+        )
         return EventBatchResult(
             accepted=0, duplicates=0, rejected=rejected, rejected_events=rejected_events
         )
@@ -100,9 +142,18 @@ def ingest_events(
     accepted = len(db.execute(stmt).fetchall())
     db.commit()
 
+    duplicates = len(insert_rows) - accepted
+    _log_batch_outcome(
+        request,
+        principal,
+        total=len(batch.events),
+        accepted=accepted,
+        duplicates=duplicates,
+        rejected_events=rejected_events,
+    )
     return EventBatchResult(
         accepted=accepted,
-        duplicates=len(insert_rows) - accepted,
+        duplicates=duplicates,
         rejected=rejected,
         rejected_events=rejected_events,
     )

@@ -165,11 +165,89 @@ abstract class AppLocalizations {
   /// **'Game paused'**
   String get gamePaused;
 
+  /// No description provided for @gamePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get gamePause;
+
+  /// No description provided for @wordReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play word again'**
+  String get wordReplay;
+
   /// No description provided for @settingsTitle.
   ///
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
+
+  /// No description provided for @comfortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfort & accessibility'**
+  String get comfortTitle;
+
+  /// No description provided for @comfortCalmMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm colors'**
+  String get comfortCalmMode;
+
+  /// No description provided for @comfortCalmModeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use softer, lower-contrast card backgrounds.'**
+  String get comfortCalmModeHelp;
+
+  /// No description provided for @comfortReducedMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce motion'**
+  String get comfortReducedMotion;
+
+  /// No description provided for @comfortReducedMotionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off screen animations and transitions.'**
+  String get comfortReducedMotionHelp;
+
+  /// No description provided for @comfortLargeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get comfortLargeText;
+
+  /// No description provided for @comfortLargeTextHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase text size across screens.'**
+  String get comfortLargeTextHelp;
+
+  /// No description provided for @comfortSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound on'**
+  String get comfortSound;
+
+  /// No description provided for @comfortSoundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play spoken word prompts during listening activities.'**
+  String get comfortSoundHelp;
+
+  /// No description provided for @comfortSoundMutedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound is turned off in Settings. Turn sound on to hear the word.'**
+  String get comfortSoundMutedNotice;
+
+  /// No description provided for @comfortTurnSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get comfortTurnSoundOn;
 
   /// No description provided for @syncTitle.
   ///
@@ -212,6 +290,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Safar couldn’t sync. Your activity is still on this device.'**
   String get syncUnavailable;
+
+  /// No description provided for @syncStateSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncStateSynced;
+
+  /// No description provided for @syncStateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on device'**
+  String get syncStateSaved;
+
+  /// No description provided for @syncStateSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get syncStateSending;
+
+  /// No description provided for @syncStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get syncStateFailed;
+
+  /// No description provided for @syncStateHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held back'**
+  String get syncStateHeld;
+
+  /// No description provided for @syncPendingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} saved items waiting to sync.'**
+  String syncPendingCount(int count);
+
+  /// No description provided for @syncAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All saved results have synced.'**
+  String get syncAllDone;
+
+  /// No description provided for @reconnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get reconnectAction;
+
+  /// No description provided for @reconnectAndSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect and sync'**
+  String get reconnectAndSync;
+
+  /// No description provided for @reconnectAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect and save'**
+  String get reconnectAndSave;
+
+  /// No description provided for @reconnectAndStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect and start'**
+  String get reconnectAndStart;
+
+  /// No description provided for @offlineSetupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers are saved on this device. Connect to the internet to finish setup.'**
+  String get offlineSetupSaved;
+
+  /// No description provided for @offlineStartNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting a new activity needs an internet connection. Your saved progress is safe.'**
+  String get offlineStartNeeded;
+
+  /// No description provided for @offlineResumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved activity on this device'**
+  String get offlineResumeTitle;
+
+  /// No description provided for @offlineResumeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can continue {activity} offline. Results will sync when you reconnect.'**
+  String offlineResumeBody(String activity);
+
+  /// No description provided for @offlineResumeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue saved activity'**
+  String get offlineResumeButton;
+
+  /// No description provided for @todayStartFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get todayStartFresh;
 
   /// No description provided for @loadingLabel.
   ///
@@ -368,6 +548,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not completed yet'**
   String get week1NotComplete;
+
+  /// No description provided for @progressNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get progressNextTitle;
+
+  /// No description provided for @progressNextWeek1.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Week 1 with Day {day}.'**
+  String progressNextWeek1(int day);
+
+  /// No description provided for @progressNextPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Week 1 is complete. Practice plan activities are ready.'**
+  String get progressNextPlan;
+
+  /// No description provided for @progressNextRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in {sequence} is due. {remaining} activities left.'**
+  String progressNextRecheck(int sequence, int remaining);
+
+  /// No description provided for @progressOpenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Today'**
+  String get progressOpenToday;
+
+  /// No description provided for @progressDaysSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} of {total} days completed'**
+  String progressDaysSummary(int completed, int total);
+
+  /// No description provided for @progressCurrentActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Current activities'**
+  String get progressCurrentActivities;
+
+  /// No description provided for @progressOptionalPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional practice'**
+  String get progressOptionalPractice;
+
+  /// No description provided for @progressPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice plan'**
+  String get progressPlanTitle;
+
+  /// No description provided for @progressPlanLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child\'s practice plan unlocks after all 7 Week 1 days are complete.'**
+  String get progressPlanLocked;
+
+  /// No description provided for @progressPlanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No practice areas are listed in this plan yet.'**
+  String get progressPlanEmpty;
+
+  /// No description provided for @progressPlanUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice plan details aren\'t available right now.'**
+  String get progressPlanUnavailable;
+
+  /// No description provided for @progressScheduleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s activities aren\'t available right now.'**
+  String get progressScheduleUnavailable;
+
+  /// No description provided for @progressRecheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'6-week check-in'**
+  String get progressRecheckTitle;
+
+  /// No description provided for @progressRecheckCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} done, {remaining} remaining'**
+  String progressRecheckCount(int done, int remaining);
+
+  /// No description provided for @progressLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading progress and plan…'**
+  String get progressLoading;
+
+  /// No description provided for @todayLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading today\'s activities…'**
+  String get todayLoading;
+
+  /// No description provided for @todayNextWeek1.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish today\'s activities to complete Day {day}.'**
+  String todayNextWeek1(int day);
+
+  /// No description provided for @todayNextPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick any practice activity below.'**
+  String get todayNextPlan;
+
+  /// No description provided for @todayNextRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the check-in activities below to update the practice plan.'**
+  String get todayNextRecheck;
+
+  /// No description provided for @moduleFocusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus & attention'**
+  String get moduleFocusAttention;
+
+  /// No description provided for @moduleSpeechLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech & language'**
+  String get moduleSpeechLanguage;
+
+  /// No description provided for @moduleSocialEmotional.
+  ///
+  /// In en, this message translates to:
+  /// **'Social & feelings'**
+  String get moduleSocialEmotional;
+
+  /// No description provided for @moduleConfidenceBuilder.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence builder'**
+  String get moduleConfidenceBuilder;
+
+  /// No description provided for @moduleRoutineSensory.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine & comfort'**
+  String get moduleRoutineSensory;
 
   /// No description provided for @onbSchoolNotFound.
   ///
@@ -1441,6 +1771,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a child'**
   String get pickerAddChild;
+
+  /// No description provided for @pickerResumeChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume adding a child'**
+  String get pickerResumeChild;
+
+  /// No description provided for @onbDraftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Resumed your saved setup draft.'**
+  String get onbDraftRestored;
+
+  /// No description provided for @onbDiscardDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Start fresh'**
+  String get onbDiscardDraft;
+
+  /// No description provided for @onbReloadOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload options'**
+  String get onbReloadOptions;
+
+  /// No description provided for @editProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfileTitle;
+
+  /// No description provided for @editProfileButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfileButton;
+
+  /// No description provided for @editProfileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get editProfileSave;
+
+  /// No description provided for @editProfileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated.'**
+  String get editProfileSaved;
+
+  /// No description provided for @editConsentSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Update permissions'**
+  String get editConsentSection;
+
+  /// No description provided for @editConsentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on only if you want to record a new set of permissions.'**
+  String get editConsentHelp;
+
+  /// No description provided for @accessChangedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to this child has changed. Return to the child list to refresh.'**
+  String get accessChangedError;
+
+  /// No description provided for @accessRoleError.
+  ///
+  /// In en, this message translates to:
+  /// **'This account can\'t open the child list. Sign out or check your account role.'**
+  String get accessRoleError;
+
+  /// No description provided for @returnToChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to child list'**
+  String get returnToChildren;
 
   /// Age band on a child card. First draft; needs native review.
   ///

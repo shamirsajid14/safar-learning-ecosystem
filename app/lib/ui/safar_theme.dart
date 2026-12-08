@@ -19,8 +19,10 @@ class SafarColors {
 }
 
 class SafarTheme {
-  static final latin = _build(arabic: false);
-  static final urdu = _build(arabic: true);
+  static final latin = _build(arabic: false, calm: false);
+  static final urdu = _build(arabic: true, calm: false);
+  static final latinCalm = _build(arabic: false, calm: true);
+  static final urduCalm = _build(arabic: true, calm: true);
 
   // Keep the scripted stimuli on their original visual and spatial baseline.
   static final trial = ThemeData(
@@ -29,25 +31,25 @@ class SafarTheme {
     visualDensity: VisualDensity.comfortable,
   );
 
-  static ThemeData _build({required bool arabic}) {
+  static ThemeData _build({required bool arabic, required bool calm}) {
     const ink = SafarColors.navy;
-    const scheme = ColorScheme.light(
+    final scheme = ColorScheme.light(
       primary: ink,
       onPrimary: Colors.white,
-      primaryContainer: SafarColors.mint,
+      primaryContainer: calm ? SafarColors.sand : SafarColors.mint,
       onPrimaryContainer: ink,
       secondary: ink,
       onSecondary: Colors.white,
-      secondaryContainer: SafarColors.peach,
+      secondaryContainer: calm ? SafarColors.paper : SafarColors.peach,
       onSecondaryContainer: ink,
       tertiary: ink,
       onTertiary: Colors.white,
-      tertiaryContainer: SafarColors.lavender,
+      tertiaryContainer: calm ? SafarColors.sand : SafarColors.lavender,
       onTertiaryContainer: ink,
       surface: SafarColors.paper,
       onSurface: ink,
       onSurfaceVariant: SafarColors.muted,
-      surfaceContainerHighest: SafarColors.ivory,
+      surfaceContainerHighest: calm ? SafarColors.paper : SafarColors.ivory,
       outline: SafarColors.outline,
       outlineVariant: SafarColors.line,
       error: SafarColors.error,
@@ -60,7 +62,7 @@ class SafarTheme {
       colorScheme: scheme,
       fontFamily: arabic ? 'Noto Sans Arabic' : 'DM Sans',
       fontFamilyFallback: const ['Noto Sans Arabic', 'DM Sans'],
-      scaffoldBackgroundColor: SafarColors.ivory,
+      scaffoldBackgroundColor: calm ? SafarColors.paper : SafarColors.ivory,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
     );

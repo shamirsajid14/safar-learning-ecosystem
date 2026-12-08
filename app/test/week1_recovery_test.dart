@@ -4,6 +4,8 @@ import 'package:safar/api/models.dart';
 import 'package:safar/events/event_queue.dart';
 import 'package:safar/events/event_store.dart';
 import 'package:safar/events/queued_event.dart';
+import 'package:safar/play_start_store.dart';
+import 'package:safar/ui/assessment_screen.dart';
 import 'package:safar/ui/stars_not_clouds_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -230,6 +232,225 @@ void main() {
     expect(game.runId, runId);
     expect(game.sessionId, 'original-session');
     expect(game.trialOrder, (runs.first.data as Map)['trial_order']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'child resumes saved activity during outage and guardian sees sync complete after reconnect',
+    (tester) async {
+      const runId = '8f8145e4-0ef5-4b11-94c8-2a7d7b64a901';
+      final trialOrder = List.generate(80, (i) => i % 4 == 3 ? 'nogo' : 'go');
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final h = AppHarness(signedIn: true);
+      h.queue = EventQueue(store: store, send: h.api.postEventBatch);
+      addTearDown(() async {
+        h.queue!.dispose();
+        await store.close();
+      });
+
+      // Simulate a previously started run + 2 locally saved trials before an outage.
+      await tester.runAsync(() async {
+        final starts = PlayStartStore(h.onboardingStore, 'child');
+        await starts.saveSession('session-1');
+        await starts.saveActiveRun(
+          ActiveRun(
+            sessionId: 'session-1',
+            runId: runId,
+            activity: starsNotClouds,
+            version: '2.0.0',
+            dayIndex: 1,
+            trialOrder: trialOrder,
+          ),
+        );
+        for (final index in [0, 1]) {
+          await h.queue!.enqueue(
+            QueuedEvent.create(
+              childId: 'child',
+              sessionId: 'session-1',
+              activityRunId: runId,
+              activity: starsNotClouds,
+              eventType: 'response',
+              eventId: starsResponseId(runId, index),
+              payload: {
+                'trial_type': 'go',
+                'responded': true,
+                'reaction_ms': 400,
+              },
+            ),
+          );
+        }
+      });
+
+      var online = false;
+      var patchCalls = 0;
+      final uploadedEventIds = <String>[];
+      h.serverChildren.add(childJson('child', 'Ali'));
+      h.http
+        ..on(
+          'GET',
+          '/children/child/today',
+          (_) => online
+              ? const FakeResponse(200, {
+                  ...schedule,
+                  'finished_activities': [starsNotClouds],
+                })
+              : const FakeResponse.offline(),
+        )
+        ..on('POST', '/events/batch', (request) {
+          if (!online) return const FakeResponse.offline();
+          final events = (request.data as Map)['events'] as List;
+          for (final e in events) {
+            uploadedEventIds.add((e as Map)['event_id'] as String);
+          }
+          return FakeResponse(200, {
+            'accepted': events.length,
+            'duplicates': 0,
+            'rejected': 0,
+            'rejected_events': const [],
+          });
+        })
+        ..on('PATCH', '/activity-runs/$runId', (_) {
+          if (!online) return const FakeResponse.offline();
+          patchCalls++;
+          return const FakeResponse(200, {'id': runId, 'status': 'quit'});
+        });
+
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('child-child')));
+      await h.settle(tester);
+
+      // Offline launch offers both Reconnect and Continue saved activity.
+      expect(find.byKey(const Key('today-reconnect')), findsOneWidget);
+      expect(find.text('Reconnect'), findsOneWidget);
+      expect(find.byKey(const Key('offline-resume-card')), findsOneWidget);
+      expect(find.byKey(const Key('sync-status-panel')), findsOneWidget);
+      expect(find.text('Saved on device'), findsOneWidget);
+
+      // Child resumes the saved activity offline and stops cleanly.
+      final resumeBtn = find.byKey(const Key('offline-resume-play'));
+      await tester.ensureVisible(resumeBtn);
+      await tester.tap(resumeBtn);
+      await h.settle(tester);
+
+      final game = tester.widget<StarsNotCloudsScreen>(
+        find.byType(StarsNotCloudsScreen),
+      );
+      expect(game.runId, runId);
+      expect(game.savedEventIds, {
+        starsResponseId(runId, 0),
+        starsResponseId(runId, 1),
+      });
+
+      await tester.tap(find.byKey(const Key('stars-stop')));
+      await h.settle(tester);
+      await tester.tap(find.text('Back to activities'));
+      await h.settle(tester);
+
+      // Still offline: status clearly reports Sync failed with Reconnect and sync.
+      expect(find.text('Sync failed'), findsOneWidget);
+      expect(find.text('Reconnect and sync'), findsOneWidget);
+
+      // Reconnect and tap Reconnect and sync: events upload, run closes, and badge shows Synced.
+      online = true;
+      final retrySync = find.byKey(const Key('retry-play-sync'));
+      await tester.ensureVisible(retrySync);
+      await tester.tap(retrySync);
+      await h.settle(tester);
+
+      expect(patchCalls, 1);
+      expect(
+        uploadedEventIds,
+        containsAll([
+          starsResponseId(runId, 0),
+          starsResponseId(runId, 1),
+          starsQuitId(runId),
+        ]),
+      );
+      expect(find.text('Synced'), findsOneWidget);
+      expect(find.text('All saved results have synced.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('Today resumes an open which_word run via server accepted IDs', (
+    tester,
+  ) async {
+    const runId = '3e9a50ef-6b79-4d2c-a3b5-9c1009911a22';
+    final store = (await tester.runAsync(
+      () => EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+    ))!;
+    final queue = EventQueue(
+      store: store,
+      send: (events) async =>
+          EventBatchResult(accepted: events.length, duplicates: 0, rejected: 0),
+    );
+    addTearDown(() async {
+      queue.dispose();
+      await store.close();
+    });
+
+    final h = AppHarness(signedIn: true)..queue = queue;
+    h.serverChildren.add(childJson('child', 'Ali'));
+    String? requestedContentVersion;
+    h.http
+      ..on(
+        'GET',
+        '/children/child/today',
+        (_) => FakeResponse(200, {
+          'phase': 'week1',
+          'day_index': 1,
+          'activities': [whichWord],
+          'resumable_run': {
+            'session_id': 'session-word',
+            'run_id': runId,
+            'activity': whichWord,
+            'activity_version': '1.0.0',
+            'content_version': '2026.12.1',
+            'trial_order': const [],
+            'accepted_event_ids': [assessmentResponseId(whichWord, runId, 0)],
+          },
+        }),
+      )
+      ..on('GET', '/catalog/activities/which_word', (request) {
+        requestedContentVersion = request.query['content_version'] as String?;
+        return const FakeResponse(200, {
+          'activity': whichWord,
+          'activity_version': '1.0.0',
+          'content_version': '2026.12.1',
+          'review_status': 'provisional_pending_content_review',
+          'locales': ['en', 'ur', 'ur-Latn'],
+          'timing': {
+            'rounds': 4,
+            'replay_allowed': true,
+            'pause_allowed': true,
+          },
+          'assets': {
+            'pairs': [
+              {'first': 'cat', 'second': 'bat'},
+              {'first': 'coat', 'second': 'goat'},
+            ],
+          },
+          'trial_schema': {},
+        });
+      });
+
+    await h.pump(tester);
+    await tester.tap(find.byKey(const Key('child-child')));
+    await h.settle(tester);
+    await tester.tap(find.text('Continue'));
+    await h.settle(tester);
+
+    final screen = tester.widget<AssessmentScreen>(
+      find.byType(AssessmentScreen),
+    );
+    expect(requestedContentVersion, '2026.12.1');
+    expect(screen.activity, whichWord);
+    expect(screen.runId, runId);
+    expect(screen.manifest?.contentVersion, '2026.12.1');
+    expect(screen.savedEventIds, {assessmentResponseId(whichWord, runId, 0)});
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

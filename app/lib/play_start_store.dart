@@ -6,9 +6,53 @@ import 'events/queued_event.dart';
 import 'onboarding/onboarding_store.dart';
 
 typedef RunFinish = ({String id, String status, String activity});
+typedef SessionFinish = ({String sessionId, int? moodAfter});
 
-/// Holds one unfinished start per endpoint and child. The body is stored with
-/// the key so a retry cannot change the mood, day or randomized trial order.
+/// Locally persisted active run context so a child can resume an in-progress
+/// activity after an app restart or browser reload, even while offline.
+class ActiveRun {
+  const ActiveRun({
+    required this.sessionId,
+    required this.runId,
+    required this.activity,
+    required this.version,
+    this.contentVersion,
+    this.dayIndex,
+    this.trialOrder,
+  });
+
+  final String sessionId;
+  final String runId;
+  final String activity;
+  final String version;
+  final String? contentVersion;
+  final int? dayIndex;
+  final List<String>? trialOrder;
+
+  Map<String, dynamic> toJson() => {
+    'session_id': sessionId,
+    'run_id': runId,
+    'activity': activity,
+    'version': version,
+    'content_version': contentVersion,
+    'day_index': dayIndex,
+    'trial_order': trialOrder,
+  };
+
+  factory ActiveRun.fromJson(Map<String, dynamic> json) => ActiveRun(
+    sessionId: json['session_id'] as String,
+    runId: json['run_id'] as String,
+    activity: json['activity'] as String,
+    version: json['version'] as String,
+    contentVersion: json['content_version'] as String?,
+    dayIndex: json['day_index'] as int?,
+    trialOrder: (json['trial_order'] as List?)?.cast<String>(),
+  );
+}
+
+/// Holds one unfinished start per endpoint and child, plus active run and
+/// pending finish/session-end state. The body is stored with the key so a retry
+/// cannot change the mood, day or randomized trial order.
 class PlayStartStore {
   PlayStartStore(this.storage, this.childId);
 
@@ -23,6 +67,23 @@ class PlayStartStore {
       storage.write(_key('active-session'), id);
 
   Future<void> clearSession() => storage.delete(_key('active-session'));
+
+  Future<ActiveRun?> activeRun() async {
+    final saved = await storage.read(_key('active-run'));
+    if (saved == null) return null;
+    try {
+      return ActiveRun.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  Future<void> saveActiveRun(ActiveRun run) =>
+      storage.write(_key('active-run'), jsonEncode(run.toJson()));
+
+  Future<void> clearActiveRun() => storage.delete(_key('active-run'));
 
   Future<PlayStart?> pending(String endpoint) async {
     final saved = await storage.read(_key(endpoint));
@@ -78,6 +139,23 @@ class PlayStartStore {
   );
 
   Future<void> clearFinish() => storage.delete(_key('finish-run'));
+
+  Future<SessionFinish?> pendingSessionEnd() async {
+    final saved = await storage.read(_key('end-session'));
+    if (saved == null) return null;
+    final json = jsonDecode(saved) as Map<String, dynamic>;
+    return (
+      sessionId: json['session_id'] as String,
+      moodAfter: json['mood_after'] as int?,
+    );
+  }
+
+  Future<void> saveSessionEnd(SessionFinish end) => storage.write(
+    _key('end-session'),
+    jsonEncode({'session_id': end.sessionId, 'mood_after': end.moodAfter}),
+  );
+
+  Future<void> clearSessionEnd() => storage.delete(_key('end-session'));
 }
 
 class PlayStart {

@@ -125,3 +125,32 @@ String apiErrorMessage(AppLocalizations l10n, Object error) {
 /// Wraps a phone number or code so it stays left-to-right inside an Urdu sentence.
 String ltrIsolate(String text) =>
     '${String.fromCharCode(0x2066)}$text${String.fromCharCode(0x2069)}';
+
+String activityLabel(AppLocalizations l10n, String key) => switch (key) {
+  'stars_not_clouds' => l10n.starsTitle,
+  'sensory_setup' => l10n.activitySensory,
+  'which_word' => l10n.activityWhichWord,
+  'watch_the_pond' => l10n.activityPond,
+  'follow_instructions' => l10n.activityFollow,
+  'copy_the_pattern' => l10n.activityCopy,
+  'story_and_questions' => l10n.activityStory,
+  'read_and_answer' => l10n.activityRead,
+  'speak_this_line' => l10n.activitySpeak,
+  'name_the_picture' => l10n.activityPicture,
+  'retell_the_story' => l10n.activityRetell,
+  'how_does_she_feel' => l10n.activityFeel,
+  'what_would_you_do' => l10n.activityWhat,
+  'oops_try_again' => l10n.activityOops,
+  'level_choice' => l10n.activityLevel,
+  'about_me' => l10n.activityAbout,
+  _ => key.replaceAll('_', ' '),
+};
+
+String moduleLabel(AppLocalizations l10n, String key) => switch (key) {
+  'focus_attention' => l10n.moduleFocusAttention,
+  'speech_language' => l10n.moduleSpeechLanguage,
+  'social_emotional' => l10n.moduleSocialEmotional,
+  'confidence_builder' => l10n.moduleConfidenceBuilder,
+  'routine_sensory' => l10n.moduleRoutineSensory,
+  _ => key.replaceAll('_', ' '),
+};

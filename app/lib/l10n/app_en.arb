@@ -10,7 +10,20 @@
   "gameComplete": "Activity finished",
   "gameStopped": "Activity stopped",
   "gamePaused": "Game paused",
+  "gamePause": "Pause",
+  "wordReplay": "Play word again",
   "settingsTitle": "Settings",
+  "comfortTitle": "Comfort & accessibility",
+  "comfortCalmMode": "Calm colors",
+  "comfortCalmModeHelp": "Use softer, lower-contrast card backgrounds.",
+  "comfortReducedMotion": "Reduce motion",
+  "comfortReducedMotionHelp": "Turn off screen animations and transitions.",
+  "comfortLargeText": "Larger text",
+  "comfortLargeTextHelp": "Increase text size across screens.",
+  "comfortSound": "Sound on",
+  "comfortSoundHelp": "Play spoken word prompts during listening activities.",
+  "comfortSoundMutedNotice": "Sound is turned off in Settings. Turn sound on to hear the word.",
+  "comfortTurnSoundOn": "Turn sound on",
   "syncTitle": "Sync",
   "syncSending": "Syncing saved activity…",
   "syncClear": "Nothing is waiting to sync on this device.",
@@ -18,6 +31,37 @@
   "syncPending": "Activity is saved on this device and waiting to sync.",
   "syncNow": "Sync now",
   "syncUnavailable": "Safar couldn’t sync. Your activity is still on this device.",
+  "syncStateSynced": "Synced",
+  "syncStateSaved": "Saved on device",
+  "syncStateSending": "Sending…",
+  "syncStateFailed": "Sync failed",
+  "syncStateHeld": "Held back",
+  "syncPendingCount": "{count} saved items waiting to sync.",
+  "@syncPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncAllDone": "All saved results have synced.",
+  "reconnectAction": "Reconnect",
+  "reconnectAndSync": "Reconnect and sync",
+  "reconnectAndSave": "Reconnect and save",
+  "reconnectAndStart": "Reconnect and start",
+  "offlineSetupSaved": "Your answers are saved on this device. Connect to the internet to finish setup.",
+  "offlineStartNeeded": "Starting a new activity needs an internet connection. Your saved progress is safe.",
+  "offlineResumeTitle": "Saved activity on this device",
+  "offlineResumeBody": "You can continue {activity} offline. Results will sync when you reconnect.",
+  "@offlineResumeBody": {
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineResumeButton": "Continue saved activity",
+  "todayStartFresh": "Start over",
   "loadingLabel": "Loading…",
   "todayNext": "Up next",
   "todayStartConflict": "This start request conflicts with an earlier one. Ask a guardian for help.",
@@ -45,6 +89,75 @@
   "@week1Day": {"placeholders": {"day": {"type": "int"}}},
   "week1Complete": "Complete",
   "week1NotComplete": "Not completed yet",
+  "progressNextTitle": "Next step",
+  "progressNextWeek1": "Continue Week 1 with Day {day}.",
+  "@progressNextWeek1": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "progressNextPlan": "Week 1 is complete. Practice plan activities are ready.",
+  "progressNextRecheck": "Check-in {sequence} is due. {remaining} activities left.",
+  "@progressNextRecheck": {
+    "placeholders": {
+      "sequence": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "progressOpenToday": "Open Today",
+  "progressDaysSummary": "{completed} of {total} days completed",
+  "@progressDaysSummary": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressCurrentActivities": "Current activities",
+  "progressOptionalPractice": "Optional practice",
+  "progressPlanTitle": "Practice plan",
+  "progressPlanLocked": "Your child's practice plan unlocks after all 7 Week 1 days are complete.",
+  "progressPlanEmpty": "No practice areas are listed in this plan yet.",
+  "progressPlanUnavailable": "Practice plan details aren't available right now.",
+  "progressScheduleUnavailable": "Today's activities aren't available right now.",
+  "progressRecheckTitle": "6-week check-in",
+  "progressRecheckCount": "{done} done, {remaining} remaining",
+  "@progressRecheckCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "progressLoading": "Loading progress and plan…",
+  "todayLoading": "Loading today's activities…",
+  "todayNextWeek1": "Finish today's activities to complete Day {day}.",
+  "@todayNextWeek1": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "todayNextPlan": "Pick any practice activity below.",
+  "todayNextRecheck": "Complete the check-in activities below to update the practice plan.",
+  "moduleFocusAttention": "Focus & attention",
+  "moduleSpeechLanguage": "Speech & language",
+  "moduleSocialEmotional": "Social & feelings",
+  "moduleConfidenceBuilder": "Confidence builder",
+  "moduleRoutineSensory": "Routine & comfort",
   "onbSchoolNotFound": "That school is no longer available. Choose another or enter its name.",
   "todayTitle": "Today",
   "todayDayOfTotal": "Day {day} of {total}",
@@ -680,6 +793,19 @@
   "@pickerAddChild": {
     "description": "Opens the sibling flow. First draft; needs native review."
   },
+  "pickerResumeChild": "Resume adding a child",
+  "onbDraftRestored": "Resumed your saved setup draft.",
+  "onbDiscardDraft": "Start fresh",
+  "onbReloadOptions": "Reload options",
+  "editProfileTitle": "Edit profile",
+  "editProfileButton": "Edit profile",
+  "editProfileSave": "Save changes",
+  "editProfileSaved": "Profile updated.",
+  "editConsentSection": "Update permissions",
+  "editConsentHelp": "Turn on only if you want to record a new set of permissions.",
+  "accessChangedError": "Your access to this child has changed. Return to the child list to refresh.",
+  "accessRoleError": "This account can't open the child list. Sign out or check your account role.",
+  "returnToChildren": "Back to child list",
   "ageBand": "Age {from} to {to}",
   "@ageBand": {
     "description": "Age band on a child card. First draft; needs native review.",

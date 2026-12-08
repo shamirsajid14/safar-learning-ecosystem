@@ -225,6 +225,8 @@ void main() {
     await tester.tap(find.byKey(const Key('onb-submit')));
     await h.settle(tester);
     expect(find.textContaining("Can't reach Safar"), findsOneWidget);
+    expect(find.textContaining('saved on this device'), findsOneWidget);
+    expect(find.text('Reconnect and save'), findsOneWidget);
     expect(_controller(tester).step, OnboardingStep.review);
   });
 

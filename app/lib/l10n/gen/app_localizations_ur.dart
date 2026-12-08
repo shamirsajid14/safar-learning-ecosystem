@@ -44,7 +44,49 @@ class AppLocalizationsUr extends AppLocalizations {
   String get gamePaused => 'کھیل رکا ہوا ہے';
 
   @override
+  String get gamePause => 'وقفہ';
+
+  @override
+  String get wordReplay => 'لفظ دوبارہ سنیں';
+
+  @override
   String get settingsTitle => 'ترتیبات';
+
+  @override
+  String get comfortTitle => 'آرام اور رسائی';
+
+  @override
+  String get comfortCalmMode => 'پُرسکون رنگ';
+
+  @override
+  String get comfortCalmModeHelp => 'ہلکے اور پُرسکون کارڈ رنگ استعمال کریں۔';
+
+  @override
+  String get comfortReducedMotion => 'حرکت کم کریں';
+
+  @override
+  String get comfortReducedMotionHelp =>
+      'اسکرین کی حرکات اور اینیمیشن بند کریں۔';
+
+  @override
+  String get comfortLargeText => 'بڑا متن';
+
+  @override
+  String get comfortLargeTextHelp => 'تمام اسکرینوں پر تحریر کا سائز بڑا کریں۔';
+
+  @override
+  String get comfortSound => 'آواز آن';
+
+  @override
+  String get comfortSoundHelp =>
+      'سننے والی سرگرمیوں میں بولے گئے الفاظ چلائیں۔';
+
+  @override
+  String get comfortSoundMutedNotice =>
+      'ترتیبات میں آواز بند ہے۔ لفظ سننے کے لیے آواز آن کریں۔';
+
+  @override
+  String get comfortTurnSoundOn => 'آواز آن کریں';
 
   @override
   String get syncTitle => 'ہم آہنگی';
@@ -69,6 +111,63 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get syncUnavailable =>
       'سفر سرگرمی بھیج نہیں سکا۔ یہ اب بھی اس آلے پر محفوظ ہے۔';
+
+  @override
+  String get syncStateSynced => 'ہم آہنگ';
+
+  @override
+  String get syncStateSaved => 'آلے پر محفوظ';
+
+  @override
+  String get syncStateSending => 'بھیجا جا رہا ہے…';
+
+  @override
+  String get syncStateFailed => 'ہم آہنگی ناکام';
+
+  @override
+  String get syncStateHeld => 'روکا گیا';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count محفوظ اندراجات بھیجے جانے کے منتظر ہیں۔';
+  }
+
+  @override
+  String get syncAllDone => 'تمام محفوظ نتائج ہم آہنگ ہو چکے ہیں۔';
+
+  @override
+  String get reconnectAction => 'دوبارہ جڑیں';
+
+  @override
+  String get reconnectAndSync => 'دوبارہ جڑیں اور بھیجیں';
+
+  @override
+  String get reconnectAndSave => 'دوبارہ جڑیں اور محفوظ کریں';
+
+  @override
+  String get reconnectAndStart => 'دوبارہ جڑیں اور شروع کریں';
+
+  @override
+  String get offlineSetupSaved =>
+      'آپ کے جوابات اس آلے پر محفوظ ہیں۔ سیٹ اپ مکمل کرنے کے لیے انٹرنیٹ سے جڑیں۔';
+
+  @override
+  String get offlineStartNeeded =>
+      'نئی سرگرمی شروع کرنے کے لیے انٹرنیٹ کنکشن درکار ہے۔ آپ کی پیش رفت محفوظ ہے۔';
+
+  @override
+  String get offlineResumeTitle => 'اس آلے پر محفوظ سرگرمی';
+
+  @override
+  String offlineResumeBody(String activity) {
+    return 'آپ $activity آف لائن جاری رکھ سکتے ہیں۔ دوبارہ جڑنے پر نتائج خودکار بھیج دیے جائیں گے۔';
+  }
+
+  @override
+  String get offlineResumeButton => 'محفوظ سرگرمی جاری رکھیں';
+
+  @override
+  String get todayStartFresh => 'نئے سرے سے شروع کریں';
 
   @override
   String get loadingLabel => 'لوڈ ہو رہا ہے…';
@@ -153,6 +252,98 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get week1NotComplete => 'ابھی مکمل نہیں';
+
+  @override
+  String get progressNextTitle => 'اگلا قدم';
+
+  @override
+  String progressNextWeek1(int day) {
+    return 'پہلا ہفتہ دن $day کے ساتھ جاری رکھیں۔';
+  }
+
+  @override
+  String get progressNextPlan =>
+      'پہلا ہفتہ مکمل ہو گیا۔ مشق کے منصوبے کی سرگرمیاں تیار ہیں۔';
+
+  @override
+  String progressNextRecheck(int sequence, int remaining) {
+    return 'جائزہ $sequence کا وقت ہو گیا ہے۔ $remaining سرگرمیاں باقی ہیں۔';
+  }
+
+  @override
+  String get progressOpenToday => 'آج کی سرگرمیاں کھولیں';
+
+  @override
+  String progressDaysSummary(int completed, int total) {
+    return '$total میں سے $completed دن مکمل';
+  }
+
+  @override
+  String get progressCurrentActivities => 'موجودہ سرگرمیاں';
+
+  @override
+  String get progressOptionalPractice => 'اختیاری مشق';
+
+  @override
+  String get progressPlanTitle => 'مشق کا منصوبہ';
+
+  @override
+  String get progressPlanLocked =>
+      'پہلے ہفتے کے تمام 7 دن مکمل ہونے کے بعد مشق کا منصوبہ کھلے گا۔';
+
+  @override
+  String get progressPlanEmpty =>
+      'اس منصوبے میں ابھی کوئی مشق کا شعبہ شامل نہیں ہے۔';
+
+  @override
+  String get progressPlanUnavailable =>
+      'مشق کے منصوبے کی تفصیلات ابھی دستیاب نہیں ہیں۔';
+
+  @override
+  String get progressScheduleUnavailable =>
+      'آج کی سرگرمیاں ابھی دستیاب نہیں ہیں۔';
+
+  @override
+  String get progressRecheckTitle => '6 ہفتوں کا جائزہ';
+
+  @override
+  String progressRecheckCount(int done, int remaining) {
+    return '$done مکمل، $remaining باقی';
+  }
+
+  @override
+  String get progressLoading => 'پیش رفت اور منصوبہ لوڈ ہو رہا ہے…';
+
+  @override
+  String get todayLoading => 'آج کی سرگرمیاں لوڈ ہو رہی ہیں…';
+
+  @override
+  String todayNextWeek1(int day) {
+    return 'دن $day مکمل کرنے کے لیے آج کی سرگرمیاں کھیلیں۔';
+  }
+
+  @override
+  String get todayNextPlan =>
+      'نیچے دی گئی کسی بھی مشق کی سرگرمی کا انتخاب کریں۔';
+
+  @override
+  String get todayNextRecheck =>
+      'مشق کے منصوبے کو تازہ کرنے کے لیے نیچے دی گئی جائزے کی سرگرمیاں مکمل کریں۔';
+
+  @override
+  String get moduleFocusAttention => 'توجہ اور یکسوئی';
+
+  @override
+  String get moduleSpeechLanguage => 'بول چال اور زبان';
+
+  @override
+  String get moduleSocialEmotional => 'سماجی اور جذباتی مہارتیں';
+
+  @override
+  String get moduleConfidenceBuilder => 'خود اعتمادی';
+
+  @override
+  String get moduleRoutineSensory => 'معمول اور آرام';
 
   @override
   String get onbSchoolNotFound =>
@@ -726,6 +917,48 @@ class AppLocalizationsUr extends AppLocalizations {
   String get pickerAddChild => 'بچہ شامل کریں';
 
   @override
+  String get pickerResumeChild => 'بچہ شامل کرنا جاری رکھیں';
+
+  @override
+  String get onbDraftRestored => 'آپ کا محفوظ سیٹ اپ ڈرافٹ بحال ہو گیا ہے۔';
+
+  @override
+  String get onbDiscardDraft => 'نئے سرے سے شروع کریں';
+
+  @override
+  String get onbReloadOptions => 'اختیارات دوبارہ لوڈ کریں';
+
+  @override
+  String get editProfileTitle => 'پروفائل میں ترمیم';
+
+  @override
+  String get editProfileButton => 'ترمیم کریں';
+
+  @override
+  String get editProfileSave => 'تبدیلیاں محفوظ کریں';
+
+  @override
+  String get editProfileSaved => 'پروفائل اپ ڈیٹ ہو گیا۔';
+
+  @override
+  String get editConsentSection => 'اجازتیں اپ ڈیٹ کریں';
+
+  @override
+  String get editConsentHelp =>
+      'صرف اس صورت میں منتخب کریں جب آپ نئی اجازتیں محفوظ کرنا چاہیں۔';
+
+  @override
+  String get accessChangedError =>
+      'اس بچے تک آپ کی رسائی تبدیل ہو گئی ہے۔ تازہ کرنے کے لیے بچوں کی فہرست پر واپس جائیں۔';
+
+  @override
+  String get accessRoleError =>
+      'یہ اکاؤنٹ بچوں کی فہرست نہیں کھول سکتا۔ سائن آؤٹ کریں یا اپنا کردار چیک کریں۔';
+
+  @override
+  String get returnToChildren => 'بچوں کی فہرست پر واپس جائیں';
+
+  @override
   String ageBand(String from, String to) {
     return 'عمر $from سے $to';
   }
@@ -778,7 +1011,51 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String get gamePaused => 'Khel ruka hua hai';
 
   @override
+  String get gamePause => 'Rokein';
+
+  @override
+  String get wordReplay => 'Lafz dobara sunein';
+
+  @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get comfortTitle => 'Aaram aur rasai';
+
+  @override
+  String get comfortCalmMode => 'Pursukoon rang';
+
+  @override
+  String get comfortCalmModeHelp =>
+      'Halkay aur pursukoon card rang istemal karein.';
+
+  @override
+  String get comfortReducedMotion => 'Harkat kam karein';
+
+  @override
+  String get comfortReducedMotionHelp =>
+      'Screen ki harkaat aur animations band karein.';
+
+  @override
+  String get comfortLargeText => 'Bara matn';
+
+  @override
+  String get comfortLargeTextHelp =>
+      'Tamam screens par tehreer ka size bara karein.';
+
+  @override
+  String get comfortSound => 'Awaz on';
+
+  @override
+  String get comfortSoundHelp =>
+      'Sunnay wali sargarmiyon mein bolay gaye alfaaz chalayein.';
+
+  @override
+  String get comfortSoundMutedNotice =>
+      'Settings mein awaz band hai. Lafz sunnay ke liye awaz on karein.';
+
+  @override
+  String get comfortTurnSoundOn => 'Awaz on karein';
 
   @override
   String get syncTitle => 'Sync';
@@ -803,6 +1080,63 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   @override
   String get syncUnavailable =>
       'Safar sargarmi bhej nahi saka. Yeh ab bhi is device par mehfooz hai.';
+
+  @override
+  String get syncStateSynced => 'Sync ho gaya';
+
+  @override
+  String get syncStateSaved => 'Device par mehfooz';
+
+  @override
+  String get syncStateSending => 'Bheja ja raha hai…';
+
+  @override
+  String get syncStateFailed => 'Sync nahi hua';
+
+  @override
+  String get syncStateHeld => 'Roka gaya';
+
+  @override
+  String syncPendingCount(int count) {
+    return '$count mehfooz cheezein sync ka intezar kar rahi hain.';
+  }
+
+  @override
+  String get syncAllDone => 'Tamam mehfooz nataij sync ho chuke hain.';
+
+  @override
+  String get reconnectAction => 'Dobara jurein';
+
+  @override
+  String get reconnectAndSync => 'Dobara jurein aur bhejein';
+
+  @override
+  String get reconnectAndSave => 'Dobara jurein aur mehfooz karein';
+
+  @override
+  String get reconnectAndStart => 'Dobara jurein aur shuru karein';
+
+  @override
+  String get offlineSetupSaved =>
+      'Aap ke jawabat is device par mehfooz hain. Setup mukammal karne ke liye internet se jurein.';
+
+  @override
+  String get offlineStartNeeded =>
+      'Nayi sargarmi shuru karne ke liye internet connection zaroori hai. Aap ki pesh raft mehfooz hai.';
+
+  @override
+  String get offlineResumeTitle => 'Is device par mehfooz sargarmi';
+
+  @override
+  String offlineResumeBody(String activity) {
+    return 'Aap $activity offline jaari rakh sakte hain. Dobara jurne par nataij sync ho jayenge.';
+  }
+
+  @override
+  String get offlineResumeButton => 'Mehfooz sargarmi jaari rakhein';
+
+  @override
+  String get todayStartFresh => 'Naye siray se shuru karein';
 
   @override
   String get loadingLabel => 'Load ho raha hai…';
@@ -887,6 +1221,98 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get week1NotComplete => 'Abhi mukammal nahi';
+
+  @override
+  String get progressNextTitle => 'Agla qadam';
+
+  @override
+  String progressNextWeek1(int day) {
+    return 'Pehla hafta din $day ke sath jaari rakhein.';
+  }
+
+  @override
+  String get progressNextPlan =>
+      'Pehla hafta mukammal ho gaya. Mashq ke mansoobay ki sargarmiyan tayyar hain.';
+
+  @override
+  String progressNextRecheck(int sequence, int remaining) {
+    return 'Jaiza $sequence ka waqt ho gaya hai. $remaining sargarmiyan baqi hain.';
+  }
+
+  @override
+  String get progressOpenToday => 'Aaj ki sargarmiyan kholein';
+
+  @override
+  String progressDaysSummary(int completed, int total) {
+    return '$total mein se $completed din mukammal';
+  }
+
+  @override
+  String get progressCurrentActivities => 'Maujooda sargarmiyan';
+
+  @override
+  String get progressOptionalPractice => 'Ikhtiyari mashq';
+
+  @override
+  String get progressPlanTitle => 'Mashq ka mansooba';
+
+  @override
+  String get progressPlanLocked =>
+      'Pehle haftay ke tamam 7 din mukammal hone ke baad mashq ka mansooba khulega.';
+
+  @override
+  String get progressPlanEmpty =>
+      'Is mansoobay mein abhi koi mashq ka shoba shamil nahi hai.';
+
+  @override
+  String get progressPlanUnavailable =>
+      'Mashq ke mansoobay ki tafseelat abhi dastiyab nahi hain.';
+
+  @override
+  String get progressScheduleUnavailable =>
+      'Aaj ki sargarmiyan abhi dastiyab nahi hain.';
+
+  @override
+  String get progressRecheckTitle => '6 hafton ka jaiza';
+
+  @override
+  String progressRecheckCount(int done, int remaining) {
+    return '$done mukammal, $remaining baqi';
+  }
+
+  @override
+  String get progressLoading => 'Pesh raft aur mansooba load ho raha hai…';
+
+  @override
+  String get todayLoading => 'Aaj ki sargarmiyan load ho rahi hain…';
+
+  @override
+  String todayNextWeek1(int day) {
+    return 'Din $day mukammal karne ke liye aaj ki sargarmiyan khelein.';
+  }
+
+  @override
+  String get todayNextPlan =>
+      'Neeche di gayi kisi bhi mashq ki sargarmi chunein.';
+
+  @override
+  String get todayNextRecheck =>
+      'Mashq ke mansoobay ko taza karne ke liye neeche di gayi jaizay ki sargarmiyan mukammal karein.';
+
+  @override
+  String get moduleFocusAttention => 'Tawajjuh aur yaksooi';
+
+  @override
+  String get moduleSpeechLanguage => 'Bol chaal aur zaban';
+
+  @override
+  String get moduleSocialEmotional => 'Samaji aur jazbati maharatein';
+
+  @override
+  String get moduleConfidenceBuilder => 'Khud aitemadi';
+
+  @override
+  String get moduleRoutineSensory => 'Mamool aur aaram';
 
   @override
   String get onbSchoolNotFound =>
@@ -1465,6 +1891,49 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get pickerAddChild => 'Bacha shamil karein';
+
+  @override
+  String get pickerResumeChild => 'Bacha shamil karna jaari rakhein';
+
+  @override
+  String get onbDraftRestored =>
+      'Aap ka mehfooz setup draft bahal ho gaya hai.';
+
+  @override
+  String get onbDiscardDraft => 'Naye siray se shuru karein';
+
+  @override
+  String get onbReloadOptions => 'Ikhtiyarat dobara load karein';
+
+  @override
+  String get editProfileTitle => 'Profile mein tarmeem';
+
+  @override
+  String get editProfileButton => 'Tarmeem karein';
+
+  @override
+  String get editProfileSave => 'Tabdeeliyan mehfooz karein';
+
+  @override
+  String get editProfileSaved => 'Profile update ho gaya.';
+
+  @override
+  String get editConsentSection => 'Ijazatein update karein';
+
+  @override
+  String get editConsentHelp =>
+      'Sirf tab chunein jab aap nayi ijazatein mehfooz karna chahein.';
+
+  @override
+  String get accessChangedError =>
+      'Is bachay tak aap ki rasai tabdeel ho gayi hai. Taza karne ke liye bachon ki fehrist par wapas jayein.';
+
+  @override
+  String get accessRoleError =>
+      'Yeh account bachon ki fehrist nahi khol sakta. Sign out karein ya apna kirdar check karein.';
+
+  @override
+  String get returnToChildren => 'Bachon ki fehrist par wapas jayein';
 
   @override
   String ageBand(String from, String to) {

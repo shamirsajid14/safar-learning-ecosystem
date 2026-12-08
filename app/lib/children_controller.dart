@@ -25,8 +25,9 @@ class ChildrenController extends ChangeNotifier {
     try {
       children = await api.myChildren();
       status = ChildrenStatus.loaded;
-      if (_playing != null && !children.any((c) => c.id == _playing!.id)) {
-        _playing = null;
+      if (_playing != null) {
+        final matching = children.where((c) => c.id == _playing!.id);
+        _playing = matching.isEmpty ? null : matching.first;
       }
     } on ApiException catch (e) {
       status = ChildrenStatus.failed;

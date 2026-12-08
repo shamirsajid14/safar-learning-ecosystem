@@ -26,9 +26,14 @@ class _SafarAppState extends State<SafarApp> {
     return ServicesScope(
       services: services,
       child: ListenableBuilder(
-        listenable: Listenable.merge([services.locale, services.auth]),
+        listenable: Listenable.merge([
+          services.locale,
+          services.auth,
+          services.comfort,
+        ]),
         builder: (context, _) {
           final language = services.locale.language;
+          final comfort = services.comfort.prefs;
           final status = services.auth.status;
           if (_lastStatus != status) {
             _lastStatus = status;
@@ -39,6 +44,7 @@ class _SafarAppState extends State<SafarApp> {
               ),
             );
           }
+          final rtl = language.textDirection == TextDirection.rtl;
           return MaterialApp(
             navigatorKey: _navigatorKey,
             onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
@@ -46,15 +52,29 @@ class _SafarAppState extends State<SafarApp> {
             locale: language.locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: language.textDirection == TextDirection.rtl
-                ? SafarTheme.urdu
-                : SafarTheme.latin,
+            theme: comfort.calmMode
+                ? (rtl ? SafarTheme.urduCalm : SafarTheme.latinCalm)
+                : (rtl ? SafarTheme.urdu : SafarTheme.latin),
             // Roman Urdu shares the language code `ur`, which Flutter lays out
             // right-to-left; the chosen language sets the direction instead.
-            builder: (context, child) => Directionality(
-              textDirection: language.textDirection,
-              child: child!,
-            ),
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              final currentScale = mq.textScaler.scale(16) / 16;
+              final boostedScaler = comfort.largeText && currentScale < 1.35
+                  ? const TextScaler.linear(1.35)
+                  : mq.textScaler;
+              return MediaQuery(
+                data: mq.copyWith(
+                  disableAnimations:
+                      mq.disableAnimations || comfort.reducedMotion,
+                  textScaler: boostedScaler,
+                ),
+                child: Directionality(
+                  textDirection: language.textDirection,
+                  child: child!,
+                ),
+              );
+            },
             home: switch (status) {
               AuthStatus.unknown => const Scaffold(
                 body: Center(child: CircularProgressIndicator()),
