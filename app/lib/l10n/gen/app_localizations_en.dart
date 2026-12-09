@@ -279,10 +279,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get progressFinishedActivities => 'Finished or skipped';
+
+  @override
+  String get progressSuggestedGames => 'Suggested games';
+
+  @override
+  String get progressNoGames => 'No games are ready to play right now.';
+
+  @override
+  String get progressUpcomingActivities => 'Other activities in the schedule';
+
+  @override
   String get progressCurrentActivities => 'Current activities';
 
   @override
   String get progressOptionalPractice => 'Optional practice';
+
+  @override
+  String get progressPracticeAreas => 'Practice areas';
 
   @override
   String get progressPlanTitle => 'Practice plan';
@@ -970,4 +985,182 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeChangeChild => 'Change child';
+
+  @override
+  String get dashboardRoleUnavailable =>
+      'We couldn’t confirm your account. Connect and try again.';
+
+  @override
+  String get dashboardTeacher => 'Teacher';
+
+  @override
+  String get dashboardTherapist => 'Therapist';
+
+  @override
+  String get dashboardAdmin => 'Admin';
+
+  @override
+  String get dashboardAdminLanding =>
+      'You’re signed in to Safar as an administrator.';
+
+  @override
+  String get dashboardAccessChanged =>
+      'Access has changed. Refresh to see what is available.';
+
+  @override
+  String get dashboardNoChildren => 'No children are shared with you yet.';
+
+  @override
+  String get dashboardRefresh => 'Refresh';
+
+  @override
+  String get dashboardAssignments => 'Assigned practice';
+
+  @override
+  String get dashboardReview => 'Practice review';
+
+  @override
+  String get dashboardAssign => 'Assign a game';
+
+  @override
+  String get dashboardNoAssignments => 'No games assigned yet.';
+
+  @override
+  String get dashboardAssigned => 'Ready to play';
+
+  @override
+  String get dashboardGame => 'Game';
+
+  @override
+  String get dashboardDueDate => 'Due';
+
+  @override
+  String get dashboardDueOptional => 'Add a due date (optional)';
+
+  @override
+  String get dashboardClearDate => 'Clear date';
+
+  @override
+  String get dashboardCancel => 'Cancel';
+
+  @override
+  String get dashboardBaseline => 'Starting point';
+
+  @override
+  String get dashboardLatestRecheck => 'Latest check-in';
+
+  @override
+  String get dashboardNoScores => 'No scores are available for this check-in.';
+
+  @override
+  String get dashboardNoRecheck =>
+      'There hasn’t been a follow-up check-in yet.';
+
+  @override
+  String get dashboardOverride => 'Update practice plan';
+
+  @override
+  String get dashboardPlanHistory => 'Plan history';
+
+  @override
+  String dashboardPlanVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get dashboardWeightsHint =>
+      'Enter a share for each area you want to include. The percentages must add up to 100.';
+
+  @override
+  String get dashboardReason => 'Reason for the change';
+
+  @override
+  String get dashboardReasonRequired => 'Write a reason before saving.';
+
+  @override
+  String get dashboardSave => 'Save';
+
+  @override
+  String get dashboardSharing => 'Sharing';
+
+  @override
+  String get dashboardGrant => 'Share access';
+
+  @override
+  String get dashboardNoShares => 'No staff access has been shared yet.';
+
+  @override
+  String get dashboardRevoke => 'Remove access';
+
+  @override
+  String get dashboardRevokeConfirm =>
+      'Remove this person’s access to this child?';
+
+  @override
+  String get dashboardRevoked => 'Access removed';
+
+  @override
+  String get dashboardAccessOn => 'Access active';
+
+  @override
+  String get dashboardAccessPaused => 'Access unavailable';
+
+  @override
+  String get dashboardStaffPhone => 'Staff member’s registered phone';
+
+  @override
+  String get dashboardStaffNotFound =>
+      'No active account matches that number and role.';
+
+  @override
+  String get dashboardTeacherConsentOff =>
+      'Turn on teacher sharing in the child’s consent settings first.';
+
+  @override
+  String get dashboardSharingConsent => 'Edit consent settings';
+
+  @override
+  String get dashboardPlayNext => 'Play next';
+
+  @override
+  String get dashboardRecent => 'Recent activities';
+
+  @override
+  String get dashboardNoRecent => 'No completed activities to show yet.';
+
+  @override
+  String get skillAttention => 'Staying focused';
+
+  @override
+  String get skillPause => 'Pausing and waiting';
+
+  @override
+  String get skillRemember => 'Remembering steps';
+
+  @override
+  String get skillListen => 'Listening to understand';
+
+  @override
+  String get skillRead => 'Reading to understand';
+
+  @override
+  String get skillSounds => 'Hearing sound differences';
+
+  @override
+  String get skillFeelings => 'Recognizing feelings';
+
+  @override
+  String get skillChoices => 'Making choices with others';
+
+  @override
+  String get skillKeepTrying => 'Keeping at a task';
+
+  @override
+  String get skillSpeak => 'Saying sounds';
+
+  @override
+  String get skillExpress => 'Expressing ideas';
+
+  @override
+  String get skillConversation => 'Taking turns in conversation';
 }

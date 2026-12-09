@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../api/dashboard_models.dart';
 import '../api/models.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
@@ -8,6 +9,7 @@ import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
 import 'settings_screen.dart';
+import 'sharing_screen.dart';
 
 void openWeek1Progress(BuildContext context, ChildSummary child) {
   Navigator.of(context).push(
@@ -42,6 +44,7 @@ class Week1ProgressScreen extends StatefulWidget {
 
 class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
   Future<_ProgressOverview>? _overview;
+  Future<List<RecentActivity>>? _recent;
 
   Future<_ProgressOverview> _load() async {
     final api = ServicesScope.of(context).api;
@@ -84,7 +87,18 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
   void _reload() {
     setState(() {
       _overview = _load();
+      _recent = _loadRecent();
     });
+  }
+
+  Future<List<RecentActivity>> _loadRecent() async {
+    try {
+      return await ServicesScope.of(context).api
+          .recentActivities(widget.child.id);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return const [];
+      rethrow;
+    }
   }
 
   void _openToday() {
@@ -103,6 +117,7 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _overview ??= _load();
+    _recent ??= _loadRecent();
   }
 
   @override
@@ -178,6 +193,22 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 6),
+                    Text(
+                      l10n.progressDaysSummary(
+                        progress.completedDayIndices.length,
+                        progress.totalDays,
+                      ),
+                      key: const Key('progress-days-summary'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: progress.totalDays == 0
+                          ? 0
+                          : progress.completedDayIndices.length /
+                                progress.totalDays,
+                    ),
+                    const SizedBox(height: 12),
                     Text(nextAction),
                     const SizedBox(height: 12),
                     Align(
@@ -192,6 +223,8 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              _recentCard(context),
               if (isRecheck) ...[
                 const SizedBox(height: 12),
                 _recheckCard(context, l10n, schedule!),
@@ -223,15 +256,6 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
                 unavailable: data.planUnavailable,
               ),
               const SizedBox(height: 16),
-              Text(
-                l10n.progressDaysSummary(
-                  progress.completedDayIndices.length,
-                  progress.totalDays,
-                ),
-                key: const Key('progress-days-summary'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
               if (progress.completedDayIndices.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -272,6 +296,53 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
     );
   }
 
+  Widget _recentCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final dates = MaterialLocalizations.of(context);
+    return SafarPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.dashboardRecent,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          FutureBuilder<List<RecentActivity>>(
+            future: _recent,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done)
+                return Text(l10n.loadingLabel);
+              if (snapshot.hasError)
+                return Text(apiErrorMessage(l10n, snapshot.error!));
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (snapshot.requireData.isEmpty)
+                    Text(l10n.dashboardNoRecent),
+                  for (final activity in snapshot.requireData)
+                    ListTile(
+                      dense: true,
+                      title: Text(activityLabel(l10n, activity.activity)),
+                      subtitle: Text(
+                        dates.formatMediumDate(activity.completedAt.toLocal()),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: () => openSharing(context, widget.child),
+              child: Text(l10n.dashboardSharing),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _recheckCard(
     BuildContext context,
     AppLocalizations l10n,
@@ -295,17 +366,6 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
             ),
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          if (schedule.activities.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final activity in schedule.activities)
-                  Chip(label: Text(activityLabel(l10n, activity))),
-              ],
-            ),
-          ],
         ],
       ),
     );
@@ -317,35 +377,42 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
     TodaySchedule schedule,
   ) {
     final finished = schedule.finishedActivities.toSet();
+    final suggested = schedule.activities
+        .where(
+          (activity) =>
+              !finished.contains(activity) && isPlayableWeek1Game(activity),
+        )
+        .toSet();
+    final upcoming = schedule.activities.where(
+      (activity) =>
+          !finished.contains(activity) && !suggested.contains(activity),
+    );
     return SafarPanel(
       key: const Key('progress-activities-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.progressCurrentActivities,
-            style: Theme.of(context).textTheme.titleLarge,
+          if (finished.isNotEmpty)
+            _activityGroup(
+              context,
+              l10n.progressFinishedActivities,
+              finished,
+              Icons.check_circle_outline_rounded,
+            ),
+          _activityGroup(
+            context,
+            l10n.progressSuggestedGames,
+            suggested,
+            Icons.play_circle_outline_rounded,
+            empty: l10n.progressNoGames,
           ),
-          const SizedBox(height: 8),
-          if (schedule.activities.isEmpty)
-            Text(l10n.todayNoActivities)
-          else
-            for (final activity in schedule.activities)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: [
-                    Icon(
-                      finished.contains(activity)
-                          ? Icons.check_rounded
-                          : Icons.play_circle_outline_rounded,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(activityLabel(l10n, activity))),
-                  ],
-                ),
-              ),
+          if (upcoming.isNotEmpty)
+            _activityGroup(
+              context,
+              l10n.progressUpcomingActivities,
+              upcoming,
+              Icons.calendar_today_outlined,
+            ),
           if (schedule.reoffer.isNotEmpty) ...[
             const Divider(height: 20),
             Text(
@@ -368,6 +435,38 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
     );
   }
 
+  Widget _activityGroup(
+    BuildContext context,
+    String title,
+    Iterable<String> activities,
+    IconData icon, {
+    String? empty,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          if (activities.isEmpty && empty != null) Text(empty),
+          for (final activity in activities)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(activityLabel(l10n, activity))),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _planCard(
     BuildContext context,
     AppLocalizations l10n, {
@@ -375,8 +474,7 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
     required PracticePlan? plan,
     required bool unavailable,
   }) {
-    final modules = [...?plan?.modules]
-      ..sort((a, b) => b.weight.compareTo(a.weight));
+    final modules = plan?.modules ?? const <PlanModuleWeight>[];
     return SafarPanel(
       key: const Key('progress-plan-card'),
       color: SafarColors.lavender,
@@ -384,7 +482,7 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            l10n.progressPlanTitle,
+            l10n.progressPracticeAreas,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 6),
@@ -416,7 +514,6 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
-                    Text('${(item.weight * 100).round()}%'),
                   ],
                 ),
               ),

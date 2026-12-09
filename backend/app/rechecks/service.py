@@ -75,6 +75,7 @@ def _done_set(db: Session, recheck: Recheck) -> set[str]:
             .join(ChildSession, ActivityRun.session_id == ChildSession.id)
             .where(
                 ChildSession.child_id == recheck.child_id,
+                ActivityRun.assignment_id.is_(None),
                 ActivityRun.started_at >= recheck.created_at,
                 ActivityRun.status.in_(FINISHED),
             )
@@ -100,5 +101,5 @@ def try_complete(db: Session, child_id: uuid.UUID, now: datetime) -> bool:
         return False
     recheck.completed_at = now
     db.flush()
-    recompute_and_replan(db, child_id, is_baseline=False)
+    recompute_and_replan(db, child_id, is_baseline=False, recheck_id=recheck.id)
     return True

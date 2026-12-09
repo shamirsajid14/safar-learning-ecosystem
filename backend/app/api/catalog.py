@@ -2,28 +2,28 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.auth.access import Principal
 from app.auth.deps import current_principal
-from app.catalog import get_manifest, list_current_manifests
-from app.schemas.catalog import ActivityManifestOut
+from app.catalog.week1 import get_catalog_entry, list_catalog_entries
+from app.schemas.catalog import CatalogEntryOut
 
 router = APIRouter(tags=["catalog"])
 
 
-@router.get("/catalog/activities", response_model=list[ActivityManifestOut])
+@router.get("/catalog/activities", response_model=list[CatalogEntryOut])
 def list_activity_manifests(
     _principal: Principal = Depends(current_principal),
-) -> list[ActivityManifestOut]:
-    """Return the latest published manifest for every catalogued activity."""
-    return list_current_manifests()
+) -> list[CatalogEntryOut]:
+    """Return the Week 1 catalog with the latest published manifests where available."""
+    return list_catalog_entries()
 
 
-@router.get("/catalog/activities/{activity}", response_model=ActivityManifestOut)
+@router.get("/catalog/activities/{activity}", response_model=CatalogEntryOut)
 def read_activity_manifest(
     activity: str,
     content_version: str | None = None,
     _principal: Principal = Depends(current_principal),
-) -> ActivityManifestOut:
-    """Return the latest manifest for `activity`, or a pinned historical `content_version`."""
-    manifest = get_manifest(activity, content_version=content_version)
-    if manifest is None:
+) -> CatalogEntryOut:
+    """Return a catalog entry, or a specific published manifest when a version is given."""
+    entry = get_catalog_entry(activity, content_version)
+    if entry is None:
         raise HTTPException(status_code=404, detail="Activity manifest not found")
-    return manifest
+    return entry

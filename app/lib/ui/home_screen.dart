@@ -15,6 +15,8 @@ import 'common.dart';
 import 'queue_debug_screen.dart';
 import 'safar_theme.dart';
 import 'settings_screen.dart';
+import 'sharing_screen.dart';
+import 'dashboard_widgets.dart';
 import 'stars_not_clouds_screen.dart';
 import 'week1_progress_screen.dart';
 
@@ -90,11 +92,14 @@ class _HomeScreenState extends State<HomeScreen> {
     _scheduleIdentity = identity;
     _done.addAll(schedule.finishedActivities);
     if (_activeRun case final active?) {
-      final superseded =
-          _done.contains(active.activity) ||
-          (schedule.resumableRun != null &&
-              schedule.resumableRun!.runId != active.runId) ||
-          (schedule.phase != 'week1' && active.dayIndex != null);
+      final superseded = active.assignmentId == null
+          ? _done.contains(active.activity) ||
+                (schedule.resumableRun != null &&
+                    schedule.resumableRun!.runId != active.runId) ||
+                (schedule.phase != 'week1' && active.dayIndex != null)
+          : !schedule.assignments.any(
+              (item) => item.id == active.assignmentId && !item.completed,
+            );
       if (superseded) {
         await _starts.clearActiveRun();
         _activeRun = null;
@@ -126,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
     TodaySchedule schedule,
     String activity, {
     required bool skip,
+    PracticeAssignment? assignment,
   }) async {
     final queue = _services.queue;
     final version = activityVersions[activity];
@@ -137,11 +143,14 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final offered = schedule.resumableRun;
       final pendingStart = _runStart;
+      final assignmentId =
+          (pendingStart?.body['assignment_id'] as String?) ?? assignment?.id;
       final String run;
       final String? contentVersion;
       final List<String>? trialOrder;
       final savedEventIds = <String>{};
       if (pendingStart == null &&
+          assignmentId == null &&
           offered != null &&
           offered.activity == activity) {
         // Snapshot the queue before asking the server. An event removed by a
@@ -203,10 +212,11 @@ class _HomeScreenState extends State<HomeScreen> {
               'session_id': _sessionId,
               'activity': activity,
               'activity_version': version,
-              'day_index': ?schedule.dayIndex,
+              'day_index': ?(assignmentId == null ? schedule.dayIndex : null),
+              'assignment_id': ?assignmentId,
               if (!skip &&
                   activity == starsNotClouds &&
-                  schedule.phase == 'week1')
+                  (schedule.phase == 'week1' || assignmentId != null))
                 'trial_order': newStarsTrialOrder(),
             }, skip: skip);
         _runStart = start;
@@ -220,8 +230,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
       final sessionId = _sessionId!;
-      final activeDayIndex =
-          (pendingStart?.body['day_index'] as int?) ?? schedule.dayIndex;
+      final activeDayIndex = assignmentId == null
+          ? (pendingStart?.body['day_index'] as int?) ?? schedule.dayIndex
+          : null;
       String? status;
       if (skip) {
         status = 'skipped';
@@ -236,6 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final manifest = await _loadManifest(
           activity,
           contentVersion: contentVersion,
+          cached: _activeRun?.runId == run ? _activeRun?.manifest : null,
         );
         if (!mounted) return;
         final active = ActiveRun(
@@ -243,7 +255,9 @@ class _HomeScreenState extends State<HomeScreen> {
           runId: run,
           activity: activity,
           version: version,
-          contentVersion: contentVersion ?? manifest?.contentVersion,
+          contentVersion: contentVersion,
+          manifest: manifest,
+          assignmentId: assignmentId,
           dayIndex: activeDayIndex,
           trialOrder: trialOrder == null || trialOrder.isEmpty
               ? null
@@ -265,7 +279,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted || status == null) return;
       await _starts.clearActiveRun();
       _activeRun = null;
-      final finish = (id: run, status: status, activity: activity);
+      final finish = (
+        id: run,
+        status: status,
+        activity: activity,
+        assignmentId: assignmentId,
+      );
       setState(() => _pendingRun = finish);
     } on Exception catch (e) {
       if (mounted) setState(() => _error = e);
@@ -278,17 +297,29 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<ActivityManifest?> _loadManifest(
     String activity, {
     String? contentVersion,
+    ActivityManifest? cached,
   }) async {
+    if (contentVersion == null) return null;
+    if (cached != null &&
+        cached.activity == activity &&
+        cached.contentVersion == contentVersion) {
+      return cached;
+    }
     try {
       return await _services.api.activityManifest(
         activity,
         contentVersion: contentVersion,
       );
     } on Exception {
-      // Built-in defaults keep offline play and older backends working smoothly.
+      if (!_hasBundledContent(contentVersion)) rethrow;
       return null;
     }
   }
+
+  // The three built-in games match their original published content. New releases
+  // need their own manifest to preserve the meaning of previously answered trials.
+  bool _hasBundledContent(String? version) =>
+      version == null || version == '2026.12.1';
 
   Future<String?> _openPlayScreen({
     required String activity,
@@ -349,6 +380,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   event.body['event_type'] == 'quit'))
             event.eventId,
       };
+      if (active.assignmentId != null) {
+        try {
+          savedEventIds.addAll(
+            await _services.api.assignedResponseIds(active.runId),
+          );
+        } on ApiException catch (error) {
+          if (error.kind != ApiErrorKind.network) rethrow;
+        }
+      }
+      final manifest =
+          active.manifest ??
+          (_hasBundledContent(active.contentVersion)
+              ? null
+              : await _loadManifest(
+                  active.activity,
+                  contentVersion: active.contentVersion,
+                ));
+      if (!mounted) return;
       final status = await _openPlayScreen(
         activity: active.activity,
         sessionId: active.sessionId,
@@ -356,6 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
         dayIndex: active.dayIndex,
         trialOrder: active.trialOrder,
         savedEventIds: savedEventIds,
+        manifest: manifest,
       );
       if (!mounted || status == null) return;
       await _starts.clearActiveRun();
@@ -364,6 +414,7 @@ class _HomeScreenState extends State<HomeScreen> {
         id: active.runId,
         status: status,
         activity: active.activity,
+        assignmentId: active.assignmentId,
       );
       setState(() => _pendingRun = finish);
     } on Exception catch (e) {
@@ -446,7 +497,9 @@ class _HomeScreenState extends State<HomeScreen> {
         try {
           await _services.api.endRun(run.id, run.status);
         } on ApiException catch (e) {
-          if (e.statusCode != 409) rethrow;
+          if (e.statusCode != 409 &&
+              !(run.assignmentId != null && e.statusCode == 403))
+            rethrow;
           // Run already reached a different terminal status on the server.
           await _starts.clearFinish();
           await _starts.clearActiveRun();
@@ -460,9 +513,11 @@ class _HomeScreenState extends State<HomeScreen> {
         await _starts.clearActiveRun();
         if (!mounted) return;
         _activeRun = null;
-        _done.add(run.activity);
+        if (run.assignmentId == null) _done.add(run.activity);
         _pendingRun = null;
-        if (_scheduleIdentity?.$1 == 'recheck' || _scheduleIdentity == null) {
+        if (run.assignmentId != null ||
+            _scheduleIdentity?.$1 == 'recheck' ||
+            _scheduleIdentity == null) {
           _reload();
         }
       }
@@ -633,8 +688,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ],
-              ] else
+              ] else ...[
+                ..._assignedPractice(l10n, snapshot.requireData),
                 ..._activities(l10n, snapshot.requireData),
+              ],
               if (_busy && !_hasPending)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
@@ -720,6 +777,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: l10n.viewProgress,
                       onPressed: () => openWeek1Progress(context, widget.child),
                     ),
+                  _footerButton(
+                    icon: Icons.group_outlined,
+                    label: l10n.dashboardSharing,
+                    onPressed: () => openSharing(context, widget.child),
+                  ),
                   _footerButton(
                     key: const Key('change-child'),
                     icon: Icons.person_rounded,
@@ -911,10 +973,58 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _playable(String activity) =>
-      _services.queue != null &&
-      (activity == starsNotClouds ||
-          activity == watchThePond ||
-          activity == whichWord);
+      _services.queue != null && isPlayableWeek1Game(activity);
+
+  List<Widget> _assignedPractice(
+    AppLocalizations l10n,
+    TodaySchedule schedule,
+  ) {
+    if (schedule.assignments.isEmpty) return const [];
+    final enabled = !_busy && !_hasPending && _runStart == null;
+    return [
+      Semantics(header: true, child: _dayLabel(l10n.dashboardAssignments)),
+      const SizedBox(height: 8),
+      for (final assignment in schedule.assignments)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  activityLabel(l10n, assignment.activity),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text(assignmentSummary(context, assignment)),
+                if (!assignment.completed && _playable(assignment.activity))
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FilledButton(
+                      key: ValueKey('assigned-play-${assignment.id}'),
+                      onPressed: !enabled
+                          ? null
+                          : () => _activeRun?.assignmentId == assignment.id
+                                ? _resumeSavedOffline()
+                                : _startActivity(
+                                    schedule,
+                                    assignment.activity,
+                                    skip: false,
+                                    assignment: assignment,
+                                  ),
+                      child: Text(
+                        _activeRun?.assignmentId == assignment.id
+                            ? l10n.todayContinue
+                            : l10n.todayPlay,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: 16),
+    ];
+  }
 
   Widget _activity(
     AppLocalizations l10n,

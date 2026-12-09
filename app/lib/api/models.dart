@@ -269,6 +269,7 @@ class TodaySchedule {
     this.activities,
     this.reoffer, {
     this.finishedActivities = const [],
+    this.assignments = const [],
     this.resumableRun,
     this.planId,
     this.recheckSequence,
@@ -279,6 +280,7 @@ class TodaySchedule {
   final List<String> activities;
   final List<String> reoffer;
   final List<String> finishedActivities;
+  final List<PracticeAssignment> assignments;
   final ResumableRun? resumableRun;
   final String? planId;
   final int? recheckSequence;
@@ -290,6 +292,10 @@ class TodaySchedule {
     List<String>.from((json['reoffer'] as List?) ?? const []),
     planId: json['plan_id'] as String?,
     recheckSequence: json['recheck_sequence'] as int?,
+    assignments: [
+      for (final item in (json['assignments'] as List?) ?? const [])
+        PracticeAssignment.fromJson(item as Map<String, dynamic>),
+    ],
     finishedActivities: List<String>.from(
       (json['finished_activities'] as List?) ?? const [],
     ),
@@ -352,6 +358,17 @@ class ActivityManifest {
   final Map<String, dynamic> assets;
   final Map<String, dynamic> trialSchema;
 
+  Map<String, dynamic> toJson() => {
+    'activity': activity,
+    'activity_version': activityVersion,
+    'content_version': contentVersion,
+    'review_status': reviewStatus,
+    'locales': locales,
+    'timing': timing,
+    'assets': assets,
+    'trial_schema': trialSchema,
+  };
+
   factory ActivityManifest.fromJson(Map<String, dynamic> json) =>
       ActivityManifest(
         activity: json['activity'] as String,
@@ -410,4 +427,26 @@ class PracticePlan {
         PlanModuleWeight.fromJson(m as Map<String, dynamic>),
     ],
   );
+}
+
+class PracticeAssignment {
+  const PracticeAssignment({
+    required this.id,
+    required this.activity,
+    required this.completed,
+    this.dueDate,
+  });
+
+  final String id;
+  final String activity;
+  final bool completed;
+  final DateTime? dueDate;
+
+  factory PracticeAssignment.fromJson(Map<String, dynamic> json) =>
+      PracticeAssignment(
+        id: json['id'] as String,
+        activity: json['activity'] as String,
+        completed: json['status'] == 'completed',
+        dueDate: DateTime.tryParse(json['due_date'] as String? ?? ''),
+      );
 }

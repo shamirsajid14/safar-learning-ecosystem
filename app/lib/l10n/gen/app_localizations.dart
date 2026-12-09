@@ -585,6 +585,30 @@ abstract class AppLocalizations {
   /// **'{completed} of {total} days completed'**
   String progressDaysSummary(int completed, int total);
 
+  /// No description provided for @progressFinishedActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished or skipped'**
+  String get progressFinishedActivities;
+
+  /// No description provided for @progressSuggestedGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested games'**
+  String get progressSuggestedGames;
+
+  /// No description provided for @progressNoGames.
+  ///
+  /// In en, this message translates to:
+  /// **'No games are ready to play right now.'**
+  String get progressNoGames;
+
+  /// No description provided for @progressUpcomingActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Other activities in the schedule'**
+  String get progressUpcomingActivities;
+
   /// No description provided for @progressCurrentActivities.
   ///
   /// In en, this message translates to:
@@ -596,6 +620,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional practice'**
   String get progressOptionalPractice;
+
+  /// No description provided for @progressPracticeAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice areas'**
+  String get progressPracticeAreas;
 
   /// No description provided for @progressPlanTitle.
   ///
@@ -1867,6 +1897,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change child'**
   String get homeChangeChild;
+
+  /// No description provided for @dashboardRoleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t confirm your account. Connect and try again.'**
+  String get dashboardRoleUnavailable;
+
+  /// No description provided for @dashboardTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get dashboardTeacher;
+
+  /// No description provided for @dashboardTherapist.
+  ///
+  /// In en, this message translates to:
+  /// **'Therapist'**
+  String get dashboardTherapist;
+
+  /// No description provided for @dashboardAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get dashboardAdmin;
+
+  /// No description provided for @dashboardAdminLanding.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re signed in to Safar as an administrator.'**
+  String get dashboardAdminLanding;
+
+  /// No description provided for @dashboardAccessChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Access has changed. Refresh to see what is available.'**
+  String get dashboardAccessChanged;
+
+  /// No description provided for @dashboardNoChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'No children are shared with you yet.'**
+  String get dashboardNoChildren;
+
+  /// No description provided for @dashboardRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get dashboardRefresh;
+
+  /// No description provided for @dashboardAssignments.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned practice'**
+  String get dashboardAssignments;
+
+  /// No description provided for @dashboardReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice review'**
+  String get dashboardReview;
+
+  /// No description provided for @dashboardAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign a game'**
+  String get dashboardAssign;
+
+  /// No description provided for @dashboardNoAssignments.
+  ///
+  /// In en, this message translates to:
+  /// **'No games assigned yet.'**
+  String get dashboardNoAssignments;
+
+  /// No description provided for @dashboardAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to play'**
+  String get dashboardAssigned;
+
+  /// No description provided for @dashboardGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Game'**
+  String get dashboardGame;
+
+  /// No description provided for @dashboardDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get dashboardDueDate;
+
+  /// No description provided for @dashboardDueOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a due date (optional)'**
+  String get dashboardDueOptional;
+
+  /// No description provided for @dashboardClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get dashboardClearDate;
+
+  /// No description provided for @dashboardCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get dashboardCancel;
+
+  /// No description provided for @dashboardBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting point'**
+  String get dashboardBaseline;
+
+  /// No description provided for @dashboardLatestRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest check-in'**
+  String get dashboardLatestRecheck;
+
+  /// No description provided for @dashboardNoScores.
+  ///
+  /// In en, this message translates to:
+  /// **'No scores are available for this check-in.'**
+  String get dashboardNoScores;
+
+  /// No description provided for @dashboardNoRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'There hasn’t been a follow-up check-in yet.'**
+  String get dashboardNoRecheck;
+
+  /// No description provided for @dashboardOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Update practice plan'**
+  String get dashboardOverride;
+
+  /// No description provided for @dashboardPlanHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan history'**
+  String get dashboardPlanHistory;
+
+  /// No description provided for @dashboardPlanVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String dashboardPlanVersion(int version);
+
+  /// No description provided for @dashboardWeightsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a share for each area you want to include. The percentages must add up to 100.'**
+  String get dashboardWeightsHint;
+
+  /// No description provided for @dashboardReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the change'**
+  String get dashboardReason;
+
+  /// No description provided for @dashboardReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reason before saving.'**
+  String get dashboardReasonRequired;
+
+  /// No description provided for @dashboardSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get dashboardSave;
+
+  /// No description provided for @dashboardSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing'**
+  String get dashboardSharing;
+
+  /// No description provided for @dashboardGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Share access'**
+  String get dashboardGrant;
+
+  /// No description provided for @dashboardNoShares.
+  ///
+  /// In en, this message translates to:
+  /// **'No staff access has been shared yet.'**
+  String get dashboardNoShares;
+
+  /// No description provided for @dashboardRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove access'**
+  String get dashboardRevoke;
+
+  /// No description provided for @dashboardRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this person’s access to this child?'**
+  String get dashboardRevokeConfirm;
+
+  /// No description provided for @dashboardRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Access removed'**
+  String get dashboardRevoked;
+
+  /// No description provided for @dashboardAccessOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Access active'**
+  String get dashboardAccessOn;
+
+  /// No description provided for @dashboardAccessPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Access unavailable'**
+  String get dashboardAccessPaused;
+
+  /// No description provided for @dashboardStaffPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff member’s registered phone'**
+  String get dashboardStaffPhone;
+
+  /// No description provided for @dashboardStaffNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No active account matches that number and role.'**
+  String get dashboardStaffNotFound;
+
+  /// No description provided for @dashboardTeacherConsentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on teacher sharing in the child’s consent settings first.'**
+  String get dashboardTeacherConsentOff;
+
+  /// No description provided for @dashboardSharingConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit consent settings'**
+  String get dashboardSharingConsent;
+
+  /// No description provided for @dashboardPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get dashboardPlayNext;
+
+  /// No description provided for @dashboardRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activities'**
+  String get dashboardRecent;
+
+  /// No description provided for @dashboardNoRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed activities to show yet.'**
+  String get dashboardNoRecent;
+
+  /// No description provided for @skillAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Staying focused'**
+  String get skillAttention;
+
+  /// No description provided for @skillPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing and waiting'**
+  String get skillPause;
+
+  /// No description provided for @skillRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembering steps'**
+  String get skillRemember;
+
+  /// No description provided for @skillListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to understand'**
+  String get skillListen;
+
+  /// No description provided for @skillRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading to understand'**
+  String get skillRead;
+
+  /// No description provided for @skillSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearing sound differences'**
+  String get skillSounds;
+
+  /// No description provided for @skillFeelings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing feelings'**
+  String get skillFeelings;
+
+  /// No description provided for @skillChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Making choices with others'**
+  String get skillChoices;
+
+  /// No description provided for @skillKeepTrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping at a task'**
+  String get skillKeepTrying;
+
+  /// No description provided for @skillSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Saying sounds'**
+  String get skillSpeak;
+
+  /// No description provided for @skillExpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Expressing ideas'**
+  String get skillExpress;
+
+  /// No description provided for @skillConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Taking turns in conversation'**
+  String get skillConversation;
 }
 
 class _AppLocalizationsDelegate

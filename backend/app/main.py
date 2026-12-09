@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     activity_runs,
+    assignments,
     auth,
     care_team,
     catalog,
@@ -17,6 +18,7 @@ from app.api import (
     notices,
     onboarding,
     plans,
+    practice_review,
     profile,
     reviews,
     scoring,
@@ -57,11 +59,13 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(assignments.router)
 app.include_router(catalog.router)
 app.include_router(care_team.router)
 app.include_router(events.router)
 app.include_router(profile.router)
 app.include_router(plans.router)
+app.include_router(practice_review.router)
 app.include_router(scoring.router)
 app.include_router(onboarding.router)
 app.include_router(children.router)

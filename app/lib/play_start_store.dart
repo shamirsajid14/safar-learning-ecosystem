@@ -2,10 +2,16 @@ import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
 
+import 'api/models.dart';
 import 'events/queued_event.dart';
 import 'onboarding/onboarding_store.dart';
 
-typedef RunFinish = ({String id, String status, String activity});
+typedef RunFinish = ({
+  String id,
+  String status,
+  String activity,
+  String? assignmentId,
+});
 typedef SessionFinish = ({String sessionId, int? moodAfter});
 
 /// Locally persisted active run context so a child can resume an in-progress
@@ -19,6 +25,8 @@ class ActiveRun {
     this.contentVersion,
     this.dayIndex,
     this.trialOrder,
+    this.manifest,
+    this.assignmentId,
   });
 
   final String sessionId;
@@ -28,6 +36,8 @@ class ActiveRun {
   final String? contentVersion;
   final int? dayIndex;
   final List<String>? trialOrder;
+  final ActivityManifest? manifest;
+  final String? assignmentId;
 
   Map<String, dynamic> toJson() => {
     'session_id': sessionId,
@@ -37,6 +47,8 @@ class ActiveRun {
     'content_version': contentVersion,
     'day_index': dayIndex,
     'trial_order': trialOrder,
+    'manifest': manifest?.toJson(),
+    'assignment_id': assignmentId,
   };
 
   factory ActiveRun.fromJson(Map<String, dynamic> json) => ActiveRun(
@@ -47,6 +59,13 @@ class ActiveRun {
     contentVersion: json['content_version'] as String?,
     dayIndex: json['day_index'] as int?,
     trialOrder: (json['trial_order'] as List?)?.cast<String>(),
+    assignmentId: json['assignment_id'] as String?,
+    manifest: switch (json['manifest']) {
+      final Map<String, dynamic> manifest => ActivityManifest.fromJson(
+        manifest,
+      ),
+      _ => null,
+    },
   );
 }
 
@@ -123,6 +142,7 @@ class PlayStartStore {
         id: json['id'] as String,
         status: json['status'] as String,
         activity: json['activity'] as String,
+        assignmentId: json['assignment_id'] as String?,
       ),
       event == null ? null : QueuedEvent.fromJson(event),
     );
@@ -134,6 +154,7 @@ class PlayStartStore {
       'id': run.id,
       'status': run.status,
       'activity': run.activity,
+      'assignment_id': run.assignmentId,
       'event': event?.toJson(),
     }),
   );

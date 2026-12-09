@@ -13,9 +13,12 @@ extension type _Audio._(JSObject _) implements JSObject {
 _Audio? _active;
 Completer<void>? _completion;
 
-Future<void> playWord(String word) async {
+Future<void> playWord(String word) =>
+    playWordAsset('assets/which_word/$word.wav');
+
+Future<void> playWordAsset(String asset) async {
   _stop();
-  final audio = _Audio('assets/assets/which_word/$word.wav');
+  final audio = _Audio('assets/$asset');
   final completion = Completer<void>();
   _active = audio;
   _completion = completion;

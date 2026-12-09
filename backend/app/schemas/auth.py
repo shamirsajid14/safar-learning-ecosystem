@@ -84,6 +84,11 @@ class CareTeamGrantOut(BaseModel):
     revoked_at: datetime | None
 
 
+class CareTeamMemberOut(CareTeamGrantOut):
+    staff_name: str | None
+    access_active: bool
+
+
 class AccessLogOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

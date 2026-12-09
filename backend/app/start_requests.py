@@ -45,7 +45,11 @@ def create_start[Start: IdempotentStart](
         # Each resource table has its own unique index, so endpoints have independent keys.
         caller = "system" if principal.is_system else str(principal.user_id)
         key_hash = _digest([caller, key])
-        payload_hash = _digest(payload.model_dump(mode="json"))
+        payload_snapshot = payload.model_dump(mode="json")
+        # Retain hashes already persisted by pre-assignment clients.
+        if payload_snapshot.get("assignment_id") is None:
+            payload_snapshot.pop("assignment_id", None)
+        payload_hash = _digest(payload_snapshot)
         row = db.scalar(
             insert(model)
             .values(**values, start_key_hash=key_hash, start_payload_hash=payload_hash)

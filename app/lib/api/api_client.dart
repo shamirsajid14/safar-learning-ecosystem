@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../auth/token_store.dart';
+import 'dashboard_models.dart';
 import 'models.dart';
 
 enum ApiErrorKind {
@@ -272,6 +273,86 @@ class ApiClient {
     ),
   );
 
+  Future<List<CareTeamMember>> careTeam(String childId) async => [
+    for (final row in await _authedList(
+      (o) => _dio.get('/children/$childId/care-team', options: o),
+    ))
+      CareTeamMember.fromJson(row as Map<String, dynamic>),
+  ];
+
+  Future<void> grantCareTeam(String childId, String role, String phone) async {
+    await postJson('/children/$childId/care-team', {
+      'role': role,
+      'phone': phone,
+    });
+  }
+
+  Future<void> revokeCareTeam(String childId, String grantId) async {
+    await _authed(
+      (o) => _dio.delete('/children/$childId/care-team/$grantId', options: o),
+    );
+  }
+
+  Future<List<RecentActivity>> recentActivities(String childId) async => [
+    for (final row in await _authedList(
+      (o) => _dio.get('/children/$childId/recent-activities', options: o),
+    ))
+      RecentActivity.fromJson(row as Map<String, dynamic>),
+  ];
+
+  Future<List<PracticeAssignment>> assignments(String childId) async => [
+    for (final row in await _authedList(
+      (o) => _dio.get('/children/$childId/assignments', options: o),
+    ))
+      PracticeAssignment.fromJson(row as Map<String, dynamic>),
+  ];
+
+  Future<List<ActivityManifest>> practiceGames() async => [
+    for (final row in await _authedList(
+      (o) => _dio.get('/practice-games', options: o),
+    ))
+      ActivityManifest.fromJson(row as Map<String, dynamic>),
+  ];
+
+  Future<void> assignGame(
+    String childId,
+    String activity,
+    DateTime? dueDate,
+  ) async {
+    await postJson('/children/$childId/assignments', {
+      'activity': activity,
+      if (dueDate != null)
+        'due_date': dueDate.toIso8601String().split('T').first,
+    });
+  }
+
+  Future<PracticeReview> practiceReview(String childId) async =>
+      PracticeReview.fromJson(
+        await _authed(
+          (o) => _dio.get('/children/$childId/practice-review', options: o),
+        ),
+      );
+
+  Future<void> overridePlan(
+    String childId,
+    List<PlanModuleWeight> modules,
+    String reason,
+  ) async {
+    await _authed(
+      (o) => _dio.put(
+        '/children/$childId/plan',
+        options: o,
+        data: {
+          'modules': [
+            for (final item in modules)
+              {'module': item.module, 'weight': item.weight},
+          ],
+          'rationale': {'reason': reason},
+        },
+      ),
+    );
+  }
+
   Future<String> startSession(String childId, int? mood) async {
     final data = await postJson('/sessions', {
       'child_id': childId,
@@ -306,6 +387,14 @@ class ApiClient {
     });
     return data['id'] as String;
   }
+
+  Future<List<String>> assignedResponseIds(String runId) async => [
+    for (final id in await _authedList(
+      (o) =>
+          _dio.get('/activity-runs/$runId/assigned-response-ids', options: o),
+    ))
+      id as String,
+  ];
 
   Future<void> endRun(String runId, String status) async {
     await _authed(

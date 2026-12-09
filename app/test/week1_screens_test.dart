@@ -15,7 +15,10 @@ void main() {
       ..on('GET', '/auth/me', (_) => const FakeResponse.offline())
       ..on('GET', '/me/children', (_) => const FakeResponse.offline());
     await h.pump(tester);
-    expect(find.byKey(const Key('children-failed')), findsOneWidget);
+    expect(
+      find.text('We couldn’t confirm your account. Connect and try again.'),
+      findsOneWidget,
+    );
     h.http
       ..on('GET', '/auth/me', (_) => const FakeResponse(200, meJson))
       ..on('GET', '/me/children', (_) => FakeResponse(200, h.serverChildren));
@@ -219,6 +222,13 @@ void main() {
       expect(find.byKey(const Key('progress-activities-card')), findsOneWidget);
       expect(find.byKey(const Key('progress-reoffers')), findsOneWidget);
       expect(find.text('Which word?'), findsOneWidget);
+      expect(find.text('Finished or skipped'), findsOneWidget);
+      expect(find.text('Suggested games'), findsOneWidget);
+      expect(
+        find.text('No games are ready to play right now.'),
+        findsOneWidget,
+      );
+      expect(find.text('Other activities in the schedule'), findsOneWidget);
       expect(
         find.text(
           "Your child's practice plan unlocks after all 7 Week 1 days are complete.",
@@ -279,9 +289,21 @@ void main() {
       );
       expect(find.text('7 of 7 days completed'), findsOneWidget);
       expect(find.text('Focus & attention'), findsOneWidget);
-      expect(find.text('60%'), findsOneWidget);
       expect(find.text('Confidence builder'), findsOneWidget);
-      expect(find.text('40%'), findsOneWidget);
+
+      for (final (language, direction) in [
+        (AppLanguage.urdu, TextDirection.rtl),
+        (AppLanguage.romanUrdu, TextDirection.ltr),
+        (AppLanguage.english, TextDirection.ltr),
+      ]) {
+        await h.locale.set(language);
+        await h.settle(tester);
+        final games = tester.element(
+          find.byKey(const Key('progress-activities-card')),
+        );
+        expect(Directionality.of(games), direction);
+        expect(tester.takeException(), isNull);
+      }
 
       await tester.tap(find.byKey(const Key('progress-open-today')));
       await h.settle(tester);

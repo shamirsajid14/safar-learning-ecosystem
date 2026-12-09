@@ -1,3 +1,4 @@
+from app.models.assignments import PracticeAssignment
 from app.models.auth import AccessLog, CareTeamGrant, OtpCode, RefreshToken, User
 from app.models.base import Base
 from app.models.events import SignalEvent
@@ -24,6 +25,7 @@ __all__ = [
     "OtpCode",
     "Plan",
     "PlanModule",
+    "PracticeAssignment",
     "Recheck",
     "RefreshToken",
     "SafetyFlag",

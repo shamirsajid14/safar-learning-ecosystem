@@ -11,6 +11,8 @@ Current provisional set: 5 English minimal pairs (`cat/bat`, `coat/goat`, `bear/
 - [ ] **Visual stimuli:** Review picture cards for cultural appropriateness, visual distinguishability, and zero ambiguity between foil and target.
 - [ ] **Prompt language & replay:** Confirm whether `prompt_locale` stays English or expands to Urdu minimal pairs, and confirm `replay_allowed: true` behavior matches clinician expectations.
 
+Engineering walkthrough (2026-12-09). The manifest references all ten bundled WAV files, and each has a readable header and nonzero audio frames. A bundled prompt completed playback in Chrome and the choices appeared. The five pairs remain English across all three UI locales. The picture choices are labeled Material icons, including a night icon for bat, a tree for bear, a leaf for pear, and wind for kite. Review those for ambiguity when a child can't rely on the text label. Native-speaker recording, loudness, acoustic contrast, familiarity, picture comprehension and prompt/replay sign-off are still open.
+
 ## 2. Watch the Pond (`watch_the_pond`, payload `v2.0.0`, current content `2026.12.1`)
 
 Current provisional parameters: 120 trials (2 buckets × 60 trials; 15 targets / 45 nontargets per bucket), `stimulus_ms: 1200`, `inter_trial_gap_ms: 400`, 10% visual distractor (`set_a_seed: 379` on days `< 6`, `set_b_seed: 821` on days `>= 6`).
@@ -18,6 +20,8 @@ Current provisional parameters: 120 trials (2 buckets × 60 trials; 15 targets /
 - [ ] **Stimulus timing:** Validate `stimulus_ms` (1200 ms) and `inter_trial_gap_ms` (400 ms) across ages 5–12 so target detection is challenging without frustrating 5–7-year-olds.
 - [ ] **Visual presentation:** Approve the Fish (target) / Leaf (nontarget) styled cards and verify contrast/readability in English, Urdu RTL, and Roman Urdu LTR.
 - [ ] **Distractor presentation:** Validate the visual distractor placement, size, and 10% schedule (`distractor_interval: 10`) so `distractor_cost` cleanly separates clean vs. distractor trials without inducing sensory overload.
+
+Engineering walkthrough (2026-12-09). The current manifest sets 120 trials, 1200 ms stimulus duration, 400 ms gap, and a visual distractor every tenth trial. Flutter renders fish and leaf cards with a bird distractor and localized labels. The Chrome smoke showed a trial stimulus and returned to Today. Reviewers still need to approve readability and contrast across the three layouts, timing by age band, and the distractor's placement and intensity. Both activities remain provisional.
 
 ## Publishing an Approved Version Safely
 

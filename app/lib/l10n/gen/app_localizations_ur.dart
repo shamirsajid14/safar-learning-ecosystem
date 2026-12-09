@@ -279,10 +279,26 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get progressFinishedActivities =>
+      'مکمل یا فی الحال چھوڑ دی گئی سرگرمیاں';
+
+  @override
+  String get progressSuggestedGames => 'تجویز کردہ کھیل';
+
+  @override
+  String get progressNoGames => 'ابھی کھیلنے کے لیے کوئی کھیل دستیاب نہیں۔';
+
+  @override
+  String get progressUpcomingActivities => 'شیڈول میں دیگر سرگرمیاں';
+
+  @override
   String get progressCurrentActivities => 'موجودہ سرگرمیاں';
 
   @override
   String get progressOptionalPractice => 'اختیاری مشق';
+
+  @override
+  String get progressPracticeAreas => 'مشق کے شعبے';
 
   @override
   String get progressPlanTitle => 'مشق کا منصوبہ';
@@ -970,6 +986,182 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get homeChangeChild => 'بچہ بدلیں';
+
+  @override
+  String get dashboardRoleUnavailable =>
+      'ہم آپ کے اکاؤنٹ کی تصدیق نہیں کر سکے۔ انٹرنیٹ سے جڑ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get dashboardTeacher => 'استاد';
+
+  @override
+  String get dashboardTherapist => 'معالج';
+
+  @override
+  String get dashboardAdmin => 'منتظم';
+
+  @override
+  String get dashboardAdminLanding =>
+      'آپ Safar میں منتظم کے طور پر سائن ان ہیں۔';
+
+  @override
+  String get dashboardAccessChanged =>
+      'رسائی بدل گئی ہے۔ دستیاب معلومات دیکھنے کے لیے تازہ کریں۔';
+
+  @override
+  String get dashboardNoChildren => 'ابھی کسی بچے تک آپ کو رسائی نہیں دی گئی۔';
+
+  @override
+  String get dashboardRefresh => 'تازہ کریں';
+
+  @override
+  String get dashboardAssignments => 'دی گئی مشق';
+
+  @override
+  String get dashboardReview => 'مشق کا جائزہ';
+
+  @override
+  String get dashboardAssign => 'کھیل تجویز کریں';
+
+  @override
+  String get dashboardNoAssignments => 'ابھی کوئی کھیل تجویز نہیں کیا گیا۔';
+
+  @override
+  String get dashboardAssigned => 'کھیلنے کے لیے تیار';
+
+  @override
+  String get dashboardGame => 'کھیل';
+
+  @override
+  String get dashboardDueDate => 'آخری تاریخ';
+
+  @override
+  String get dashboardDueOptional => 'آخری تاریخ شامل کریں (اختیاری)';
+
+  @override
+  String get dashboardClearDate => 'تاریخ ہٹائیں';
+
+  @override
+  String get dashboardCancel => 'منسوخ کریں';
+
+  @override
+  String get dashboardBaseline => 'ابتدائی کارکردگی';
+
+  @override
+  String get dashboardLatestRecheck => 'تازہ ترین جائزہ';
+
+  @override
+  String get dashboardNoScores => 'اس جائزے کے نتائج دستیاب نہیں ہیں۔';
+
+  @override
+  String get dashboardNoRecheck => 'ابھی دوبارہ جائزہ نہیں ہوا۔';
+
+  @override
+  String get dashboardOverride => 'مشق کا منصوبہ بدلیں';
+
+  @override
+  String get dashboardPlanHistory => 'منصوبوں کا ریکارڈ';
+
+  @override
+  String dashboardPlanVersion(int version) {
+    return 'ورژن $version';
+  }
+
+  @override
+  String get dashboardWeightsHint =>
+      'شامل کیے جانے والے ہر شعبے کا حصہ درج کریں۔ کل فیصد 100 ہونا چاہیے۔';
+
+  @override
+  String get dashboardReason => 'تبدیلی کی وجہ';
+
+  @override
+  String get dashboardReasonRequired => 'محفوظ کرنے سے پہلے وجہ لکھیں۔';
+
+  @override
+  String get dashboardSave => 'محفوظ کریں';
+
+  @override
+  String get dashboardSharing => 'رسائی کی شراکت';
+
+  @override
+  String get dashboardGrant => 'رسائی دیں';
+
+  @override
+  String get dashboardNoShares => 'ابھی عملے کو رسائی نہیں دی گئی۔';
+
+  @override
+  String get dashboardRevoke => 'رسائی ختم کریں';
+
+  @override
+  String get dashboardRevokeConfirm => 'اس بچے تک اس فرد کی رسائی ختم کریں؟';
+
+  @override
+  String get dashboardRevoked => 'رسائی ختم';
+
+  @override
+  String get dashboardAccessOn => 'رسائی فعال';
+
+  @override
+  String get dashboardAccessPaused => 'رسائی دستیاب نہیں';
+
+  @override
+  String get dashboardStaffPhone => 'عملے کے فرد کا رجسٹرڈ نمبر';
+
+  @override
+  String get dashboardStaffNotFound =>
+      'اس نمبر اور کردار سے کوئی فعال اکاؤنٹ نہیں ملا۔';
+
+  @override
+  String get dashboardTeacherConsentOff =>
+      'پہلے بچے کی رضامندی کی ترتیبات میں استاد کے لیے شراکت فعال کریں۔';
+
+  @override
+  String get dashboardSharingConsent => 'رضامندی کی ترتیبات بدلیں';
+
+  @override
+  String get dashboardPlayNext => 'اگلا کھیل';
+
+  @override
+  String get dashboardRecent => 'حالیہ سرگرمیاں';
+
+  @override
+  String get dashboardNoRecent => 'ابھی کوئی مکمل سرگرمی موجود نہیں۔';
+
+  @override
+  String get skillAttention => 'توجہ برقرار رکھنا';
+
+  @override
+  String get skillPause => 'رکنا اور انتظار کرنا';
+
+  @override
+  String get skillRemember => 'مراحل یاد رکھنا';
+
+  @override
+  String get skillListen => 'سن کر سمجھنا';
+
+  @override
+  String get skillRead => 'پڑھ کر سمجھنا';
+
+  @override
+  String get skillSounds => 'آوازوں کا فرق سننا';
+
+  @override
+  String get skillFeelings => 'جذبات پہچاننا';
+
+  @override
+  String get skillChoices => 'دوسروں کے ساتھ فیصلے کرنا';
+
+  @override
+  String get skillKeepTrying => 'کوشش جاری رکھنا';
+
+  @override
+  String get skillSpeak => 'آوازیں ادا کرنا';
+
+  @override
+  String get skillExpress => 'خیالات کا اظہار';
+
+  @override
+  String get skillConversation => 'بات چیت میں باری لینا';
 }
 
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
@@ -1248,10 +1440,26 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   }
 
   @override
+  String get progressFinishedActivities =>
+      'Mukkamal ya filhaal chhori gayi sargarmiyan';
+
+  @override
+  String get progressSuggestedGames => 'Tajweez karda khel';
+
+  @override
+  String get progressNoGames => 'Abhi khelnay ke liye koi khel dastiyab nahi.';
+
+  @override
+  String get progressUpcomingActivities => 'Schedule mein doosri sargarmiyan';
+
+  @override
   String get progressCurrentActivities => 'Maujooda sargarmiyan';
 
   @override
   String get progressOptionalPractice => 'Ikhtiyari mashq';
+
+  @override
+  String get progressPracticeAreas => 'Mashq ke shobay';
 
   @override
   String get progressPlanTitle => 'Mashq ka mansooba';
@@ -1947,4 +2155,183 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get homeChangeChild => 'Bacha badlein';
+
+  @override
+  String get dashboardRoleUnavailable =>
+      'Hum aap ke account ki tasdeeq nahi kar sakay. Internet se jur kar dobara koshish karein.';
+
+  @override
+  String get dashboardTeacher => 'Ustaad';
+
+  @override
+  String get dashboardTherapist => 'Mualij';
+
+  @override
+  String get dashboardAdmin => 'Muntazim';
+
+  @override
+  String get dashboardAdminLanding =>
+      'Aap Safar mein muntazim ke taur par sign in hain.';
+
+  @override
+  String get dashboardAccessChanged =>
+      'Rasai badal gayi hai. Dastiyab maloomat ke liye dobara dekhein.';
+
+  @override
+  String get dashboardNoChildren =>
+      'Abhi kisi bachay tak aap ko rasai nahi di gayi.';
+
+  @override
+  String get dashboardRefresh => 'Dobara dekhein';
+
+  @override
+  String get dashboardAssignments => 'Di gayi mashq';
+
+  @override
+  String get dashboardReview => 'Mashq ka jaiza';
+
+  @override
+  String get dashboardAssign => 'Khel tajweez karein';
+
+  @override
+  String get dashboardNoAssignments => 'Abhi koi khel tajweez nahi kiya gaya.';
+
+  @override
+  String get dashboardAssigned => 'Khelnay ke liye tayyar';
+
+  @override
+  String get dashboardGame => 'Khel';
+
+  @override
+  String get dashboardDueDate => 'Aakhri tareekh';
+
+  @override
+  String get dashboardDueOptional => 'Aakhri tareekh shamil karein (ikhtiyari)';
+
+  @override
+  String get dashboardClearDate => 'Tareekh hatayein';
+
+  @override
+  String get dashboardCancel => 'Mansookh karein';
+
+  @override
+  String get dashboardBaseline => 'Ibtidai karkardagi';
+
+  @override
+  String get dashboardLatestRecheck => 'Taza tareen jaiza';
+
+  @override
+  String get dashboardNoScores => 'Is jaizay ke nataij dastiyab nahi hain.';
+
+  @override
+  String get dashboardNoRecheck => 'Abhi dobara jaiza nahi hua.';
+
+  @override
+  String get dashboardOverride => 'Mashq ka mansooba badlein';
+
+  @override
+  String get dashboardPlanHistory => 'Mansoobon ka record';
+
+  @override
+  String dashboardPlanVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get dashboardWeightsHint =>
+      'Har shamil shobay ka hissa darj karein. Kul feesad 100 hona chahiye.';
+
+  @override
+  String get dashboardReason => 'Tabdeeli ki wajah';
+
+  @override
+  String get dashboardReasonRequired =>
+      'Mehfooz karnay se pehlay wajah likhein.';
+
+  @override
+  String get dashboardSave => 'Mehfooz karein';
+
+  @override
+  String get dashboardSharing => 'Rasai ki shirakat';
+
+  @override
+  String get dashboardGrant => 'Rasai dein';
+
+  @override
+  String get dashboardNoShares => 'Abhi amlay ko rasai nahi di gayi.';
+
+  @override
+  String get dashboardRevoke => 'Rasai khatam karein';
+
+  @override
+  String get dashboardRevokeConfirm =>
+      'Is bachay tak is shakhs ki rasai khatam karein?';
+
+  @override
+  String get dashboardRevoked => 'Rasai khatam';
+
+  @override
+  String get dashboardAccessOn => 'Rasai faal';
+
+  @override
+  String get dashboardAccessPaused => 'Rasai dastiyab nahi';
+
+  @override
+  String get dashboardStaffPhone => 'Amlay ke fard ka registered number';
+
+  @override
+  String get dashboardStaffNotFound =>
+      'Is number aur kirdar se koi faal account nahi mila.';
+
+  @override
+  String get dashboardTeacherConsentOff =>
+      'Pehlay bachay ki razamandi ki settings mein ustaad ke liye shirakat on karein.';
+
+  @override
+  String get dashboardSharingConsent => 'Razamandi ki settings badlein';
+
+  @override
+  String get dashboardPlayNext => 'Agla khel';
+
+  @override
+  String get dashboardRecent => 'Halia sargarmiyan';
+
+  @override
+  String get dashboardNoRecent => 'Abhi koi mukammal sargarmi mojood nahi.';
+
+  @override
+  String get skillAttention => 'Tawajjoh barqarar rakhna';
+
+  @override
+  String get skillPause => 'Rukna aur intezar karna';
+
+  @override
+  String get skillRemember => 'Marahil yaad rakhna';
+
+  @override
+  String get skillListen => 'Sun kar samajhna';
+
+  @override
+  String get skillRead => 'Parh kar samajhna';
+
+  @override
+  String get skillSounds => 'Awazon ka farq sunna';
+
+  @override
+  String get skillFeelings => 'Jazbaat pehchanna';
+
+  @override
+  String get skillChoices => 'Doosron ke saath faislay karna';
+
+  @override
+  String get skillKeepTrying => 'Koshish jari rakhna';
+
+  @override
+  String get skillSpeak => 'Awazein ada karna';
+
+  @override
+  String get skillExpress => 'Khayalat ka izhar';
+
+  @override
+  String get skillConversation => 'Baat cheet mein baari lena';
 }

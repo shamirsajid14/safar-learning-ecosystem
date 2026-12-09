@@ -184,7 +184,10 @@ def test_role_and_care_team_permission_matrix() -> None:
             client.put(
                 f"/children/{child_a}/plan",
                 headers=therapist,
-                json={"modules": [{"module": "focus_attention", "weight": 1.0}]},
+                json={
+                    "modules": [{"module": "focus_attention", "weight": 1.0}],
+                    "rationale": {"reason": "Practice planning review"},
+                },
             ).status_code
             == 200
         )
@@ -206,7 +209,10 @@ def test_role_and_care_team_permission_matrix() -> None:
             client.put(
                 f"/children/{child_a}/plan",
                 headers=admin,
-                json={"modules": [{"module": "confidence_builder", "weight": 1.0}]},
+                json={
+                    "modules": [{"module": "confidence_builder", "weight": 1.0}],
+                    "rationale": {"reason": "Practice planning review"},
+                },
             ).status_code
             == 200
         )

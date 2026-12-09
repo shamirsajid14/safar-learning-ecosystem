@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safar/api/models.dart';
 import 'package:safar/events/event_queue.dart';
@@ -182,13 +183,20 @@ void main() {
   );
 
   testWidgets(
-    'which_word uses pinned manifest pairs, supports audio replay, and pauses cleanly',
+    'which_word uses pinned manifest pairs and audio on play and replay',
     (tester) async {
       final store = (await tester.runAsync(
         () =>
             EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
       ))!;
       final prompts = <String>[];
+      const audio = MethodChannel('safar/word_audio');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(audio, (call) async {
+        if (call.method == 'play') prompts.add(call.arguments as String);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(audio, null));
       final queue = EventQueue(
         store: store,
         send: (events) async => EventBatchResult(
@@ -211,7 +219,12 @@ void main() {
         timing: {'rounds': 2, 'replay_allowed': true, 'pause_allowed': true},
         assets: {
           'pairs': [
-            {'first': 'sun', 'second': 'bun'},
+            {
+              'first': 'sun',
+              'second': 'bun',
+              'first_audio': 'assets/which_word/reviewed/sun.wav',
+              'second_audio': 'assets/which_word/reviewed/bun.wav',
+            },
           ],
         },
         trialSchema: {},
@@ -229,7 +242,6 @@ void main() {
             dayIndex: 1,
             queue: queue,
             manifest: manifest,
-            playPrompt: (word) async => prompts.add(word),
           ),
         ),
       );
@@ -238,14 +250,14 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('word-listen')));
       await tester.pumpAndSettle();
-      expect(prompts, ['sun']);
+      expect(prompts, ['assets/which_word/reviewed/sun.wav']);
       expect(find.byKey(const Key('word-sun')), findsOneWidget);
       expect(find.byKey(const Key('word-bun')), findsOneWidget);
 
       // Replay plays the word again without advancing the trial.
       await tester.tap(find.byKey(const Key('word-replay')));
       await tester.pumpAndSettle();
-      expect(prompts, ['sun', 'sun']);
+      expect(prompts, List.filled(2, 'assets/which_word/reviewed/sun.wav'));
       expect(queue.pendingCount, 0);
 
       // Pause and resume returns cleanly to the trial.

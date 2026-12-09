@@ -261,8 +261,19 @@ void main() {
             runId: runId,
             activity: starsNotClouds,
             version: '2.0.0',
+            contentVersion: '2026.12.2',
             dayIndex: 1,
             trialOrder: trialOrder,
+            manifest: ActivityManifest(
+              activity: starsNotClouds,
+              activityVersion: '2.0.0',
+              contentVersion: '2026.12.2',
+              reviewStatus: 'approved',
+              locales: const ['en'],
+              timing: const {'inter_trial_gap_ms': 600},
+              assets: const {},
+              trialSchema: const {},
+            ),
           ),
         );
         for (final index in [0, 1]) {
@@ -339,6 +350,8 @@ void main() {
         find.byType(StarsNotCloudsScreen),
       );
       expect(game.runId, runId);
+      expect(game.manifest?.contentVersion, '2026.12.2');
+      expect(game.manifest?.timing['inter_trial_gap_ms'], 600);
       expect(game.savedEventIds, {
         starsResponseId(runId, 0),
         starsResponseId(runId, 1),

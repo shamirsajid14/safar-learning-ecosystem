@@ -97,6 +97,33 @@ Every event carries `activity_version`, a semantic version for that activity's p
 
 Scoring decides which format an event uses from the payload's shape, not from this string, so a v1 payload still scores as v1. The string is still required: it is stored with every event, so a later payload change can be told apart in the data (rule #7). The app should never send a version that isn't in this table. If a payload has to change, update this table first.
 
+## Week 1 catalog
+
+The schedule contains 16 distinct keys. Tower accounts for two of them. The table shows current event versions. The activity sections below give payload shapes and retained legacy behavior. Catalog-only entries have no published content version or confirmed content locale keys. Only the three games marked playable have a Flutter player.
+
+| Activity | Event version | Content version and availability | Locale keys | Event types and media |
+|---|---|---|---|---|
+| `sensory_setup` | `1.0.0` | Catalog only | Pending | `setting_changed`. Comfort settings and no media capture. |
+| `stars_not_clouds` | `2.0.0` | `2026.12.1`, playable, approved baseline | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. Star and cloud icons. |
+| `which_word` | `1.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` UI, `en` prompts | `response`, `quit`, `skip`. Bundled prompt audio and picture choices. Playback requires no microphone or recording consent. |
+| `watch_the_pond` | `2.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. Fish, leaf and visual bird distractor. |
+| `how_does_she_feel` | `2.0.0` | Catalog only | Pending | `response`. Illustrated faces, sets A and B. |
+| `story_and_questions` | `1.1.0` | Catalog only | Pending | `response`, `hint`. Story playback and one replay. |
+| `copy_the_pattern` | `1.0.0` | Catalog only | Pending | `response`. Visual block sequences. |
+| `follow_instructions` | `1.1.0` | Catalog only | Pending | `response`, `hint`. Spoken instructions, vocabulary pre-check and repeat. |
+| `oops_try_again` | `1.1.0` | Catalog only | Pending | `retry`, `quit`, `skip` within Tower setbacks. No media capture. |
+| `level_choice` | `1.0.0` | Catalog only | Pending | `response` for Tower rounds and choices. No media capture. |
+| `speak_this_line` | `1.0.0` | Catalog only | Pending | `audio_captured`, `skip`. Sentence prompts and consent-gated audio capture. |
+| `name_the_picture` | `1.0.0` | Catalog only | Pending | `response`, `audio_captured`. Pictures with target phonemes and consent-gated audio capture. |
+| `what_would_you_do` | `1.0.0` | Catalog only | Pending | `response`. Vignettes and reviewer rubric pending. |
+| `about_me` | `1.0.0` | Catalog only | Pending | `response`. Two-picture items and reviewed choice keys pending. |
+| `read_and_answer` | `2.0.0` | Catalog only | Pending | `response`, `hint`. Decoding probe, passages and tap-to-hear words. |
+| `retell_the_story` | `1.0.0` | Catalog only | Pending | `audio_captured`. Six pictures and consent-gated audio capture. |
+
+Use the neutral skip path without audio consent on Day 4 and for the retell. No Week 1 catalog entry requests video. The playable clients send `quit` with `trials_remaining` and Today sends `skip` with an empty payload. The audio-capture sections describe the intended event payloads; the recording clients still need a confirmed upload and media-reference contract before shipping.
+
+For team confirmation before publishing the catalog-only entries, decide the locale keys and any separate prompt languages, final assets and reviewed items, run/recovery IDs and timing. Confirm the emotion vocabulary, Tower cross-run linkage and choice index conventions, and unrecorded-response/skip payloads for naming and retell.
+
 ## `stars_not_clouds` — scored, `app/scoring/stars_not_clouds.py`
 
 Go/no-go, two runs (days 1 and 4).

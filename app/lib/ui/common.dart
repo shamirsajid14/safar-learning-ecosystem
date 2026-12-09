@@ -126,6 +126,11 @@ String apiErrorMessage(AppLocalizations l10n, Object error) {
 String ltrIsolate(String text) =>
     '${String.fromCharCode(0x2066)}$text${String.fromCharCode(0x2069)}';
 
+bool isPlayableWeek1Game(String activity) => switch (activity) {
+  'stars_not_clouds' || 'watch_the_pond' || 'which_word' => true,
+  _ => false,
+};
+
 String activityLabel(AppLocalizations l10n, String key) => switch (key) {
   'stars_not_clouds' => l10n.starsTitle,
   'sensory_setup' => l10n.activitySensory,

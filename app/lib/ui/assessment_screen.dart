@@ -60,7 +60,7 @@ List<PondTrial> pondTrials({
   ];
 }
 
-typedef WordItem = ({String key, IconData icon, Color tint});
+typedef WordItem = ({String key, String audioAsset, IconData icon, Color tint});
 typedef _WordTrial = ({WordItem first, WordItem second, WordItem target});
 
 const _knownWords = <String, (IconData, Color)>{
@@ -84,10 +84,13 @@ const _defaultWordPairs = <(String, String)>[
   ('light', 'kite'),
 ];
 
-WordItem _wordItem(String key) {
+WordItem _wordItem(String key, Object? audioAsset) {
   final known = _knownWords[key];
   return (
     key: key,
+    audioAsset: audioAsset is String
+        ? audioAsset
+        : 'assets/which_word/$key.wav',
     icon: known?.$1 ?? Icons.record_voice_over_rounded,
     tint: known?.$2 ?? SafarColors.lavender,
   );
@@ -112,25 +115,33 @@ String _wordLabel(AppLocalizations l10n, String key) => switch (key) {
 
 List<_WordTrial> _buildWordTrials(ActivityManifest? manifest) {
   final rawPairs = manifest?.assets['pairs'];
-  final pairs = <(String, String)>[];
+  final pairs = <(WordItem, WordItem)>[];
   if (rawPairs is List) {
     for (final entry in rawPairs) {
       if (entry is Map &&
           entry['first'] is String &&
           entry['second'] is String) {
-        pairs.add((entry['first'] as String, entry['second'] as String));
+        pairs.add((
+          _wordItem(entry['first'] as String, entry['first_audio']),
+          _wordItem(entry['second'] as String, entry['second_audio']),
+        ));
       }
     }
   }
-  final effectivePairs = pairs.isNotEmpty ? pairs : _defaultWordPairs;
+  final effectivePairs = pairs.isNotEmpty
+      ? pairs
+      : [
+          for (final (first, second) in _defaultWordPairs)
+            (_wordItem(first, null), _wordItem(second, null)),
+        ];
   final rounds = (manifest?.timing['rounds'] as int?) ?? 4;
   return [
     for (var round = 0; round < rounds; round++)
-      for (final (index, (firstKey, secondKey)) in effectivePairs.indexed)
+      for (final (index, (first, second)) in effectivePairs.indexed)
         (
-          first: _wordItem(round.isOdd ? secondKey : firstKey),
-          second: _wordItem(round.isOdd ? firstKey : secondKey),
-          target: _wordItem((round ~/ 2 + index).isEven ? firstKey : secondKey),
+          first: round.isOdd ? second : first,
+          second: round.isOdd ? first : second,
+          target: (round ~/ 2 + index).isEven ? first : second,
         ),
   ];
 }
@@ -295,7 +306,12 @@ class _AssessmentScreenState extends State<AssessmentScreen>
       if (!replay) _showing = false;
     });
     try {
-      await widget.playPrompt(_wordTrials[_index].target.key);
+      final target = _wordTrials[_index].target;
+      if (widget.playPrompt == playWord) {
+        await playWordAsset(target.audioAsset);
+      } else {
+        await widget.playPrompt(target.key);
+      }
       if (!mounted || generation != _promptGeneration) return;
       setState(() => _showing = true);
       if (!replay) {

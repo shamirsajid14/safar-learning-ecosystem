@@ -25,6 +25,7 @@ void main() {
     await h.pump(tester);
 
     // Open Settings from child picker.
+    await tester.ensureVisible(find.byKey(const Key('picker-settings')));
     await tester.tap(find.byKey(const Key('picker-settings')));
     await h.settle(tester);
     expect(find.byKey(const Key('comfort-settings-panel')), findsOneWidget);
@@ -81,6 +82,7 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.byKey(const Key('picker-settings')));
     await tester.tap(find.byKey(const Key('picker-settings')));
     await restarted.settle(tester);
 

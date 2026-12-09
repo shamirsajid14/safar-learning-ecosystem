@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.catalog import manifests
 from app.main import app
+from app.week1.schedule import SCHEDULE, TOWER_MINI_GAME
 from tests.fixtures.auth import world
 
 pytestmark = pytest.mark.auth
@@ -19,7 +20,34 @@ def test_catalog_lists_and_reads_current_manifests() -> None:
         listed = client.get("/catalog/activities", headers=auth)
         assert listed.status_code == 200
         by_activity = {item["activity"]: item for item in listed.json()}
-        assert {"stars_not_clouds", "watch_the_pond", "which_word"}.issubset(by_activity)
+        scheduled = {activity for day in SCHEDULE.values() for activity in day}
+        assert set(by_activity) == scheduled
+        assert len(by_activity) == len(listed.json())
+        assert set(TOWER_MINI_GAME) <= scheduled
+        published = {
+            key for key, item in by_activity.items() if item["content_version"] is not None
+        }
+        assert published == {"stars_not_clouds", "watch_the_pond", "which_word"}
+        assert by_activity["follow_instructions"]["activity_version"] == "1.1.0"
+        assert by_activity["story_and_questions"]["activity_version"] == "1.1.0"
+        assert by_activity["oops_try_again"]["activity_version"] == "1.1.0"
+        for key in scheduled - published:
+            item = by_activity[key]
+            assert item["availability"] == "catalog_only"
+            assert item["review_status"] == "unpublished"
+            assert item["locales"] == []
+            assert item["requires_audio_consent"] == (
+                key in {"speak_this_line", "name_the_picture", "retell_the_story"}
+            )
+            detail = client.get(f"/catalog/activities/{key}", headers=auth)
+            assert detail.status_code == 200
+            assert detail.json() == item
+            versioned = client.get(
+                f"/catalog/activities/{key}",
+                params={"content_version": "2026.12.1"},
+                headers=auth,
+            )
+            assert versioned.status_code == 404
 
         word = client.get("/catalog/activities/which_word", headers=auth)
         assert word.status_code == 200
@@ -33,12 +61,13 @@ def test_catalog_lists_and_reads_current_manifests() -> None:
         missing = client.get("/catalog/activities/unknown_activity", headers=auth)
         assert missing.status_code == 404
 
-        missing_version = client.get(
-            "/catalog/activities/which_word",
-            params={"content_version": "9999.0.0"},
-            headers=auth,
-        )
-        assert missing_version.status_code == 404
+        for version in ("9999.0.0", ""):
+            missing_version = client.get(
+                "/catalog/activities/which_word",
+                params={"content_version": version},
+                headers=auth,
+            )
+            assert missing_version.status_code == 404
 
 
 def test_active_run_resumes_original_content_after_newer_catalog_published(
@@ -157,3 +186,16 @@ def test_unknown_content_version_is_rejected() -> None:
             },
         )
         assert bad.status_code == 422
+
+        draft = client.post(
+            "/activity-runs",
+            headers=auth,
+            json={
+                "session_id": session_id,
+                "activity": "level_choice",
+                "activity_version": "1.0.0",
+                "day_index": 3,
+            },
+        )
+        assert draft.status_code == 201
+        assert draft.json()["content_version"] is None

@@ -18,6 +18,7 @@ import 'onboarding/labels.dart';
 import 'onboarding/onboarding_flow.dart';
 import 'safar_theme.dart';
 import 'settings_screen.dart';
+import 'sharing_screen.dart';
 import 'week1_progress_screen.dart';
 
 /// After sign-in: onboarding when there are no children yet, otherwise "who is
@@ -293,6 +294,9 @@ class _ChildPickerScreenState extends State<ChildPickerScreen> {
                         child: child,
                         color: colors[index % colors.length],
                         onTap: () => services.children.play(child),
+                        onSharing: isGuardian
+                            ? () => openSharing(context, child)
+                            : null,
                         onProgress: isGuardian
                             ? () => openWeek1Progress(context, child)
                             : null,
@@ -350,6 +354,7 @@ class _ChildCard extends StatelessWidget {
     required this.onTap,
     this.onProgress,
     this.onEdit,
+    this.onSharing,
   });
 
   final ChildSummary child;
@@ -357,6 +362,7 @@ class _ChildCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onProgress;
   final VoidCallback? onEdit;
+  final VoidCallback? onSharing;
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +402,7 @@ class _ChildCard extends StatelessWidget {
               ),
             ),
           ),
-          if (onProgress != null || onEdit != null)
+          if (onProgress != null || onEdit != null || onSharing != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Wrap(
@@ -404,6 +410,20 @@ class _ChildCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (onSharing != null)
+                    OutlinedButton.icon(
+                      key: ValueKey('sharing-${child.id}'),
+                      onPressed: onSharing,
+                      icon: const Icon(Icons.group_outlined),
+                      label: Text(l10n.dashboardSharing),
+                    ),
+                  if (onSharing != null)
+                    FilledButton.icon(
+                      key: ValueKey('play-next-${child.id}'),
+                      onPressed: onTap,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(l10n.dashboardPlayNext),
+                    ),
                   if (onEdit != null)
                     OutlinedButton.icon(
                       key: Key('edit-child-${child.id}'),

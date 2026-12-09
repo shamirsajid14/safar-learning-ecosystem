@@ -173,7 +173,7 @@ def is_known_content_version(activity: str, content_version: str) -> bool:
 
 
 def get_manifest(activity: str, content_version: str | None = None) -> ActivityManifestOut | None:
-    version = content_version or CURRENT_CONTENT_VERSIONS.get(activity)
+    version = CURRENT_CONTENT_VERSIONS.get(activity) if content_version is None else content_version
     if version is None:
         return None
     raw = MANIFESTS.get((activity, version))

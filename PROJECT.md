@@ -434,6 +434,19 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Notes/gotchas:
 ```
 
+### 2026-12-09 (Dashboard milestone)
+
+- Reused OTP for guardian, teacher, therapist, and admin navigation. Role routing uses the confirmed backend account and staff rosters refresh against their current grants.
+- Added guardian Sharing and Play next, teacher assignments and completion status, and a therapist practice summary with baseline, recheck and saved plan history.
+- Assignment runs keep existing session/event sync and use manifest-pinned response IDs for completion. Assignment evidence stays outside baseline and recheck scoring.
+- Added migration `51ebd7aa621c` for assignment links, one completion per assignment, and explicit recheck-score provenance. See the API contract for access and historical visibility.
+
+### 2026-12-09 (Week 1 catalog and recovery)
+
+- Listed all 16 scheduled keys, including both Tower event keys. The three existing published manifests, their content versions, and review statuses carry forward. Other keys expose their documented event contracts with unpublished content and unconfirmed content locales.
+- Persisted fetched manifests with active Flutter runs so newer pinned content can be resumed offline. The original bundled versions continue to work for saved runs without a cached manifest.
+- Recorded media and contract questions in the activity signal map and engineering observations in the content review checklist. Which Word? and Watch the Pond remain provisional pending human sign-off.
+
 ### 2026-12-08 (F4 + B5: comfort & accessibility settings, guardian access & support diagnostics)
 - Built:
   - **B5 (Guardian access & support diagnostics):**

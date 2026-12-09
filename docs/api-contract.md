@@ -9,6 +9,58 @@ Phone-OTP sign-in (`POST /auth/otp/request`, `POST /auth/otp/verify`) returns a 
 - Always send a single in-flight refresh per device; replaying an already-rotated refresh token revokes every refresh token for that user and requires a fresh OTP sign-in.
 - Access tokens are sent in the `Authorization: Bearer <token>` header (never cookies).
 
+## Dashboard account and access
+
+The app selects the guardian, teacher, therapist, or admin landing page from authenticated
+`GET /auth/me`. Staff roster screens load through `GET /me/children`, which checks each current
+grant and teaching consent. The admin landing uses the account response. A role that cannot be
+confirmed shows a retry. Gameplay already open on an authorized device can still save its events
+locally during a connectivity interruption.
+
+Guardians use `GET /children/{id}/week1-progress`, `GET /children/{id}/today`, and
+`GET /children/{id}/plan`. `GET /children/{id}/recent-activities` returns the ten newest
+completed runs with activity keys and completion timestamps. Guardian sharing uses existing
+`POST/GET/DELETE /children/{id}/care-team[/{grant_id}]`. The list includes staff display names
+and `access_active`, reflecting current account, grant, and consent status. Phone numbers are
+used when granting and omitted from the roster response. A teacher grant requires
+`teacher_share`; disabling it suspends teacher access and removes its assignments from Today.
+
+## Teacher-assigned practice
+
+- `GET /practice-games` lists the teacher's assignable published Flutter games. The current playable set is Stars, Pond, and Which Word.
+- `POST /children/{id}/assignments` accepts `activity` and optional ISO calendar `due_date`.
+  It requires the teacher's current grant and sharing consent, and pins the published manifest.
+  The due date is an aid for planning. An overdue assignment can still be played.
+- `GET /children/{id}/assignments` returns active-grant assignments. A teacher sees their own
+  assignments for that child. A guardian sees all current assignments for their child, also
+  available separately in `today.assignments`.
+- A guardian starts assigned practice with `POST /activity-runs` using the matching child
+  session, activity, version, and `assignment_id`. Omit `day_index`. The server checks the
+  pinned content and the grant again at start, event ingest, and finish.
+  `GET /activity-runs/{id}/assigned-response-ids` lets an authorized guardian resume a
+  locally saved assigned run with the union of synced and device-queued responses.
+- `PATCH /activity-runs/{id}` marks practice complete after the matching run has all archived
+  deterministic response IDs from its pinned manifest. Sync evidence before finishing. A replay
+  returns the same completion, and only one completed run can belong to an assignment.
+  A skip or quit leaves it available. Assignments never count toward Week 1, baseline scoring,
+  or recheck completion. Revoking the original grant permanently closes its assignments.
+  Turning off teacher sharing suspends access while consent is off.
+
+## Therapist practice review
+
+`GET /children/{id}/practice-review` requires a therapist's active child grant. It provides
+the child's baseline and latest completed recheck, plus current and superseded saved plan
+versions. It exposes dimension scores without raw evidence, account identifiers, confidence,
+clinical notes, or support-signal records. Latest-recheck scores are shown when the scored
+rows explicitly reference that recheck. Older completed rechecks may have a date with an empty
+score list. Existing plan records carry active/superseded status. A separate approval state
+for historical plans has no established contract.
+
+`PUT /children/{id}/plan` uses the existing clinical authorization and replacement history.
+The caller must provide a nonblank `rationale.reason` of up to 1000 characters. A historical
+`rationale.note` also satisfies this requirement. Audit metadata records who wrote the
+version. Use practice-focused wording in the reason.
+
 ## Idempotency & Start Contracts
 
 ### `POST /sessions` and `POST /activity-runs`
@@ -51,11 +103,12 @@ Before resuming, the client snapshots local pending events scoped to `(child_id,
 
 ## Versioned Activity & Stimulus Catalog (B2)
 
-- `GET /catalog/activities` returns the current published manifest for every catalogued activity.
-- `GET /catalog/activities/{activity}` returns the latest manifest, or `?content_version=<ver>` returns a specific historical manifest (`404` if unknown).
-- Every manifest carries `activity`, `activity_version`, `content_version`, `review_status` (`approved` or `provisional_pending_content_review`), `locales`, `timing`, `assets`, and `trial_schema`.
+- `GET /catalog/activities` returns an entry for each distinct scheduled Week 1 key. The current schedule has 16 keys, including two keys for the Tower game.
+- `GET /catalog/activities/{activity}` returns the current entry. Supplying `?content_version=<ver>` requests a specific published manifest and returns `404` for an unknown version or a catalog-only activity.
+- Published manifests carry `activity`, `activity_version`, `content_version`, `review_status` (`approved` or `provisional_pending_content_review`), `locales`, `timing`, `assets`, and `trial_schema`. The three published manifests retain their original shape and values.
+- Catalog-only entries have `availability: "catalog_only"`, `review_status: "unpublished"`, `content_version: null`, and `locales: []` until locale keys are confirmed for playable content. They also document `events`, `media_requirements`, and `requires_audio_consent`. In `events`, parentheses distinguish payload variants of one event type and `?` marks optional fields. See the [activity signal map](activity-signal-map.md#week-1-catalog).
 - `POST /activity-runs` binds the run to `content_version` (using the caller's validated `content_version` if provided, otherwise the server's current published version for that activity) and returns `content_version` on `ActivityRunOut`.
-- `GET /children/{child_id}/today` includes `resumable_run.content_version`. When resuming an active run, Flutter requests `GET /catalog/activities/{activity}?content_version=<pinned>` (falling back to built-in defaults if offline) so the child finishes the run with its exact original stimuli and timing even if a newer catalog version was published mid-run.
+- `GET /children/{child_id}/today` includes `resumable_run.content_version`. Flutter saves the fetched manifest with its active run so it can resume with the same content offline. A run pinned to a newer version requires its saved or fetched manifest. Built-in content covers the original bundled version `2026.12.1` and older unpinned clients.
 
 ## Client Failure Recovery Matrix
 
