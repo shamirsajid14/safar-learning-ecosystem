@@ -96,6 +96,60 @@ def revoke_access(
     return CareTeamGrantOut.model_validate(grant)
 
 
+@router.post(
+    "/children/{child_id}/care-team/{grant_id}/restore",
+    response_model=CareTeamGrantOut,
+    status_code=201,
+)
+def restore_access(
+    child_id: UUID,
+    grant_id: UUID,
+    principal: Principal = Depends(child_access(Access.MANAGE)),
+    db: Session = Depends(get_db),
+) -> CareTeamGrantOut:
+    """Re-grant access for a previously revoked staff member without re-entering their phone.
+
+    Creates a fresh active grant row so the revoked row stays intact for audit history
+    and any assignments tied to the revoked grant remain closed.
+    """
+    if principal.user_id is None:
+        raise HTTPException(status_code=403, detail="a signed-in guardian must grant access")
+    lock_child(db, child_id)
+    previous = db.get(CareTeamGrant, grant_id)
+    if previous is None or previous.child_id != child_id:
+        raise HTTPException(status_code=404, detail="grant not found")
+    staff = db.scalar(
+        select(User).where(User.id == previous.user_id, User.role == previous.role, User.is_active)
+    )
+    if staff is None:
+        raise HTTPException(
+            status_code=404, detail=f"no active {previous.role} account for this grant"
+        )
+    if previous.role == "teacher" and not teacher_share_allowed(db, child_id):
+        raise HTTPException(
+            status_code=409, detail="the child's consent does not allow sharing with a teacher"
+        )
+    existing = db.scalar(
+        select(CareTeamGrant).where(
+            CareTeamGrant.child_id == child_id,
+            CareTeamGrant.user_id == staff.id,
+            CareTeamGrant.revoked_at.is_(None),
+        )
+    )
+    if existing is not None:
+        return CareTeamGrantOut.model_validate(existing)
+    grant = CareTeamGrant(
+        child_id=child_id,
+        user_id=staff.id,
+        role=previous.role,
+        granted_by=principal.user_id,
+    )
+    db.add(grant)
+    db.commit()
+    db.refresh(grant)
+    return CareTeamGrantOut.model_validate(grant)
+
+
 @router.get("/children/{child_id}/access-log", response_model=list[AccessLogOut])
 def access_log(
     child_id: UUID,

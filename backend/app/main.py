@@ -11,8 +11,10 @@ from app.api import (
     care_team,
     catalog,
     children,
+    classes,
     events,
     health,
+    history,
     me,
     media,
     notices,
@@ -69,6 +71,8 @@ app.include_router(practice_review.router)
 app.include_router(scoring.router)
 app.include_router(onboarding.router)
 app.include_router(children.router)
+app.include_router(classes.router)
+app.include_router(history.router)
 app.include_router(me.router)
 app.include_router(sessions.router)
 app.include_router(activity_runs.router)

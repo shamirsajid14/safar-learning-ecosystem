@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../services.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
@@ -183,6 +185,7 @@ class ActivityPlayShell extends StatelessWidget {
                 ),
                 body: PageBody(
                   children: [
+                    _OfflinePlayBanner(l10n: l10n),
                     playBody,
                     if (showStopInPlay) ...[
                       const SizedBox(height: 24),
@@ -196,6 +199,38 @@ class ActivityPlayShell extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+class _OfflinePlayBanner extends StatelessWidget {
+  const _OfflinePlayBanner({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final queue = ServicesScope.maybeOf(context)?.queue;
+    if (queue == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: queue,
+      builder: (context, _) {
+        final offline =
+            queue.consecutiveFailures > 0 ||
+            (queue.lastSync != null &&
+                !queue.lastSync!.ok &&
+                queue.lastSync!.error == ApiErrorKind.network);
+        if (!offline) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: SafarNotice(
+            queue.pendingCount > 0
+                ? '${l10n.syncStateFailed} · ${l10n.todaySaved} (${l10n.syncPendingCount(queue.pendingCount)})'
+                : l10n.errorNoConnection,
+            key: const Key('activity-offline-banner'),
+          ),
+        );
+      },
     );
   }
 }

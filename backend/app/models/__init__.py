@@ -1,4 +1,4 @@
-from app.models.assignments import PracticeAssignment
+from app.models.assignments import PracticeAssignment, TeacherClass, TeacherClassMember
 from app.models.auth import AccessLog, CareTeamGrant, OtpCode, RefreshToken, User
 from app.models.base import Base
 from app.models.events import SignalEvent
@@ -33,6 +33,8 @@ __all__ = [
     "SignalEvent",
     "SkillScore",
     "SupportSignal",
+    "TeacherClass",
+    "TeacherClassMember",
     "TutorTurn",
     "User",
     "Week1Progress",

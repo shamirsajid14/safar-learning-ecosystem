@@ -7,6 +7,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
+import 'guardian_history_screen.dart';
 import 'safar_theme.dart';
 import 'settings_screen.dart';
 import 'sharing_screen.dart';
@@ -331,12 +332,23 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
               );
             },
           ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(
-              onPressed: () => openSharing(context, widget.child),
-              child: Text(l10n.dashboardSharing),
-            ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('progress-open-history'),
+                onPressed: () => openGuardianHistory(context, widget.child),
+                icon: const Icon(Icons.history_rounded),
+                label: Text(l10n.historyTitle),
+              ),
+              TextButton(
+                onPressed: () => openSharing(context, widget.child),
+                child: Text(l10n.dashboardSharing),
+              ),
+            ],
           ),
         ],
       ),

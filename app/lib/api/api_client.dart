@@ -293,12 +293,30 @@ class ApiClient {
     );
   }
 
+  Future<void> restoreCareTeam(String childId, String grantId) async {
+    await postJson('/children/$childId/care-team/$grantId/restore', const {});
+  }
+
   Future<List<RecentActivity>> recentActivities(String childId) async => [
     for (final row in await _authedList(
       (o) => _dio.get('/children/$childId/recent-activities', options: o),
     ))
       RecentActivity.fromJson(row as Map<String, dynamic>),
   ];
+
+  Future<LearningHistory> learningHistory(
+    String childId, {
+    int? days,
+    int? limit,
+  }) async => LearningHistory.fromJson(
+    await _authed(
+      (o) => _dio.get(
+        '/children/$childId/learning-history',
+        queryParameters: {'days': ?days, 'limit': ?limit},
+        options: o,
+      ),
+    ),
+  );
 
   Future<List<PracticeAssignment>> assignments(String childId) async => [
     for (final row in await _authedList(
@@ -325,6 +343,49 @@ class ApiClient {
         'due_date': dueDate.toIso8601String().split('T').first,
     });
   }
+
+  Future<List<TeacherClassSummary>> teacherClasses() async => [
+    for (final row in await _authedList(
+      (o) => _dio.get('/classes', options: o),
+    ))
+      TeacherClassSummary.fromJson(row as Map<String, dynamic>),
+  ];
+
+  Future<TeacherClassSummary> createTeacherClass(String name) async =>
+      TeacherClassSummary.fromJson(await postJson('/classes', {'name': name}));
+
+  Future<TeacherClassDetail> teacherClassDetail(String classId) async =>
+      TeacherClassDetail.fromJson(
+        await _authed((o) => _dio.get('/classes/$classId', options: o)),
+      );
+
+  Future<TeacherClassMember> addClassMember(
+    String classId,
+    String childId,
+  ) async => TeacherClassMember.fromJson(
+    await postJson('/classes/$classId/members', {'child_id': childId}),
+  );
+
+  Future<void> removeClassMember(String classId, String memberId) async {
+    await _authedAny(
+      (o) => _dio.delete('/classes/$classId/members/$memberId', options: o),
+    );
+  }
+
+  Future<ClassAssignmentBatchResult> assignGameToClass(
+    String classId, {
+    required String activity,
+    required List<String> childIds,
+    DateTime? dueDate,
+    required String idempotencyKey,
+  }) async => ClassAssignmentBatchResult.fromJson(
+    await postJson('/classes/$classId/assignments', {
+      'activity': activity,
+      'child_ids': childIds,
+      if (dueDate != null)
+        'due_date': dueDate.toIso8601String().split('T').first,
+    }, idempotencyKey: idempotencyKey),
+  );
 
   Future<PracticeReview> practiceReview(String childId) async =>
       PracticeReview.fromJson(

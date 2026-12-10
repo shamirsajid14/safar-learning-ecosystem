@@ -9,6 +9,7 @@ import 'color_blocks_page.dart';
 import 'common.dart';
 import 'dashboard_widgets.dart';
 import 'safar_theme.dart';
+import 'teacher_classes_screen.dart';
 
 class UnconfirmedRoleScreen extends StatefulWidget {
   const UnconfirmedRoleScreen({super.key});
@@ -116,6 +117,13 @@ class _StaffDashboardState extends State<StaffDashboard>
     if (mounted) _refresh();
   }
 
+  Future<void> _openClasses() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const TeacherClassesScreen()),
+    );
+    if (mounted) _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -141,6 +149,19 @@ class _StaffDashboardState extends State<StaffDashboard>
               content: (children) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.role == 'teacher') ...[
+                    BigButton(
+                      key: const Key('teacher-open-classes'),
+                      label: l10n.teacherClassesTitle,
+                      onPressed: _openClasses,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.teacherSharedLearnersTitle,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   if (_accessChanged) SafarNotice(l10n.dashboardAccessChanged),
                   if (children.isEmpty) SafarNotice(l10n.dashboardNoChildren),
                   for (final child in children)
@@ -492,6 +513,7 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
             ],
             onChanged: _busy ? null : (value) => setState(() => _game = value),
           ),
+          const SizedBox(height: 12),
           TextButton.icon(
             onPressed: _busy
                 ? null

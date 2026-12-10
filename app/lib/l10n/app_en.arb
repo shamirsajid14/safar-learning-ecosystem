@@ -870,6 +870,7 @@
   "dashboardNoShares": "No staff access has been shared yet.",
   "dashboardRevoke": "Remove access",
   "dashboardRevokeConfirm": "Remove this person’s access to this child?",
+  "dashboardRestoreConfirm": "Give this person access to this child again?",
   "dashboardRevoked": "Access removed",
   "dashboardAccessOn": "Access active",
   "dashboardAccessPaused": "Access unavailable",
@@ -892,6 +893,153 @@
   "skillSpeak": "Saying sounds",
   "skillExpress": "Expressing ideas",
   "skillConversation": "Taking turns in conversation",
+  "copyPatternInstructions": "Watch the blocks light up one by one. Then tap the same blocks in the same order.",
+  "copyPatternWatch": "Watch the pattern...",
+  "copyPatternTap": "Your turn! Tap the blocks in order.",
+  "copyPatternRound": "Pattern {current} of {total}",
+  "@copyPatternRound": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "copyPatternProgress": "Tapped {tapped} of {total}",
+  "@copyPatternProgress": {
+    "placeholders": {
+      "tapped": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "copyPatternBlockLabel": "Block {number}",
+  "@copyPatternBlockLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "teacherClassesTitle": "Classes",
+  "teacherSharedLearnersTitle": "Shared learners",
+  "teacherCreateClass": "Create class",
+  "teacherClassNameHint": "Class name (e.g., Grade 2 Morning)",
+  "teacherClassNameRequired": "Please write a class name.",
+  "teacherNoClasses": "No classes yet. Create a class to group learners and assign games together.",
+  "teacherClassEligibleCount": "Active learners: {count}",
+  "@teacherClassEligibleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teacherClassUnavailableCount": "Unavailable: {count}",
+  "@teacherClassUnavailableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teacherAddLearner": "Add learner",
+  "teacherNoMoreLearners": "All shared learners are already in this class.",
+  "teacherAssignToClass": "Assign to class",
+  "teacherSelectLearners": "Choose learners",
+  "teacherSelectOneLearner": "Choose at least one learner.",
+  "teacherClassNoLearners": "No learners in this class yet. Add learners who are shared with you.",
+  "teacherLearnerUnavailableTitle": "Learner access unavailable",
+  "teacherLearnerUnavailableBody": "Sharing for this learner was paused or removed. Private details are not shown.",
+  "teacherRemoveFromClass": "Remove from class",
+  "teacherRemoveLearnerConfirm": "Remove this learner from the class?",
+  "teacherAssignedSummary": "Assignments saved: {count}",
+  "@teacherAssignedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teacherAssignedAlreadySent": "This group assignment was already saved.",
+  "historyTitle": "Learning history",
+  "historyLoading": "Loading learning history...",
+  "historyFilterAll": "All time",
+  "historyFilter7Days": "Last 7 days",
+  "historyFilter30Days": "Last 30 days",
+  "historyEmptyAll": "No activities recorded yet. Completed, skipped, and assigned games will appear here.",
+  "historyEmptyRange": "No activities recorded in this time range. Try a wider time filter.",
+  "historyCompletedDaysList": "Completed Week 1 days: {days}",
+  "@historyCompletedDaysList": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNextHeading": "What to practise next",
+  "historyNextAssigned": "Assigned by teacher: {games}",
+  "@historyNextAssigned": {
+    "placeholders": {
+      "games": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNextPlanFocus": "Current focus areas: {areas}",
+  "@historyNextPlanFocus": {
+    "placeholders": {
+      "areas": {
+        "type": "String"
+      }
+    }
+  },
+  "historyBaselineRecorded": "Starting point saved from Week 1. Future check-ins compare progress only to your child’s own starting point.",
+  "historyBaselineRecheckNote": "Compared with your child’s own starting point, {steady} of {total} areas are steady or growing.",
+  "@historyBaselineRecheckNote": {
+    "placeholders": {
+      "steady": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCategoryWeek1": "Week 1",
+  "historyCategoryWeek1Day": "Week 1 · Day {day}",
+  "@historyCategoryWeek1Day": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCategoryAssigned": "Assigned practice",
+  "historyCategoryPractice": "Practice",
+  "historyCategoryRecheck": "Check-in {number}",
+  "@historyCategoryRecheck": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "historyStatusCompleted": "Completed",
+  "historyStatusSkipped": "Skipped",
+  "historyStatusStopped": "Stopped early",
+  "historyStatusAssigned": "Assigned",
+  "historyDescStars": "Practised staying focused and pausing before tapping.",
+  "historyDescPond": "Practised watching calmly and noticing targets.",
+  "historyDescWhichWord": "Practised listening closely to similar-sounding words.",
+  "historyDescCopyPattern": "Practised remembering and repeating a sequence of blocks.",
+  "historyDescSensory": "Set comfortable sound, colour, and pace preferences.",
+  "historyDescDefault": "Spent time practising everyday learning skills in Safar.",
   "@dashboardPlanVersion": {
     "placeholders": {
       "version": {

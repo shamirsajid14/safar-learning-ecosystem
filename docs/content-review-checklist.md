@@ -23,6 +23,14 @@ Current provisional parameters: 120 trials (2 buckets × 60 trials; 15 targets /
 
 Engineering walkthrough (2026-12-09). The current manifest sets 120 trials, 1200 ms stimulus duration, 400 ms gap, and a visual distractor every tenth trial. Flutter renders fish and leaf cards with a bird distractor and localized labels. The Chrome smoke showed a trial stimulus and returned to Today. Reviewers still need to approve readability and contrast across the three layouts, timing by age band, and the distractor's placement and intensity. Both activities remain provisional.
 
+## 3. Copy the Pattern (`copy_the_pattern`, payload `v1.0.0`, current content `2026.12.1`)
+
+Current provisional parameters: 10 deterministic Corsi block-tapping trials (lengths `[2, 2, 3, 3, 4, 4, 5, 5, 6, 6]`) on a 3×3 styled-block grid (`grid_size: 9`), `highlight_ms: 650`, `inter_step_gap_ms: 250`, Set A (`set_a_seed: 419`) on days `< 7` and Set B (`set_b_seed: 733`) on days `>= 7`.
+
+- [ ] **Span & trial pacing:** Validate sequence lengths `2..6`, `highlight_ms` (650 ms), and `inter_step_gap_ms` (250 ms) across ages 5–12 (especially 5–7-year-olds).
+- [ ] **Visual presentation & reduced motion:** Review block colors, highlight contrast in Calm mode and default mode, and static highlight transitions when Reduced motion is enabled.
+- [ ] **Localization:** Confirm English, Urdu RTL, and Roman Urdu LTR instructions ("Watch the pattern", "Now tap the same blocks in order") are clear and child-friendly.
+
 ## Publishing an Approved Version Safely
 
 1. Keep the previous `(activity, "2026.12.1")` entry untouched in `backend/app/catalog/manifests.py` so any active runs in progress continue to resume cleanly with their original stimuli.

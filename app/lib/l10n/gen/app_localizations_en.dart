@@ -1097,6 +1097,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Remove this person’s access to this child?';
 
   @override
+  String get dashboardRestoreConfirm =>
+      'Give this person access to this child again?';
+
+  @override
   String get dashboardRevoked => 'Access removed';
 
   @override
@@ -1163,4 +1167,206 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skillConversation => 'Taking turns in conversation';
+
+  @override
+  String get copyPatternInstructions =>
+      'Watch the blocks light up one by one. Then tap the same blocks in the same order.';
+
+  @override
+  String get copyPatternWatch => 'Watch the pattern...';
+
+  @override
+  String get copyPatternTap => 'Your turn! Tap the blocks in order.';
+
+  @override
+  String copyPatternRound(int current, int total) {
+    return 'Pattern $current of $total';
+  }
+
+  @override
+  String copyPatternProgress(int tapped, int total) {
+    return 'Tapped $tapped of $total';
+  }
+
+  @override
+  String copyPatternBlockLabel(int number) {
+    return 'Block $number';
+  }
+
+  @override
+  String get teacherClassesTitle => 'Classes';
+
+  @override
+  String get teacherSharedLearnersTitle => 'Shared learners';
+
+  @override
+  String get teacherCreateClass => 'Create class';
+
+  @override
+  String get teacherClassNameHint => 'Class name (e.g., Grade 2 Morning)';
+
+  @override
+  String get teacherClassNameRequired => 'Please write a class name.';
+
+  @override
+  String get teacherNoClasses =>
+      'No classes yet. Create a class to group learners and assign games together.';
+
+  @override
+  String teacherClassEligibleCount(int count) {
+    return 'Active learners: $count';
+  }
+
+  @override
+  String teacherClassUnavailableCount(int count) {
+    return 'Unavailable: $count';
+  }
+
+  @override
+  String get teacherAddLearner => 'Add learner';
+
+  @override
+  String get teacherNoMoreLearners =>
+      'All shared learners are already in this class.';
+
+  @override
+  String get teacherAssignToClass => 'Assign to class';
+
+  @override
+  String get teacherSelectLearners => 'Choose learners';
+
+  @override
+  String get teacherSelectOneLearner => 'Choose at least one learner.';
+
+  @override
+  String get teacherClassNoLearners =>
+      'No learners in this class yet. Add learners who are shared with you.';
+
+  @override
+  String get teacherLearnerUnavailableTitle => 'Learner access unavailable';
+
+  @override
+  String get teacherLearnerUnavailableBody =>
+      'Sharing for this learner was paused or removed. Private details are not shown.';
+
+  @override
+  String get teacherRemoveFromClass => 'Remove from class';
+
+  @override
+  String get teacherRemoveLearnerConfirm =>
+      'Remove this learner from the class?';
+
+  @override
+  String teacherAssignedSummary(int count) {
+    return 'Assignments saved: $count';
+  }
+
+  @override
+  String get teacherAssignedAlreadySent =>
+      'This group assignment was already saved.';
+
+  @override
+  String get historyTitle => 'Learning history';
+
+  @override
+  String get historyLoading => 'Loading learning history...';
+
+  @override
+  String get historyFilterAll => 'All time';
+
+  @override
+  String get historyFilter7Days => 'Last 7 days';
+
+  @override
+  String get historyFilter30Days => 'Last 30 days';
+
+  @override
+  String get historyEmptyAll =>
+      'No activities recorded yet. Completed, skipped, and assigned games will appear here.';
+
+  @override
+  String get historyEmptyRange =>
+      'No activities recorded in this time range. Try a wider time filter.';
+
+  @override
+  String historyCompletedDaysList(String days) {
+    return 'Completed Week 1 days: $days';
+  }
+
+  @override
+  String get historyNextHeading => 'What to practise next';
+
+  @override
+  String historyNextAssigned(String games) {
+    return 'Assigned by teacher: $games';
+  }
+
+  @override
+  String historyNextPlanFocus(String areas) {
+    return 'Current focus areas: $areas';
+  }
+
+  @override
+  String get historyBaselineRecorded =>
+      'Starting point saved from Week 1. Future check-ins compare progress only to your child’s own starting point.';
+
+  @override
+  String historyBaselineRecheckNote(int steady, int total) {
+    return 'Compared with your child’s own starting point, $steady of $total areas are steady or growing.';
+  }
+
+  @override
+  String get historyCategoryWeek1 => 'Week 1';
+
+  @override
+  String historyCategoryWeek1Day(int day) {
+    return 'Week 1 · Day $day';
+  }
+
+  @override
+  String get historyCategoryAssigned => 'Assigned practice';
+
+  @override
+  String get historyCategoryPractice => 'Practice';
+
+  @override
+  String historyCategoryRecheck(int number) {
+    return 'Check-in $number';
+  }
+
+  @override
+  String get historyStatusCompleted => 'Completed';
+
+  @override
+  String get historyStatusSkipped => 'Skipped';
+
+  @override
+  String get historyStatusStopped => 'Stopped early';
+
+  @override
+  String get historyStatusAssigned => 'Assigned';
+
+  @override
+  String get historyDescStars =>
+      'Practised staying focused and pausing before tapping.';
+
+  @override
+  String get historyDescPond =>
+      'Practised watching calmly and noticing targets.';
+
+  @override
+  String get historyDescWhichWord =>
+      'Practised listening closely to similar-sounding words.';
+
+  @override
+  String get historyDescCopyPattern =>
+      'Practised remembering and repeating a sequence of blocks.';
+
+  @override
+  String get historyDescSensory =>
+      'Set comfortable sound, colour, and pace preferences.';
+
+  @override
+  String get historyDescDefault =>
+      'Spent time practising everyday learning skills in Safar.';
 }

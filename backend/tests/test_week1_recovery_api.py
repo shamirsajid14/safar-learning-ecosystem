@@ -165,6 +165,11 @@ def test_trial_order_must_match_week1_stars_v2_contract() -> None:
                 "distractor": False,
             },
         ),
+        (
+            "copy_the_pattern",
+            "1.0.0",
+            {"sequence_length": 2, "correct_order": True},
+        ),
     ],
 )
 def test_today_returns_resumable_run_for_fixed_schedule_activities(

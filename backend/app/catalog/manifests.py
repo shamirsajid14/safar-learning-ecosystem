@@ -23,6 +23,7 @@ CURRENT_CONTENT_VERSIONS: dict[str, str] = {
     "stars_not_clouds": "2026.12.1",
     "watch_the_pond": "2026.12.1",
     "which_word": "2026.12.1",
+    "copy_the_pattern": "2026.12.1",
 }
 
 MANIFESTS: dict[tuple[str, str], dict[str, Any]] = {
@@ -159,6 +160,39 @@ MANIFESTS: dict[tuple[str, str], dict[str, Any]] = {
             "deterministic_id_namespace": "run_id",
             "response_id_template": "which_word:response:{index}",
             "quit_id_template": "which_word:quit",
+        },
+    },
+    ("copy_the_pattern", "2026.12.1"): {
+        "activity": "copy_the_pattern",
+        "activity_version": "1.0.0",
+        "content_version": "2026.12.1",
+        "review_status": "provisional_pending_content_review",
+        "locales": ["en", "ur", "ur-Latn"],
+        "timing": {
+            "trial_count": 10,
+            "grid_size": 9,
+            "lengths": [2, 2, 3, 3, 4, 4, 5, 5, 6, 6],
+            "highlight_ms": 650,
+            "inter_step_gap_ms": 250,
+            "set_a_seed": 419,
+            "set_b_seed": 733,
+            "second_set_min_day": 7,
+            "pause_allowed": True,
+        },
+        "assets": {
+            "grid_cols": 3,
+            "grid_rows": 3,
+            "tile_kind": "styled_block",
+        },
+        "trial_schema": {
+            "event_types": ["response", "quit", "skip"],
+            "response_fields": {
+                "sequence_length": "int",
+                "correct_order": "bool",
+            },
+            "deterministic_id_namespace": "run_id",
+            "response_id_template": "copy_the_pattern:response:{index}",
+            "quit_id_template": "copy_the_pattern:quit",
         },
     },
 }

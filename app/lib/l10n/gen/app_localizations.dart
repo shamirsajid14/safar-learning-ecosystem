@@ -2102,6 +2102,12 @@ abstract class AppLocalizations {
   /// **'Remove this person’s access to this child?'**
   String get dashboardRevokeConfirm;
 
+  /// No description provided for @dashboardRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this person access to this child again?'**
+  String get dashboardRestoreConfirm;
+
   /// No description provided for @dashboardRevoked.
   ///
   /// In en, this message translates to:
@@ -2233,6 +2239,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Taking turns in conversation'**
   String get skillConversation;
+
+  /// No description provided for @copyPatternInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the blocks light up one by one. Then tap the same blocks in the same order.'**
+  String get copyPatternInstructions;
+
+  /// No description provided for @copyPatternWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the pattern...'**
+  String get copyPatternWatch;
+
+  /// No description provided for @copyPatternTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn! Tap the blocks in order.'**
+  String get copyPatternTap;
+
+  /// No description provided for @copyPatternRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern {current} of {total}'**
+  String copyPatternRound(int current, int total);
+
+  /// No description provided for @copyPatternProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Tapped {tapped} of {total}'**
+  String copyPatternProgress(int tapped, int total);
+
+  /// No description provided for @copyPatternBlockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {number}'**
+  String copyPatternBlockLabel(int number);
+
+  /// No description provided for @teacherClassesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get teacherClassesTitle;
+
+  /// No description provided for @teacherSharedLearnersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared learners'**
+  String get teacherSharedLearnersTitle;
+
+  /// No description provided for @teacherCreateClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Create class'**
+  String get teacherCreateClass;
+
+  /// No description provided for @teacherClassNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Class name (e.g., Grade 2 Morning)'**
+  String get teacherClassNameHint;
+
+  /// No description provided for @teacherClassNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write a class name.'**
+  String get teacherClassNameRequired;
+
+  /// No description provided for @teacherNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes yet. Create a class to group learners and assign games together.'**
+  String get teacherNoClasses;
+
+  /// No description provided for @teacherClassEligibleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Active learners: {count}'**
+  String teacherClassEligibleCount(int count);
+
+  /// No description provided for @teacherClassUnavailableCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable: {count}'**
+  String teacherClassUnavailableCount(int count);
+
+  /// No description provided for @teacherAddLearner.
+  ///
+  /// In en, this message translates to:
+  /// **'Add learner'**
+  String get teacherAddLearner;
+
+  /// No description provided for @teacherNoMoreLearners.
+  ///
+  /// In en, this message translates to:
+  /// **'All shared learners are already in this class.'**
+  String get teacherNoMoreLearners;
+
+  /// No description provided for @teacherAssignToClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to class'**
+  String get teacherAssignToClass;
+
+  /// No description provided for @teacherSelectLearners.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose learners'**
+  String get teacherSelectLearners;
+
+  /// No description provided for @teacherSelectOneLearner.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one learner.'**
+  String get teacherSelectOneLearner;
+
+  /// No description provided for @teacherClassNoLearners.
+  ///
+  /// In en, this message translates to:
+  /// **'No learners in this class yet. Add learners who are shared with you.'**
+  String get teacherClassNoLearners;
+
+  /// No description provided for @teacherLearnerUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learner access unavailable'**
+  String get teacherLearnerUnavailableTitle;
+
+  /// No description provided for @teacherLearnerUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing for this learner was paused or removed. Private details are not shown.'**
+  String get teacherLearnerUnavailableBody;
+
+  /// No description provided for @teacherRemoveFromClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from class'**
+  String get teacherRemoveFromClass;
+
+  /// No description provided for @teacherRemoveLearnerConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this learner from the class?'**
+  String get teacherRemoveLearnerConfirm;
+
+  /// No description provided for @teacherAssignedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignments saved: {count}'**
+  String teacherAssignedSummary(int count);
+
+  /// No description provided for @teacherAssignedAlreadySent.
+  ///
+  /// In en, this message translates to:
+  /// **'This group assignment was already saved.'**
+  String get teacherAssignedAlreadySent;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning history'**
+  String get historyTitle;
+
+  /// No description provided for @historyLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading learning history...'**
+  String get historyLoading;
+
+  /// No description provided for @historyFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get historyFilterAll;
+
+  /// No description provided for @historyFilter7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get historyFilter7Days;
+
+  /// No description provided for @historyFilter30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get historyFilter30Days;
+
+  /// No description provided for @historyEmptyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities recorded yet. Completed, skipped, and assigned games will appear here.'**
+  String get historyEmptyAll;
+
+  /// No description provided for @historyEmptyRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities recorded in this time range. Try a wider time filter.'**
+  String get historyEmptyRange;
+
+  /// No description provided for @historyCompletedDaysList.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed Week 1 days: {days}'**
+  String historyCompletedDaysList(String days);
+
+  /// No description provided for @historyNextHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What to practise next'**
+  String get historyNextHeading;
+
+  /// No description provided for @historyNextAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned by teacher: {games}'**
+  String historyNextAssigned(String games);
+
+  /// No description provided for @historyNextPlanFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Current focus areas: {areas}'**
+  String historyNextPlanFocus(String areas);
+
+  /// No description provided for @historyBaselineRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting point saved from Week 1. Future check-ins compare progress only to your child’s own starting point.'**
+  String get historyBaselineRecorded;
+
+  /// No description provided for @historyBaselineRecheckNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with your child’s own starting point, {steady} of {total} areas are steady or growing.'**
+  String historyBaselineRecheckNote(int steady, int total);
+
+  /// No description provided for @historyCategoryWeek1.
+  ///
+  /// In en, this message translates to:
+  /// **'Week 1'**
+  String get historyCategoryWeek1;
+
+  /// No description provided for @historyCategoryWeek1Day.
+  ///
+  /// In en, this message translates to:
+  /// **'Week 1 · Day {day}'**
+  String historyCategoryWeek1Day(int day);
+
+  /// No description provided for @historyCategoryAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned practice'**
+  String get historyCategoryAssigned;
+
+  /// No description provided for @historyCategoryPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get historyCategoryPractice;
+
+  /// No description provided for @historyCategoryRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in {number}'**
+  String historyCategoryRecheck(int number);
+
+  /// No description provided for @historyStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get historyStatusCompleted;
+
+  /// No description provided for @historyStatusSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get historyStatusSkipped;
+
+  /// No description provided for @historyStatusStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped early'**
+  String get historyStatusStopped;
+
+  /// No description provided for @historyStatusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get historyStatusAssigned;
+
+  /// No description provided for @historyDescStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Practised staying focused and pausing before tapping.'**
+  String get historyDescStars;
+
+  /// No description provided for @historyDescPond.
+  ///
+  /// In en, this message translates to:
+  /// **'Practised watching calmly and noticing targets.'**
+  String get historyDescPond;
+
+  /// No description provided for @historyDescWhichWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Practised listening closely to similar-sounding words.'**
+  String get historyDescWhichWord;
+
+  /// No description provided for @historyDescCopyPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Practised remembering and repeating a sequence of blocks.'**
+  String get historyDescCopyPattern;
+
+  /// No description provided for @historyDescSensory.
+  ///
+  /// In en, this message translates to:
+  /// **'Set comfortable sound, colour, and pace preferences.'**
+  String get historyDescSensory;
+
+  /// No description provided for @historyDescDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent time practising everyday learning skills in Safar.'**
+  String get historyDescDefault;
 }
 
 class _AppLocalizationsDelegate

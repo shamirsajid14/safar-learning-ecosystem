@@ -43,6 +43,7 @@ def test_assigned_practice_links_completed_trials_without_week1_or_recheck_credi
             "stars_not_clouds",
             "watch_the_pond",
             "which_word",
+            "copy_the_pattern",
         }
         assert (
             client.post(
@@ -282,3 +283,62 @@ def test_therapist_review_reason_history_and_role_boundaries() -> None:
         )
         assert client.get(review, headers=staff).status_code == 403
         assert client.put(override, headers=staff, json=body).status_code == 403
+
+
+def test_restore_care_team_grant_regrants_while_preserving_audit_history() -> None:
+    with world(client) as w:
+        child = str(w.children["child_a"])
+        guardian = w.h("parent_a")
+        teacher = w.h("teacher")
+
+        grant_id = _grant(w, child, "teacher")
+        assert (
+            client.delete(f"/children/{child}/care-team/{grant_id}", headers=guardian).status_code
+            == 200
+        )
+        assert client.get(f"/children/{child}/assignments", headers=teacher).status_code == 403
+
+        # Non-guardian cannot restore a grant.
+        assert (
+            client.post(
+                f"/children/{child}/care-team/{grant_id}/restore", headers=teacher
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                f"/children/{child}/care-team/{grant_id}/restore", headers=w.h("parent_b")
+            ).status_code
+            == 403
+        )
+
+        # Guardian restores access cleanly -> creates a fresh active grant while preserving revoked row.
+        restored = client.post(f"/children/{child}/care-team/{grant_id}/restore", headers=guardian)
+        assert restored.status_code == 201
+        restored_id = restored.json()["id"]
+        assert restored_id != grant_id
+        assert restored.json()["revoked_at"] is None
+        assert client.get(f"/children/{child}/assignments", headers=teacher).status_code == 200
+
+        # Idempotent if clicked again while active.
+        again = client.post(f"/children/{child}/care-team/{grant_id}/restore", headers=guardian)
+        assert again.status_code == 201
+        assert again.json()["id"] == restored_id
+
+        # Turning teacher_share off blocks restoring a revoked teacher grant with 409.
+        assert (
+            client.delete(
+                f"/children/{child}/care-team/{restored_id}", headers=guardian
+            ).status_code
+            == 200
+        )
+        consent_off = client.post(
+            f"/children/{child}/consent",
+            headers=guardian,
+            json={"version": "1.0", "audio": True, "video": False, "teacher_share": False},
+        )
+        assert consent_off.status_code == 200
+        blocked = client.post(
+            f"/children/{child}/care-team/{restored_id}/restore", headers=guardian
+        )
+        assert blocked.status_code == 409

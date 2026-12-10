@@ -434,6 +434,46 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Notes/gotchas:
 ```
 
+### 2026-12-10 (B03 + F03: guardian learning history timeline & filters)
+- Built:
+  - **B03 (Progress and activity timeline):**
+    - Added guardian-only `GET /children/{child_id}/learning-history` (`Access.MANAGE`) in `backend/app/api/history.py` and schemas in `backend/app/schemas/history.py` (registered in `backend/app/main.py`) with optional `days` (`1..365`) and bounded `limit` (`1..100`, `has_more`), preserving existing `/recent-activities`, `/week1-progress`, and `/assignments` endpoints.
+    - Classified finished runs and pending active teacher assignments into `week1` (with `day_index`), `assigned_practice` (with `due_date`), `later_practice`, and `recheck` (with `recheck_sequence`) with statuses `completed`, `skipped`, `stopped`, and `assigned`; returned exact `week1_completed_days`, guardian-safe `next_practice`, and child-only `baseline_summary`.
+    - Added integration tests in `backend/tests/test_learning_history_api.py` covering mixed history ordering, 7-day and limit filtering, cross-child isolation, and role authorization (`403` for other guardians, teachers, therapists, admins; `401` unauthenticated).
+  - **F03 (Guardian history screen):**
+    - Added `LearningHistory`, `LearningHistoryItem`, `NextPracticeSummary`, and `BaselineSummary` models (`app/lib/api/dashboard_models.dart`) and `ApiClient.learningHistory` (`app/lib/api/api_client.dart`).
+    - Built `GuardianHistoryScreen` (`app/lib/ui/guardian_history_screen.dart`) with All/7d/30d `ChoiceChip` filters, exact Week 1 completed-days & plain-language "What to practise next" summary, plain-language activity descriptions, clear Completed/Skipped/Stopped/Assigned and category tags, loading/empty/retry states, and request-versioned child-switch isolation; linked from `Week1ProgressScreen` (`app/lib/ui/week1_progress_screen.dart`).
+    - Added English, Urdu (RTL), and Roman Urdu (LTR) translations and widget tests (`app/test/guardian_history_test.dart`) verifying date ordering, filters, offline retry, sibling switching isolation, and 2× text scale in Urdu RTL and Roman Urdu LTR.
+- Files: `backend/app/schemas/history.py`, `backend/app/api/history.py`, `backend/app/main.py`, `backend/tests/test_learning_history_api.py`, `app/lib/api/{dashboard_models,api_client}.dart`, `app/lib/ui/{guardian_history_screen,week1_progress_screen}.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/guardian_history_test.dart`, `docs/api-contract.md`, `PROJECT.md`, `CLAUDE.md`.
+- Next: B04/F04 (Admin staff access and review) per the Dashboard milestone backlog.
+
+### 2026-12-10 (B02 + F02: teacher classes, rosters, and idempotent group assignments)
+- Built:
+  - **B02 (Classroom roster and group assignment):**
+    - Added `TeacherClass` (`teacher_classes`), `TeacherClassMember` (`teacher_class_members`), and nullable `class_id` + `batch_key` (with partial unique index `UNIQUE(grant_id, batch_key) WHERE batch_key IS NOT NULL`) on `PracticeAssignment` in `backend/app/models/assignments.py`, with Alembic migration `8b3c9e1d4a72`.
+    - Added teacher-only `/classes` endpoints (`GET/POST /classes`, `GET /classes/{id}`, `POST /classes/{id}/members`, `DELETE /classes/{id}/members/{member_id}`, `POST /classes/{id}/assignments`) in `backend/app/api/classes.py` and schemas in `backend/app/schemas/classes.py`.
+    - Enforced per-child access and `teacher_share` consent re-checks on every list, roster read, member add, and batch assignment; masked revoked/paused learners without exposing private child data; implemented idempotent retries (`Idempotency-Key` → `replayed: true, created_count: 0`) and `409 Conflict` payload-mismatch detection while preserving individual assignments.
+    - Added integration tests in `backend/tests/test_classes_api.py` and documented the contract in `docs/api-contract.md`.
+  - **F02 (Teacher class workspace):**
+    - Added `TeacherClassSummary`, `TeacherClassMember`, `TeacherClassDetail`, and `ClassAssignmentBatchResult` models (`app/lib/api/dashboard_models.dart`) and typed API methods (`app/lib/api/api_client.dart`).
+    - Built `TeacherClassesScreen` and `TeacherClassDetailScreen` (`app/lib/ui/teacher_classes_screen.dart`) with create-class, add/remove learner, eligible learner assignment status cards, calm non-PII unavailable learner cards, and a group-assignment dialog that reuses a stable `Idempotency-Key` across retries and resets on payload edits; linked from `StaffDashboard` (`app/lib/ui/staff_dashboard.dart`) alongside existing individual shared learners.
+    - Added localized English, Urdu (RTL), and Roman Urdu (LTR) strings and widget tests (`app/test/teacher_classes_test.dart`) covering end-to-end group assignment + idempotent retry, privacy masking + removal, and 2× text scale rendering.
+- Files: `backend/app/models/{assignments,__init__}.py`, `backend/alembic/versions/8b3c9e1d4a72_teacher_classes_and_group_assignments.py`, `backend/app/schemas/classes.py`, `backend/app/api/classes.py`, `backend/app/main.py`, `backend/tests/test_classes_api.py`, `app/lib/api/{dashboard_models,api_client}.dart`, `app/lib/ui/{teacher_classes_screen,staff_dashboard}.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/teacher_classes_test.dart`, `docs/api-contract.md`, `PROJECT.md`, `CLAUDE.md`.
+- Next: B03/F03 (Guardian learning history) per the Dashboard milestone backlog.
+
+### 2026-12-10 (B01 + F01: shared game launcher & Copy the Pattern integration)
+- Built:
+  - **B01 (Versioned game integration):**
+    - Published immutable manifest `("copy_the_pattern", "2026.12.1")` (`activity_version: "1.0.0"`, `review_status: "provisional_pending_content_review"`, 10 deterministic Corsi block-tapping trials across sequence lengths 2–6 on a 3×3 grid, Set A Day 3 / Set B Day 7, `response_fields: {sequence_length, correct_order}`) in `backend/app/catalog/manifests.py` while keeping all 16 scheduled Week-1 keys intact.
+    - Enabled server-side Week-1 resume (`RESUMABLE_VERSIONS` in `backend/app/week1/recovery.py`, `ResumableActivity` in `backend/app/schemas/today.py`) and teacher practice assignments / 10-trial completion verification for `copy_the_pattern` without requiring a schema migration.
+    - Updated `docs/api-contract.md`, `docs/activity-signal-map.md`, `docs/content-review-checklist.md`, and backend tests (`test_catalog_api.py`, `test_week1_recovery_api.py`, `test_dashboard_api.py`) covering pinned content-version resume across newer catalog publications, deduplicated event replays, and teacher assignment completion.
+  - **F01 (Shared game launcher & Copy the Pattern):**
+    - Added central `GameLauncher` registry and `GameLaunchContext` (`app/lib/ui/game_launcher.dart`) registering `stars_not_clouds`, `watch_the_pond`, `which_word`, and `copy_the_pattern` by activity key; refactored `HomeScreen` (`app/lib/ui/home_screen.dart`) and `isPlayableWeek1Game` (`app/lib/ui/common.dart`) to load pinned manifests, prepare trial orders, and launch games through the shared registry with `EventQueue` and `ComfortController`.
+    - Implemented `CopyThePatternScreen` (`app/lib/ui/copy_the_pattern_screen.dart`) inside `ActivityPlayShell` with deterministic Set A/B sequences, manifest timing, Pause/Resume, Calm mode & Reduced motion support, deterministic UUIDv5 event IDs, zero fail states, offline resume, and English/Urdu RTL/Roman Urdu LTR copy.
+    - Added Flutter tests (`app/test/copy_the_pattern_test.dart`) verifying the `GameLauncher` registry, signal-map payloads, pause/resume, offline close/resume/reconnect with zero duplicate events, and 2× text scale in Urdu RTL and Roman Urdu LTR.
+- Files: `backend/app/catalog/manifests.py`, `backend/app/week1/recovery.py`, `backend/app/schemas/today.py`, `backend/tests/{test_catalog_api,test_week1_recovery_api,test_dashboard_api}.py`, `docs/{api-contract,activity-signal-map,content-review-checklist}.md`, `app/lib/ui/{game_launcher,copy_the_pattern_screen,home_screen,common}.dart`, `app/lib/l10n/{app_en,app_ur,app_ur_Latn}.arb`, `app/lib/l10n/gen/*`, `app/test/copy_the_pattern_test.dart`, `PROJECT.md`, `CLAUDE.md`.
+- Next: B02/F02 (Classes and group assignments) and B03/F03 (Guardian learning history) per the Dashboard milestone backlog.
+
 ### 2026-12-09 (Dashboard milestone)
 
 - Reused OTP for guardian, teacher, therapist, and admin navigation. Role routing uses the confirmed backend account and staff rosters refresh against their current grants.

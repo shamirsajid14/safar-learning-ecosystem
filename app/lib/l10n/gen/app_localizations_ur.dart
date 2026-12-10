@@ -1096,6 +1096,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get dashboardRevokeConfirm => 'اس بچے تک اس فرد کی رسائی ختم کریں؟';
 
   @override
+  String get dashboardRestoreConfirm => 'اس بچے تک اس فرد کو دوبارہ رسائی دیں؟';
+
+  @override
   String get dashboardRevoked => 'رسائی ختم';
 
   @override
@@ -1162,6 +1165,207 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get skillConversation => 'بات چیت میں باری لینا';
+
+  @override
+  String get copyPatternInstructions =>
+      'بلاکس کو ایک ایک کر کے روشن ہوتے دیکھیں۔ پھر انہی بلاکس کو اسی ترتیب سے دبائیں۔';
+
+  @override
+  String get copyPatternWatch => 'ترتیب دیکھیں...';
+
+  @override
+  String get copyPatternTap => 'اب آپ کی باری! بلاکس کو اسی ترتیب سے دبائیں۔';
+
+  @override
+  String copyPatternRound(int current, int total) {
+    return 'ترتیب $current از $total';
+  }
+
+  @override
+  String copyPatternProgress(int tapped, int total) {
+    return '$total میں سے $tapped دبائے';
+  }
+
+  @override
+  String copyPatternBlockLabel(int number) {
+    return 'بلاک $number';
+  }
+
+  @override
+  String get teacherClassesTitle => 'کلاسیں';
+
+  @override
+  String get teacherSharedLearnersTitle => 'شریک کردہ بچے';
+
+  @override
+  String get teacherCreateClass => 'کلاس بنائیں';
+
+  @override
+  String get teacherClassNameHint => 'کلاس کا نام (مثلاً: جماعت 2 صبح)';
+
+  @override
+  String get teacherClassNameRequired => 'براہ کرم کلاس کا نام لکھیں۔';
+
+  @override
+  String get teacherNoClasses =>
+      'ابھی کوئی کلاس نہیں ہے۔ بچوں کو منظم کرنے اور ایک ساتھ کھیل تجویز کرنے کے لیے کلاس بنائیں۔';
+
+  @override
+  String teacherClassEligibleCount(int count) {
+    return 'فعال بچے: $count';
+  }
+
+  @override
+  String teacherClassUnavailableCount(int count) {
+    return 'غیر دستیاب: $count';
+  }
+
+  @override
+  String get teacherAddLearner => 'بچہ شامل کریں';
+
+  @override
+  String get teacherNoMoreLearners =>
+      'تمام شریک کردہ بچے پہلے سے اس کلاس میں شامل ہیں۔';
+
+  @override
+  String get teacherAssignToClass => 'کلاس کو کھیل دیں';
+
+  @override
+  String get teacherSelectLearners => 'بچے منتخب کریں';
+
+  @override
+  String get teacherSelectOneLearner => 'کم از کم ایک بچہ منتخب کریں۔';
+
+  @override
+  String get teacherClassNoLearners =>
+      'اس کلاس میں ابھی کوئی بچہ نہیں ہے۔ وہ بچے شامل کریں جن تک آپ کو رسائی دی گئی ہے۔';
+
+  @override
+  String get teacherLearnerUnavailableTitle => 'بچے تک رسائی دستیاب نہیں';
+
+  @override
+  String get teacherLearnerUnavailableBody =>
+      'اس بچے کی شراکت روک دی گئی یا ختم کر دی گئی ہے۔ نجی تفصیلات نہیں دکھائی جاتیں۔';
+
+  @override
+  String get teacherRemoveFromClass => 'کلاس سے ہٹائیں';
+
+  @override
+  String get teacherRemoveLearnerConfirm => 'اس بچے کو کلاس سے ہٹائیں؟';
+
+  @override
+  String teacherAssignedSummary(int count) {
+    return 'محفوظ شدہ تفویضات: $count';
+  }
+
+  @override
+  String get teacherAssignedAlreadySent =>
+      'یہ گروپ تفویض پہلے ہی محفوظ ہو چکی ہے۔';
+
+  @override
+  String get historyTitle => 'سیکھنے کا ریکارڈ';
+
+  @override
+  String get historyLoading => 'سیکھنے کا ریکارڈ لوڈ ہو رہا ہے...';
+
+  @override
+  String get historyFilterAll => 'تمام وقت';
+
+  @override
+  String get historyFilter7Days => 'پچھلے 7 دن';
+
+  @override
+  String get historyFilter30Days => 'پچھلے 30 دن';
+
+  @override
+  String get historyEmptyAll =>
+      'ابھی کوئی سرگرمی محفوظ نہیں ہوئی۔ مکمل، چھوڑے گئے، اور تفویض کردہ کھیل یہاں نظر آئیں گے۔';
+
+  @override
+  String get historyEmptyRange =>
+      'اس مدت میں کوئی سرگرمی موجود نہیں۔ وسیع تر وقت کا انتخاب کریں۔';
+
+  @override
+  String historyCompletedDaysList(String days) {
+    return 'مکمل شدہ ہفتہ 1 کے دن: $days';
+  }
+
+  @override
+  String get historyNextHeading => 'آگے کیا مشق کریں';
+
+  @override
+  String historyNextAssigned(String games) {
+    return 'استاد کی جانب سے دیے گئے کھیل: $games';
+  }
+
+  @override
+  String historyNextPlanFocus(String areas) {
+    return 'موجودہ توجہ کے شعبے: $areas';
+  }
+
+  @override
+  String get historyBaselineRecorded =>
+      'ہفتہ 1 سے ابتدائی نقطہ محفوظ ہو چکا ہے۔ آئندہ جائزے صرف آپ کے بچے کے اپنے ابتدائی نقطے سے موازنہ کرتے ہیں۔';
+
+  @override
+  String historyBaselineRecheckNote(int steady, int total) {
+    return 'بچے کے اپنے ابتدائی نقطے کے مقابلے میں $total میں سے $steady شعبے مستحکم یا بہتر ہو رہے ہیں۔';
+  }
+
+  @override
+  String get historyCategoryWeek1 => 'ہفتہ 1';
+
+  @override
+  String historyCategoryWeek1Day(int day) {
+    return 'ہفتہ 1 · دن $day';
+  }
+
+  @override
+  String get historyCategoryAssigned => 'تفویض کردہ مشق';
+
+  @override
+  String get historyCategoryPractice => 'مشق';
+
+  @override
+  String historyCategoryRecheck(int number) {
+    return 'جائزہ $number';
+  }
+
+  @override
+  String get historyStatusCompleted => 'مکمل';
+
+  @override
+  String get historyStatusSkipped => 'چھوڑا گیا';
+
+  @override
+  String get historyStatusStopped => 'جلدی روکا گیا';
+
+  @override
+  String get historyStatusAssigned => 'تفویض کردہ';
+
+  @override
+  String get historyDescStars =>
+      'توجہ برقرار رکھنے اور ٹیپ کرنے سے پہلے رکنے کی مشق کی۔';
+
+  @override
+  String get historyDescPond =>
+      'پرسکون انداز میں دیکھنے اور ہدف پہچاننے کی مشق کی۔';
+
+  @override
+  String get historyDescWhichWord =>
+      'ملتے جلتے الفاظ کو غور سے سننے کی مشق کی۔';
+
+  @override
+  String get historyDescCopyPattern =>
+      'بلاکس کی ترتیب یاد رکھنے اور دہرانے کی مشق کی۔';
+
+  @override
+  String get historyDescSensory =>
+      'آرام دہ آواز، رنگ اور رفتار کی ترتیبات منتخب کیں۔';
+
+  @override
+  String get historyDescDefault =>
+      'Safar میں روزمرہ سیکھنے کی مہارتوں کی مشق کی۔';
 }
 
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
@@ -2268,6 +2472,10 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
       'Is bachay tak is shakhs ki rasai khatam karein?';
 
   @override
+  String get dashboardRestoreConfirm =>
+      'Is bachay tak is shakhs ko dobara rasai dein?';
+
+  @override
   String get dashboardRevoked => 'Rasai khatam';
 
   @override
@@ -2334,4 +2542,206 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get skillConversation => 'Baat cheet mein baari lena';
+
+  @override
+  String get copyPatternInstructions =>
+      'Blocks ko aik aik kar ke roshan hotay dekhein. Phir unhi blocks ko isi tarteeb se dabayein.';
+
+  @override
+  String get copyPatternWatch => 'Tarteeb dekhein...';
+
+  @override
+  String get copyPatternTap =>
+      'Ab aap ki baari! Blocks ko isi tarteeb se dabayein.';
+
+  @override
+  String copyPatternRound(int current, int total) {
+    return 'Pattern $current of $total';
+  }
+
+  @override
+  String copyPatternProgress(int tapped, int total) {
+    return '$total mein se $tapped dabayay';
+  }
+
+  @override
+  String copyPatternBlockLabel(int number) {
+    return 'Block $number';
+  }
+
+  @override
+  String get teacherClassesTitle => 'Classes';
+
+  @override
+  String get teacherSharedLearnersTitle => 'Share kiye gaye bachay';
+
+  @override
+  String get teacherCreateClass => 'Class banayein';
+
+  @override
+  String get teacherClassNameHint => 'Class ka naam (maslan: Grade 2 Morning)';
+
+  @override
+  String get teacherClassNameRequired => 'Barah-e-karam class ka naam likhein.';
+
+  @override
+  String get teacherNoClasses =>
+      'Abhi koi class nahi hai. Bachon ko munazzam karne aur aik saath khel tajweez karne ke liye class banayein.';
+
+  @override
+  String teacherClassEligibleCount(int count) {
+    return 'Faal bachay: $count';
+  }
+
+  @override
+  String teacherClassUnavailableCount(int count) {
+    return 'Dastiyab nahi: $count';
+  }
+
+  @override
+  String get teacherAddLearner => 'Bacha shamil karein';
+
+  @override
+  String get teacherNoMoreLearners =>
+      'Tamam share kiye gaye bachay pehlay se is class mein shamil hain.';
+
+  @override
+  String get teacherAssignToClass => 'Class ko khel dein';
+
+  @override
+  String get teacherSelectLearners => 'Bachay chunein';
+
+  @override
+  String get teacherSelectOneLearner => 'Kam az kam aik bacha chunein.';
+
+  @override
+  String get teacherClassNoLearners =>
+      'Is class mein abhi koi bacha nahi hai. Woh bachay shamil karein jin tak aap ko rasai di gayi hai.';
+
+  @override
+  String get teacherLearnerUnavailableTitle => 'Bachay tak rasai dastiyab nahi';
+
+  @override
+  String get teacherLearnerUnavailableBody =>
+      'Is bachay ki shirakat rok di gayi ya khatam kar di gayi hai. Niji tafseelat nahi dikhayi jati.';
+
+  @override
+  String get teacherRemoveFromClass => 'Class se hatayein';
+
+  @override
+  String get teacherRemoveLearnerConfirm => 'Is bachay ko class se hatayein?';
+
+  @override
+  String teacherAssignedSummary(int count) {
+    return 'Mehfooz assignments: $count';
+  }
+
+  @override
+  String get teacherAssignedAlreadySent =>
+      'Yeh group assignment pehlay hi mehfooz ho chuki hai.';
+
+  @override
+  String get historyTitle => 'Seekhnay ka record';
+
+  @override
+  String get historyLoading => 'Seekhnay ka record load ho raha hai...';
+
+  @override
+  String get historyFilterAll => 'Tamam waqt';
+
+  @override
+  String get historyFilter7Days => 'Pichlay 7 din';
+
+  @override
+  String get historyFilter30Days => 'Pichlay 30 din';
+
+  @override
+  String get historyEmptyAll =>
+      'Abhi koi sargarmi mehfooz nahi hui. Mukammal, chhoray gaye, aur assign kiye gaye khel yahan nazar aayenge.';
+
+  @override
+  String get historyEmptyRange =>
+      'Is muddat mein koi sargarmi mojood nahi. Zyada waqt ka filter chunein.';
+
+  @override
+  String historyCompletedDaysList(String days) {
+    return 'Mukammal Hafta 1 ke din: $days';
+  }
+
+  @override
+  String get historyNextHeading => 'Aagay kya mashq karein';
+
+  @override
+  String historyNextAssigned(String games) {
+    return 'Ustaad ke diye gaye khel: $games';
+  }
+
+  @override
+  String historyNextPlanFocus(String areas) {
+    return 'Mojooda tawajjoh ke shobay: $areas';
+  }
+
+  @override
+  String get historyBaselineRecorded =>
+      'Hafta 1 se ibtidai nuqta mehfooz ho chuka hai. Aainda jaizay sirf aap ke bachay ke apnay ibtidai nuqtay se muwazna karte hain.';
+
+  @override
+  String historyBaselineRecheckNote(int steady, int total) {
+    return 'Bachay ke apnay ibtidai nuqtay ke muqablay mein $total mein se $steady shobay mustehkam ya behtar ho rahay hain.';
+  }
+
+  @override
+  String get historyCategoryWeek1 => 'Hafta 1';
+
+  @override
+  String historyCategoryWeek1Day(int day) {
+    return 'Hafta 1 · Din $day';
+  }
+
+  @override
+  String get historyCategoryAssigned => 'Di gayi mashq';
+
+  @override
+  String get historyCategoryPractice => 'Mashq';
+
+  @override
+  String historyCategoryRecheck(int number) {
+    return 'Jaiza $number';
+  }
+
+  @override
+  String get historyStatusCompleted => 'Mukammal';
+
+  @override
+  String get historyStatusSkipped => 'Chhora gaya';
+
+  @override
+  String get historyStatusStopped => 'Jaldi roka gaya';
+
+  @override
+  String get historyStatusAssigned => 'Assigned';
+
+  @override
+  String get historyDescStars =>
+      'Tawajjoh barqarar rakhnay aur tap karnay se pehlay ruknay ki mashq ki.';
+
+  @override
+  String get historyDescPond =>
+      'Pursukoon andaz mein dekhnay aur hadaf pehchannay ki mashq ki.';
+
+  @override
+  String get historyDescWhichWord =>
+      'Miltay jultay alfaaz ko ghaur se sunnay ki mashq ki.';
+
+  @override
+  String get historyDescCopyPattern =>
+      'Blocks ki tarteeb yaad rakhnay aur dohranay ki mashq ki.';
+
+  @override
+  String get historyDescSensory =>
+      'Aaram deh awaz, rang aur raftaar ki settings chunein.';
+
+  @override
+  String get historyDescDefault =>
+      'Safar mein rozmarra seekhnay ki maharaton ki mashq ki.';
 }

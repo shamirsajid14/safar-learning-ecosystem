@@ -12,11 +12,12 @@ import '../services.dart';
 import 'assessment_screen.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
+import 'dashboard_widgets.dart';
+import 'game_launcher.dart';
 import 'queue_debug_screen.dart';
 import 'safar_theme.dart';
 import 'settings_screen.dart';
 import 'sharing_screen.dart';
-import 'dashboard_widgets.dart';
 import 'stars_not_clouds_screen.dart';
 import 'week1_progress_screen.dart';
 
@@ -206,6 +207,12 @@ class _HomeScreenState extends State<HomeScreen> {
           _sessionId = session;
         }
         if (!mounted) return;
+        final preparedOrder = GameLauncher.prepareTrialOrder(
+          activity,
+          skip: skip,
+          phase: schedule.phase,
+          assignmentId: assignmentId,
+        );
         final start =
             pendingStart ??
             await _starts.prepare(_runs, {
@@ -214,10 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
               'activity_version': version,
               'day_index': ?(assignmentId == null ? schedule.dayIndex : null),
               'assignment_id': ?assignmentId,
-              if (!skip &&
-                  activity == starsNotClouds &&
-                  (schedule.phase == 'week1' || assignmentId != null))
-                'trial_order': newStarsTrialOrder(),
+              if (preparedOrder != null) 'trial_order': preparedOrder,
             }, skip: skip);
         _runStart = start;
         final runResult = await _sendStart(_runs, start);
@@ -298,28 +302,12 @@ class _HomeScreenState extends State<HomeScreen> {
     String activity, {
     String? contentVersion,
     ActivityManifest? cached,
-  }) async {
-    if (contentVersion == null) return null;
-    if (cached != null &&
-        cached.activity == activity &&
-        cached.contentVersion == contentVersion) {
-      return cached;
-    }
-    try {
-      return await _services.api.activityManifest(
-        activity,
-        contentVersion: contentVersion,
-      );
-    } on Exception {
-      if (!_hasBundledContent(contentVersion)) rethrow;
-      return null;
-    }
-  }
-
-  // The three built-in games match their original published content. New releases
-  // need their own manifest to preserve the meaning of previously answered trials.
-  bool _hasBundledContent(String? version) =>
-      version == null || version == '2026.12.1';
+  }) => GameLauncher.loadPinnedManifest(
+    _services.api,
+    activity,
+    contentVersion: contentVersion,
+    cached: cached,
+  );
 
   Future<String?> _openPlayScreen({
     required String activity,
@@ -329,34 +317,22 @@ class _HomeScreenState extends State<HomeScreen> {
     required List<String>? trialOrder,
     required Set<String> savedEventIds,
     ActivityManifest? manifest,
-  }) {
-    final queue = _services.queue!;
-    return Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => activity == starsNotClouds
-            ? StarsNotCloudsScreen(
-                childId: widget.child.id,
-                sessionId: sessionId,
-                runId: runId,
-                ageBand: widget.child.ageBand,
-                queue: queue,
-                trialOrder: trialOrder,
-                savedEventIds: savedEventIds,
-                manifest: manifest,
-              )
-            : AssessmentScreen(
-                activity: activity,
-                childId: widget.child.id,
-                sessionId: sessionId,
-                runId: runId,
-                queue: queue,
-                dayIndex: dayIndex,
-                savedEventIds: savedEventIds,
-                manifest: manifest,
-              ),
-      ),
-    );
-  }
+  }) => GameLauncher.open(
+    context,
+    GameLaunchContext(
+      childId: widget.child.id,
+      ageBand: widget.child.ageBand,
+      sessionId: sessionId,
+      runId: runId,
+      activity: activity,
+      dayIndex: dayIndex,
+      trialOrder: trialOrder,
+      savedEventIds: savedEventIds,
+      manifest: manifest,
+      queue: _services.queue!,
+      comfort: _services.comfort,
+    ),
+  );
 
   Future<void> _resumeSavedOffline() async {
     final active = _activeRun;
@@ -391,7 +367,10 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       final manifest =
           active.manifest ??
-          (_hasBundledContent(active.contentVersion)
+          (GameLauncher.hasBundledContent(
+                active.activity,
+                active.contentVersion,
+              )
               ? null
               : await _loadManifest(
                   active.activity,
@@ -689,6 +668,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ] else ...[
+                if (_services.queue case final queue?) ...[
+                  SyncStatusPanel(
+                    queue: queue,
+                    hasLocalPending: _hasPending,
+                    isSendingLocal: _busy && _hasPending,
+                    localError: _hasPending && _error is ApiException
+                        ? (_error! as ApiException).kind
+                        : null,
+                    onRetry: _hasPending ? () => unawaited(_flush()) : null,
+                    retryButtonKey: _hasPending
+                        ? const Key('retry-play-sync')
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 ..._assignedPractice(l10n, snapshot.requireData),
                 ..._activities(l10n, snapshot.requireData),
               ],
@@ -740,21 +734,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-              if (_services.queue case final queue?) ...[
-                const SizedBox(height: 8),
-                SyncStatusPanel(
-                  queue: queue,
-                  hasLocalPending: _hasPending,
-                  isSendingLocal: _busy && _hasPending,
-                  localError: _hasPending && _error is ApiException
-                      ? (_error! as ApiException).kind
-                      : null,
-                  onRetry: _hasPending ? () => unawaited(_flush()) : null,
-                  retryButtonKey: _hasPending
-                      ? const Key('retry-play-sync')
-                      : null,
-                ),
-              ],
+              if (snapshot.hasError)
+                if (_services.queue case final queue?) ...[
+                  const SizedBox(height: 8),
+                  SyncStatusPanel(
+                    queue: queue,
+                    hasLocalPending: _hasPending,
+                    isSendingLocal: _busy && _hasPending,
+                    localError: _hasPending && _error is ApiException
+                        ? (_error! as ApiException).kind
+                        : null,
+                    onRetry: _hasPending ? () => unawaited(_flush()) : null,
+                    retryButtonKey: _hasPending
+                        ? const Key('retry-play-sync')
+                        : null,
+                  ),
+                ],
               if (_sessionId != null &&
                   _runStart == null &&
                   !_hasPending &&

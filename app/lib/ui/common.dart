@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../locale_controller.dart';
 import '../services.dart';
+import 'game_launcher.dart';
 
 /// Tablet-first page body: centred, a comfortable reading width in landscape, full
 /// width (with margins) in portrait or on a phone, and scrollable so the keyboard
@@ -126,10 +127,8 @@ String apiErrorMessage(AppLocalizations l10n, Object error) {
 String ltrIsolate(String text) =>
     '${String.fromCharCode(0x2066)}$text${String.fromCharCode(0x2069)}';
 
-bool isPlayableWeek1Game(String activity) => switch (activity) {
-  'stars_not_clouds' || 'watch_the_pond' || 'which_word' => true,
-  _ => false,
-};
+bool isPlayableWeek1Game(String activity) =>
+    GameLauncher.isRegistered(activity);
 
 String activityLabel(AppLocalizations l10n, String key) => switch (key) {
   'stars_not_clouds' => l10n.starsTitle,

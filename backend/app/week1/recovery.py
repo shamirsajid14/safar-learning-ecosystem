@@ -16,6 +16,7 @@ RESUMABLE_VERSIONS: Final[dict[str, str]] = {
     "stars_not_clouds": "2.0.0",
     "watch_the_pond": "2.0.0",
     "which_word": "1.0.0",
+    "copy_the_pattern": "1.0.0",
 }
 
 

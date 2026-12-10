@@ -99,7 +99,7 @@ Scoring decides which format an event uses from the payload's shape, not from th
 
 ## Week 1 catalog
 
-The schedule contains 16 distinct keys. Tower accounts for two of them. The table shows current event versions. The activity sections below give payload shapes and retained legacy behavior. Catalog-only entries have no published content version or confirmed content locale keys. Only the three games marked playable have a Flutter player.
+The schedule contains 16 distinct keys. Tower accounts for two of them. The table shows current event versions. The activity sections below give payload shapes and retained legacy behavior. Catalog-only entries have no published content version or confirmed content locale keys. Only the four games marked playable have a Flutter player.
 
 | Activity | Event version | Content version and availability | Locale keys | Event types and media |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ The schedule contains 16 distinct keys. Tower accounts for two of them. The tabl
 | `watch_the_pond` | `2.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. Fish, leaf and visual bird distractor. |
 | `how_does_she_feel` | `2.0.0` | Catalog only | Pending | `response`. Illustrated faces, sets A and B. |
 | `story_and_questions` | `1.1.0` | Catalog only | Pending | `response`, `hint`. Story playback and one replay. |
-| `copy_the_pattern` | `1.0.0` | Catalog only | Pending | `response`. Visual block sequences. |
+| `copy_the_pattern` | `1.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. 3×3 styled block sequences (10 deterministic trials; Set A Day 3, Set B Day 7). |
 | `follow_instructions` | `1.1.0` | Catalog only | Pending | `response`, `hint`. Spoken instructions, vocabulary pre-check and repeat. |
 | `oops_try_again` | `1.1.0` | Catalog only | Pending | `retry`, `quit`, `skip` within Tower setbacks. No media capture. |
 | `level_choice` | `1.0.0` | Catalog only | Pending | `response` for Tower rounds and choices. No media capture. |

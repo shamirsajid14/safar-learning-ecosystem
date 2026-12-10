@@ -112,6 +112,56 @@ class _SharingScreenState extends State<SharingScreen>
     }
   }
 
+  Future<void> _restore(CareTeamMember member) async {
+    final api = ServicesScope.of(context).api;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.dashboardGrant),
+        content: Text(l10n.dashboardRestoreConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: Text(l10n.dashboardCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text(l10n.dashboardGrant),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await api.restoreCareTeam(widget.child.id, member.id);
+      if (mounted) _refresh();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Collapse historical revoked/re-granted rows into one current card per
+  /// staff account & role so a re-shared teacher does not appear twice.
+  List<CareTeamMember> _latestPerPerson(List<CareTeamMember> members) {
+    final byKey = <(String, String), CareTeamMember>{};
+    for (final member in members) {
+      final identity = member.userId ?? member.name ?? member.id;
+      final key = (identity, member.role);
+      final current = byKey[key];
+      if (current == null || current.revoked || !member.revoked) {
+        byKey[key] = member;
+      }
+    }
+    return byKey.values.toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -122,51 +172,66 @@ class _SharingScreenState extends State<SharingScreen>
       body: DashboardLoad(
         future: _members,
         onRetry: _refresh,
-        content: (members) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BigButton(
-              label: l10n.dashboardGrant,
-              onPressed: _busy ? null : _grant,
-            ),
-            TextButton(
-              onPressed: _busy ? null : _editConsent,
-              child: Text(l10n.dashboardSharingConsent),
-            ),
-            if (_error != null)
-              SafarNotice(apiErrorMessage(l10n, _error!), error: true),
-            if (members.isEmpty) SafarNotice(l10n.dashboardNoShares),
-            for (final member in members)
-              Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ListTile(
-                      title: Text(
-                        member.name ?? dashboardRole(l10n, member.role),
-                      ),
-                      subtitle: Text(
-                        '${dashboardRole(l10n, member.role)} · ${member.revoked
-                            ? l10n.dashboardRevoked
-                            : member.active
-                            ? l10n.dashboardAccessOn
-                            : l10n.dashboardAccessPaused}',
-                      ),
-                    ),
-                    if (!member.revoked)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          key: ValueKey('revoke-${member.id}'),
-                          onPressed: _busy ? null : () => _revoke(member),
-                          child: Text(l10n.dashboardRevoke),
+        content: (rawMembers) {
+          final members = _latestPerPerson(rawMembers);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BigButton(
+                label: l10n.dashboardGrant,
+                onPressed: _busy ? null : _grant,
+              ),
+              TextButton(
+                onPressed: _busy ? null : _editConsent,
+                child: Text(l10n.dashboardSharingConsent),
+              ),
+              if (_error case final error?)
+                SafarNotice(switch (error) {
+                  ApiException(statusCode: 409) =>
+                    l10n.dashboardTeacherConsentOff,
+                  ApiException(statusCode: 404) => l10n.dashboardStaffNotFound,
+                  _ => apiErrorMessage(l10n, error),
+                }, error: true),
+              if (members.isEmpty) SafarNotice(l10n.dashboardNoShares),
+              for (final member in members)
+                Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ListTile(
+                        title: Text(
+                          member.name ?? dashboardRole(l10n, member.role),
+                        ),
+                        subtitle: Text(
+                          '${dashboardRole(l10n, member.role)} · ${member.revoked
+                              ? l10n.dashboardRevoked
+                              : member.active
+                              ? l10n.dashboardAccessOn
+                              : l10n.dashboardAccessPaused}',
                         ),
                       ),
-                  ],
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: member.revoked
+                            ? TextButton(
+                                key: ValueKey('restore-${member.id}'),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _restore(member),
+                                child: Text(l10n.dashboardGrant),
+                              )
+                            : TextButton(
+                                key: ValueKey('revoke-${member.id}'),
+                                onPressed: _busy ? null : () => _revoke(member),
+                                child: Text(l10n.dashboardRevoke),
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -239,6 +304,7 @@ class _GrantDialogState extends State<_GrantDialog> {
             ],
             onChanged: _busy ? null : (value) => setState(() => _role = value!),
           ),
+          const SizedBox(height: 16),
           TextField(
             key: const Key('share-phone'),
             controller: _phone,
@@ -246,16 +312,18 @@ class _GrantDialogState extends State<_GrantDialog> {
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(
-              labelText: l10n.dashboardStaffPhone,
+              hintText: l10n.dashboardStaffPhone,
               errorText: _invalid ? l10n.loginPhoneInvalid : null,
             ),
           ),
-          if (_error case final error?)
+          if (_error case final error?) ...[
+            const SizedBox(height: 12),
             SafarNotice(switch (error.statusCode) {
               409 => l10n.dashboardTeacherConsentOff,
               404 => l10n.dashboardStaffNotFound,
               _ => apiErrorMessage(l10n, error),
             }, error: true),
+          ],
         ],
       ),
       actions: [

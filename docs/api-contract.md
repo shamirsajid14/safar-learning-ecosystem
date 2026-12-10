@@ -98,6 +98,7 @@ For callers with `PLAY` access during Week 1, `today.resumable_run` returns the 
 | `stars_not_clouds` | `2.0.0` | 80-item list (`60 go`, `20 nogo`) | `stars_not_clouds:response:<index>` | `stars_not_clouds:quit` |
 | `watch_the_pond` | `2.0.0` | `[]` (fixed schedule per day) | `watch_the_pond:response:<index>` | `watch_the_pond:quit` |
 | `which_word` | `1.0.0` | `[]` (fixed 20-trial list) | `which_word:response:<index>` | `which_word:quit` |
+| `copy_the_pattern` | `1.0.0` | `[]` (fixed 10-trial schedule per day) | `copy_the_pattern:response:<index>` | `copy_the_pattern:quit` |
 
 Before resuming, the client snapshots local pending events scoped to `(child_id, session_id, run_id, activity, activity_version)` and unions them with `resumable_run.accepted_event_ids` (or uses local pending events alone when resuming offline from persisted local run context) to pick the next unanswered trial index.
 
@@ -105,7 +106,7 @@ Before resuming, the client snapshots local pending events scoped to `(child_id,
 
 - `GET /catalog/activities` returns an entry for each distinct scheduled Week 1 key. The current schedule has 16 keys, including two keys for the Tower game.
 - `GET /catalog/activities/{activity}` returns the current entry. Supplying `?content_version=<ver>` requests a specific published manifest and returns `404` for an unknown version or a catalog-only activity.
-- Published manifests carry `activity`, `activity_version`, `content_version`, `review_status` (`approved` or `provisional_pending_content_review`), `locales`, `timing`, `assets`, and `trial_schema`. The three published manifests retain their original shape and values.
+- Published manifests carry `activity`, `activity_version`, `content_version`, `review_status` (`approved` or `provisional_pending_content_review`), `locales`, `timing`, `assets`, and `trial_schema`. Existing published manifests retain their original shape and values; `copy_the_pattern` (`v1.0.0`, content `2026.12.1`) is published alongside `stars_not_clouds`, `watch_the_pond`, and `which_word`.
 - Catalog-only entries have `availability: "catalog_only"`, `review_status: "unpublished"`, `content_version: null`, and `locales: []` until locale keys are confirmed for playable content. They also document `events`, `media_requirements`, and `requires_audio_consent`. In `events`, parentheses distinguish payload variants of one event type and `?` marks optional fields. See the [activity signal map](activity-signal-map.md#week-1-catalog).
 - `POST /activity-runs` binds the run to `content_version` (using the caller's validated `content_version` if provided, otherwise the server's current published version for that activity) and returns `content_version` on `ActivityRunOut`.
 - `GET /children/{child_id}/today` includes `resumable_run.content_version`. Flutter saves the fetched manifest with its active run so it can resume with the same content offline. A run pinned to a newer version requires its saved or fetched manifest. Built-in content covers the original bundled version `2026.12.1` and older unpinned clients.
@@ -134,3 +135,24 @@ Before resuming, the client snapshots local pending events scoped to `(child_id,
   - Support can trace any partial or rejected sync by correlating `X-Request-ID` with the outcome counts and rejection reasons (`unregistered_activity`, `no_access`, `invalid_run_context`).
   - Child names, phone numbers, dates of birth, and raw event payloads are never logged.
 - Per-child access decisions (`VIEW`, `PLAY`, `MANAGE`, `CLINICAL`) across `guardian`, `teacher`, `therapist`, and `admin` are enforced server-side on every request and recorded in `access_log` with the caller, child ID, action, and `granted` flag.
+
+## Teacher Classes & Group Assignments (B02)
+
+Teachers own private classes (`teacher_classes`) and rosters (`teacher_class_members`), and can assign a playable game to selected class members in one batch without breaking individual learner assignments (`POST /children/{child_id}/assignments`).
+
+- `GET /classes`: returns the signed-in teacher's classes with `eligible_count` and `unavailable_count`, re-checking each member's current per-child `VIEW` access and `teacher_share` consent on every request.
+- `POST /classes`: creates a teacher-owned class (`name`, 1–120 chars after trimming).
+- `GET /classes/{class_id}`: returns the class roster. Eligible learners include `child_id`, `child_name`, `age_band`, `avatar`, and their teacher assignments. Revoked or consent-paused learners are masked as `{access_available: false, unavailable_reason: "access_unavailable"}` with `child_id`, `child_name`, `age_band`, and `avatar` set to `null` and `assignments: []` so zero private child data is exposed.
+- `POST /classes/{class_id}/members`: adds a child (`child_id`) to the class after verifying the teacher holds active `PLAY` access and `teacher_share` consent; idempotent if the child is already in the class.
+- `DELETE /classes/{class_id}/members/{member_id}`: removes a roster slot (including masked unavailable slots) and returns `204 No Content`.
+- `POST /classes/{class_id}/assignments`: creates individual `PracticeAssignment` rows linked to `class_id` for the requested `child_ids` and playable `activity` (plus optional `due_date`).
+  - Re-checks class membership, active per-child `PLAY` access, and `teacher_share` consent for every selected learner; returns `403` if any selected learner is no longer eligible.
+  - Accepts an optional `Idempotency-Key` header (1–255 chars). Retrying with the same key and validated payload returns HTTP `201` with `replayed: true, created_count: 0` and the original assignments without inserting duplicates. Reusing the same key with a different payload returns HTTP `409 Conflict`.
+  - Non-teacher accounts receive `403` on all `/classes` endpoints; another teacher's class returns `404`.
+
+## Guardian Learning History (B03)
+
+- `GET /children/{child_id}/learning-history` (guardian-only via `Access.MANAGE`, audited in `access_log`; teachers, therapists, admins, and other guardians receive `403`):
+  - Optional query params: `days` (`1..365`, e.g. `7` or `30`) to filter timeline entries by recency, and `limit` (`1..100`, default `50`) to bound results (`has_more: bool`).
+  - Returns exact `week1_completed_days` and `week1_total_days`, a guardian-safe `next_practice` summary (`phase`, `day_index`, `recheck_sequence`, `suggested_activities`, `pending_assignments`, `plan_modules`), a `baseline_summary` anchored strictly to the child's own baseline (never peer norms or therapist-only clinical notes), and newest-first `items`.
+  - Each timeline item distinguishes `category` (`week1`, `assigned_practice`, `later_practice`, `recheck`) and `status` (`completed`, `skipped`, `stopped`, `assigned`), keeping existing `/recent-activities`, `/week1-progress`, and `/assignments` endpoints unchanged.
