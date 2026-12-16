@@ -368,6 +368,7 @@ Record every decision here with its date and reason.
 | 2026-12-16 | Open Safar Game Lab from Settings in debug builds | The team can try the imported games while their telemetry, comfort settings and activity contracts are reviewed for child-facing use |
 | 2026-12-16 | Apply the chosen Soft Clay direction to the playable Week 1 activities | Use artwork and motion around scored trials while preserving the established stimuli and audio flow |
 | 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
+| 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -456,6 +457,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 17. [x] CI uses a shared MinIO image pin and keeps the recording-related Flutter checks enabled.
 18. [x] The ten Game Lab prototypes are playable from Settings in local debug builds.
 19. [x] All five playable Week 1 activities use Soft Clay in their active screens and instructions.
+20. [x] All 16 scheduled Week 1 activity keys have local debug players and use the existing day schedule.
 
 ## 14. Build log
 
@@ -468,6 +470,12 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-12-16 (complete local Week 1)
+
+- Added the comfort setup, illustrated face and social tasks, listening and reading players, the two Tower activities, and the naming and retell recorders. Enabled them from Today with `--dart-define=WEEK1_LOCAL_ACTIVITIES=true` in a debug build.
+- The original day order, activity keys, and consent rules still apply. Bundled Windows speech prompts are in English for the local listening prototype. Interface and written content support English, Urdu and Roman Urdu.
+- Deterministic event IDs let a saved run recover its answered items, replay, and capture references. About Me and What Would You Do retain their unkeyed local items until a reviewer approves a scoring rubric.
 
 ### 2026-12-16 (Soft Clay activities)
 

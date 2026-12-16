@@ -183,9 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
               body['session_id'] == resume.sessionId &&
               body['activity_run_id'] == resume.runId &&
               body['activity'] == activity &&
-              body['activity_version'] == resume.version &&
-              (body['event_type'] == 'response' ||
-                  body['event_type'] == 'quit')) {
+              body['activity_version'] == resume.version) {
             savedEventIds.add(event.eventId);
           }
         }
@@ -354,9 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
               event.body['session_id'] == active.sessionId &&
               event.body['activity_run_id'] == active.runId &&
               event.body['activity'] == active.activity &&
-              event.body['activity_version'] == active.version &&
-              (event.body['event_type'] == 'response' ||
-                  event.body['event_type'] == 'quit'))
+              event.body['activity_version'] == active.version)
             event.eventId,
       };
       if (active.assignmentId != null) {
@@ -1036,6 +1032,12 @@ class _HomeScreenState extends State<HomeScreen> {
       whichWord => (SafarColors.lavender, Icons.menu_book_rounded),
       watchThePond => (SafarColors.mint, Icons.water_rounded),
       'copy_the_pattern' => (SafarColors.peach, Icons.category_rounded),
+      'how_does_she_feel' => (SafarColors.mint, Icons.face_rounded),
+      'follow_instructions' => (SafarColors.lavender, Icons.hearing_rounded),
+      'oops_try_again' => (SafarColors.peach, Icons.stacked_bar_chart_rounded),
+      'level_choice' => (SafarColors.lavender, Icons.door_front_door_rounded),
+      'what_would_you_do' => (SafarColors.mint, Icons.groups_rounded),
+      'about_me' => (SafarColors.peach, Icons.favorite_rounded),
       'story_and_questions' ||
       'read_and_answer' ||
       'retell_the_story' => (SafarColors.lavender, Icons.auto_stories_rounded),

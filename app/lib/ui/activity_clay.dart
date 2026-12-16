@@ -170,6 +170,9 @@ class ClayPanel extends StatelessWidget {
         ),
       ],
     ),
-    child: Padding(padding: EdgeInsets.all(padding), child: child),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Padding(padding: EdgeInsets.all(padding), child: child),
+    ),
   );
 }

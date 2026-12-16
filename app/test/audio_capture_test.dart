@@ -6,7 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safar/ui/activity_clay.dart';
 import 'package:safar/audio/audio_capture_service.dart';
 import 'package:safar/audio/wav_encoder.dart';
+import 'package:safar/events/event_queue.dart';
+import 'package:safar/events/event_store.dart';
+import 'package:safar/l10n/gen/app_localizations.dart';
 import 'package:safar/locale_controller.dart';
+import 'package:safar/services.dart';
+import 'package:safar/ui/game_launcher.dart';
+import 'package:safar/ui/week1_local/week1_local_screen.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_http.dart';
@@ -59,6 +66,123 @@ class _FakeAudioCapture implements AudioCaptureService {
 }
 
 void main() {
+  sqfliteFfiInit();
+
+  for (final activity in ['name_the_picture', 'retell_the_story']) {
+    testWidgets('$activity records consented audio evidence after attachment', (
+      tester,
+    ) async {
+      const child = 'child-capture';
+      const run = 'f1f3b55f-b619-56f2-bc31-101fa13d103a';
+      final harness = AppHarness(signedIn: true)
+        ..audioCapture = _FakeAudioCapture();
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final queue = EventQueue(
+        store: store,
+        send: (_) async => throw StateError('offline fixture'),
+      );
+      addTearDown(() async {
+        queue.dispose();
+        await store.close();
+      });
+      harness.http
+        ..on(
+          'GET',
+          '/children/$child/audio-consent',
+          (_) => FakeResponse(200, {
+            'child_id': child,
+            'audio_consent_active': true,
+            'allowed_activities': [activity],
+            'default_content_type': 'audio/wav',
+            'max_bytes': 10485760,
+            'max_duration_ms': 120000,
+          }),
+        )
+        ..on(
+          'POST',
+          '/media/upload-url',
+          (_) => const FakeResponse(201, {
+            'media_object_id': 'media-1',
+            'upload_url': 'http://minio.test/audio/media-1',
+            'storage_key': 'audio/media-1',
+            'status': 'pending',
+            'content_type': 'audio/wav',
+          }),
+        )
+        ..on(
+          'PUT',
+          '/media/media-1/content',
+          (_) => const FakeResponse(200, {
+            'media_object_id': 'media-1',
+            'storage_key': 'audio/media-1',
+            'byte_size': 3244,
+            'content_type': 'audio/wav',
+            'status': 'pending',
+          }),
+        )
+        ..on(
+          'POST',
+          '/media/media-1/attach',
+          (_) => const FakeResponse(200, {
+            'media_object_id': 'media-1',
+            'child_id': child,
+            'activity_run_id': run,
+            'kind': 'audio',
+            'storage_key': 'audio/media-1',
+            'status': 'attached',
+            'duration_ms': 1200,
+          }),
+        );
+      await tester.pumpWidget(
+        ServicesScope(
+          services: harness.services,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: LocalWeek1Activity(
+              launch: GameLaunchContext(
+                childId: child,
+                ageBand: '8_10',
+                sessionId: 'session',
+                runId: run,
+                activity: activity,
+                queue: queue,
+                comfort: harness.comfort,
+              ),
+            ),
+          ),
+        ),
+      );
+      await harness.settle(tester);
+      for (final key in [
+        'audio-record',
+        'audio-stop',
+        'audio-upload',
+        'local-recording-continue',
+      ]) {
+        final control = find.byKey(Key(key));
+        await tester.ensureVisible(control);
+        await tester.pumpAndSettle();
+        await tester.tap(control);
+        await harness.settle(tester);
+      }
+      final saved = (await tester.runAsync(() => store.pending(null)))!
+          .single
+          .body;
+      expect(saved['event_type'], 'audio_captured');
+      expect(saved['activity'], activity);
+      expect(
+        saved['payload'],
+        activity == 'name_the_picture'
+            ? {'storage_key': 'audio/media-1', 'item_id': 'cat'}
+            : {'storage_key': 'audio/media-1', 'duration_ms': 1200},
+      );
+    });
+  }
+
   test(
     'encodeMono16kWav builds valid 16 kHz mono WAV header and resamples',
     () {

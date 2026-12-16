@@ -26,4 +26,7 @@ class AppConfig {
 
   /// Development codes from `POST /auth/otp/request` are shown only in debug builds.
   static bool get showDevCode => kDebugMode;
+
+  static const localWeek1Activities =
+      kDebugMode && bool.fromEnvironment('WEEK1_LOCAL_ACTIVITIES');
 }

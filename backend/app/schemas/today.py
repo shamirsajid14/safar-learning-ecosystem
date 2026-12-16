@@ -5,7 +5,23 @@ from pydantic import BaseModel
 
 from app.schemas.assignments import AssignmentOut
 
-ResumableActivity = Literal["stars_not_clouds", "watch_the_pond", "which_word", "copy_the_pattern"]
+ResumableActivity = Literal[
+    "stars_not_clouds",
+    "watch_the_pond",
+    "which_word",
+    "copy_the_pattern",
+    "sensory_setup",
+    "how_does_she_feel",
+    "story_and_questions",
+    "follow_instructions",
+    "oops_try_again",
+    "level_choice",
+    "name_the_picture",
+    "what_would_you_do",
+    "about_me",
+    "read_and_answer",
+    "retell_the_story",
+]
 
 
 class ResumableRunOut(BaseModel):

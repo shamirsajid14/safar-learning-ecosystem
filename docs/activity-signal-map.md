@@ -102,6 +102,8 @@ Scoring decides which format an event uses from the payload's shape, not from th
 
 The schedule contains 16 distinct keys. Tower accounts for two of them. The table shows current event versions. The activity sections below give payload shapes and retained legacy behavior. Catalog-only entries have no published content version or confirmed content locale keys. The five games marked playable have Flutter players.
 
+The full schedule can also be tested using a Flutter debug build with `--dart-define=WEEK1_LOCAL_ACTIVITIES=true`. Catalog-only entries use bundled draft content in that build. Story and instruction audio is bundled in English. Naming and retell reuse the consent-checked attachment flow. Naming sends the capture reference per item and leaves onset latency absent because the player does not measure when speech starts. The Tower cards run as two consecutive activities, each with its own run ID. The local social and self-perception item IDs have no scoring rubric or confidence key.
+
 | Activity | Event version | Content version and availability | Locale keys | Event types and media |
 |---|---|---|---|---|
 | `sensory_setup` | `1.0.0` | Catalog only | Pending | `setting_changed`. Comfort settings and no media capture. |

@@ -71,6 +71,8 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
   String? _resolvedRunId;
   MediaAttachment? _attachment;
   bool _playing = false;
+  bool _starting = false;
+  bool _stopping = false;
   String? _error;
   _SaveStep _saveStep = _SaveStep.prepare;
   bool _initialized = false;
@@ -99,10 +101,21 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
     _clip = null;
     if (clip != null) {
       unawaited(_capture.discardClip(clip));
-    } else {
+    } else if (_stage == _CaptureStage.recording && !_stopping) {
+      unawaited(_discardRecording());
+    } else if (_playing) {
       unawaited(_capture.stopPlayback());
     }
     super.dispose();
+  }
+
+  Future<void> _discardRecording() async {
+    try {
+      final clip = await _capture.stopRecording();
+      await _capture.discardClip(clip);
+    } on Object {
+      // The platform may have already closed the microphone on route exit.
+    }
   }
 
   Future<void> _checkConsent() async {
@@ -139,10 +152,12 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
   }
 
   Future<void> _startRecording() async {
-    await _discardCurrentClip();
-    if (!mounted) return;
-    setState(() => _error = null);
+    if (_starting) return;
+    _starting = true;
     try {
+      await _discardCurrentClip();
+      if (!mounted) return;
+      setState(() => _error = null);
       final perm = await _capture.requestPermission();
       if (!mounted) return;
       if (perm != AudioPermissionStatus.granted) {
@@ -154,7 +169,10 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
         return;
       }
       await _capture.startRecording();
-      if (!mounted) return;
+      if (!mounted) {
+        await _discardRecording();
+        return;
+      }
       setState(() => _stage = _CaptureStage.recording);
     } on Object {
       if (!mounted) return;
@@ -162,10 +180,14 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
         _error = AppLocalizations.of(context).audioRecordingFailed;
         _stage = _CaptureStage.ready;
       });
+    } finally {
+      _starting = false;
     }
   }
 
   Future<void> _stopRecording() async {
+    if (_stopping) return;
+    _stopping = true;
     try {
       final clip = await _capture.stopRecording();
       if (!mounted) {
@@ -183,6 +205,8 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
         _error = AppLocalizations.of(context).audioRecordingFailed;
         _stage = _CaptureStage.ready;
       });
+    } finally {
+      _stopping = false;
     }
   }
 
