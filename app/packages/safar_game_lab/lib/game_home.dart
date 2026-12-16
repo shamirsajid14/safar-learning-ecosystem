@@ -39,7 +39,9 @@ typedef _Game = ({
 });
 
 class GameHome extends StatefulWidget {
-  const GameHome({super.key});
+  const GameHome({super.key, this.onClose});
+
+  final VoidCallback? onClose;
 
   @override
   State<GameHome> createState() => _GameHomeState();
@@ -222,6 +224,11 @@ class _GameHomeState extends State<GameHome> {
                   children: [
                     Row(
                       children: [
+                        if (widget.onClose case final onClose?)
+                          BackButton(
+                            key: const Key('game-lab-back'),
+                            onPressed: onClose,
+                          ),
                         const CircleAvatar(
                           backgroundColor: Color(0xffdcedcc),
                           child: OrchardIcon(OrchardArt.leaf, size: 30),

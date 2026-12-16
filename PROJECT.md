@@ -365,6 +365,7 @@ Record every decision here with its date and reason.
 | 2026-12-15 | Restore staff dashboard preferences in the integrated screens and keep storage-key copying in the developer speech preview | Keep the staff directory, review permissions, and scheduled speaking activity consistent across the combined branch |
 | 2026-12-15 | Share one digest-pinned public MinIO image across both CI jobs | The original Quay pull returned HTTP 401 on GitHub runners |
 | 2026-12-15 | Observe staff-directory request errors as soon as the request starts | A rejected session can close the route before its results widget subscribes |
+| 2026-12-16 | Open Safar Game Lab from Settings in debug builds | The team can try the imported games while their telemetry, comfort settings and activity contracts are reviewed for child-facing use |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -451,6 +452,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 15. [ ] Register additional games and finalize the voice-processing specification. Production setup, Android tablet QA and the gated tutor trial are separate work.
 16. [x] Speak This Line is playable on Day 4 and from a development preview. Attached clips support optional local transcription and manual therapist review.
 17. [x] CI uses a shared MinIO image pin and keeps the recording-related Flutter checks enabled.
+18. [x] The ten Game Lab prototypes are playable from Settings in local debug builds.
 
 ## 14. Build log
 
@@ -463,6 +465,12 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-12-16 (local Game Lab integration)
+
+- Added the Game Lab package as a Flutter path dependency and opened its dashboard from Settings in debug builds. The dashboard returns to Safar with its back button.
+- Playable prototypes use the package's device-local data store. Production scheduling and versioned skill evidence require a separate activity contract and comfort review.
+- Matched the app's Dart minimum to the package and kept the Android storage adapter on the pre-JNI series for the existing Android SDK setup.
 
 ### 2026-12-15 (PR #1 CI repair)
 
