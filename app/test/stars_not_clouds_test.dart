@@ -66,6 +66,7 @@ void main() {
       await tester.tap(start);
       await tester.pump();
       expect(find.byKey(const Key('stars-target')), findsOneWidget);
+      expect(find.byType(ClayTrialIcon), findsOneWidget);
       expect(find.byType(ClayArtwork), findsNothing);
 
       final stop = find.byKey(const Key('stars-stop'));

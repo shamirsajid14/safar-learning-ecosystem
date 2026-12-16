@@ -5,6 +5,54 @@ import 'safar_theme.dart';
 
 enum ActivityArt { stars, pond, words, pattern, speech }
 
+class ClayTrialIcon extends StatelessWidget {
+  const ClayTrialIcon(
+    this.icon, {
+    super.key,
+    required this.size,
+    required this.tint,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    if (clayCalm(context)) {
+      return Icon(icon, size: size, color: SafarColors.navy);
+    }
+    return ExcludeSemantics(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            icon,
+            size: size,
+            color: Color.lerp(tint, SafarColors.navy, .48),
+            shadows: const [
+              Shadow(
+                color: Color(0x50584F73),
+                offset: Offset(0, 5),
+                blurRadius: 7,
+              ),
+            ],
+          ),
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment.topLeft,
+              end: const Alignment(.8, .8),
+              colors: [Color.lerp(tint, Colors.white, .33)!, tint],
+            ).createShader(bounds),
+            child: Icon(icon, size: size, color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ClayArtwork extends StatelessWidget {
   const ClayArtwork(this.art, {super.key});
 
@@ -90,15 +138,28 @@ ThemeData clayControls(BuildContext context) {
 }
 
 class ClayPanel extends StatelessWidget {
-  const ClayPanel({super.key, required this.child, this.padding = 18});
+  const ClayPanel({
+    super.key,
+    required this.child,
+    this.padding = 18,
+    this.tint,
+  });
 
   final Widget child;
   final double padding;
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: SafarColors.paper,
+      gradient: tint == null || clayCalm(context)
+          ? null
+          : LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tint!, SafarColors.paper],
+            ),
       borderRadius: BorderRadius.circular(28),
       border: Border.all(color: SafarColors.line),
       boxShadow: const [

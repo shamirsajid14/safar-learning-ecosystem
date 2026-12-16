@@ -269,13 +269,25 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
             child: _showing
                 ? FilledButton.tonal(
                     key: const Key('stars-target'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: clayCalm(context)
+                          ? SafarColors.sand
+                          : const Color(0xFFFFFBF2),
+                      foregroundColor: SafarColors.navy,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                    ),
                     onPressed: () => _respond(true),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        ClayTrialIcon(
                           isStar ? Icons.star_rounded : Icons.cloud,
                           size: 70,
+                          tint: isStar
+                              ? const Color(0xFFDB8B08)
+                              : const Color(0xFF7762A8),
                         ),
                         Semantics(liveRegion: true, child: Text(target)),
                       ],

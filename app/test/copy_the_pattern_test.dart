@@ -123,6 +123,13 @@ void main() {
       await tester.tap(find.byKey(const Key('copy-pattern-start')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      final firstTile = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byKey(const Key('pattern-block-0')),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect((firstTile.decoration! as BoxDecoration).boxShadow, isNotEmpty);
 
       // Pause and resume cleanly before tapping.
       await tester.tap(find.byKey(const Key('activity-pause')));
@@ -489,6 +496,13 @@ void main() {
         await tester.tap(start);
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.byKey(const Key('pattern-block-0')), findsOneWidget);
+        final tile = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(const Key('pattern-block-0')),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        expect((tile.decoration! as BoxDecoration).boxShadow, isNull);
         expect(
           Directionality.of(
             tester.element(find.byKey(const Key('pattern-block-0'))),

@@ -367,6 +367,7 @@ Record every decision here with its date and reason.
 | 2026-12-15 | Observe staff-directory request errors as soon as the request starts | A rejected session can close the route before its results widget subscribes |
 | 2026-12-16 | Open Safar Game Lab from Settings in debug builds | The team can try the imported games while their telemetry, comfort settings and activity contracts are reviewed for child-facing use |
 | 2026-12-16 | Apply the chosen Soft Clay direction to the playable Week 1 activities | Use artwork and motion around scored trials while preserving the established stimuli and audio flow |
+| 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -454,7 +455,7 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 16. [x] Speak This Line is playable on Day 4 and from a development preview. Attached clips support optional local transcription and manual therapist review.
 17. [x] CI uses a shared MinIO image pin and keeps the recording-related Flutter checks enabled.
 18. [x] The ten Game Lab prototypes are playable from Settings in local debug builds.
-19. [x] All five playable Week 1 activities share the Soft Clay presentation.
+19. [x] All five playable Week 1 activities use Soft Clay in their active screens and instructions.
 
 ## 14. Build log
 
@@ -472,6 +473,7 @@ Add a newest-first entry after each work session: what was built, files touched,
 
 - Added illustrated instructions for Stars, not clouds, Watch the pond, Which word?, Copy the pattern and Speak this line, plus shared clay panels, controls and result motion.
 - Preserved trial timing, stimulus and response widgets, scoring events, and the consent-checked speech flow. Calm Mode hides decorative art, and reduced motion skips the introductory animation.
+- Extended the design into active play with softened stage colors, shaded targets, raised pattern tiles, and a matching voice recorder panel. Timed cues remain still.
 
 ### 2026-12-16 (local Game Lab integration)
 

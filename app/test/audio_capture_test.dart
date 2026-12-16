@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safar/ui/activity_clay.dart';
 import 'package:safar/audio/audio_capture_service.dart';
 import 'package:safar/audio/wav_encoder.dart';
 import 'package:safar/locale_controller.dart';
@@ -203,6 +204,10 @@ void main() {
         await tester.tap(find.byKey(const Key('audio-record')));
         await harness.settle(tester);
         expect(find.byKey(const Key('audio-recording-status')), findsOneWidget);
+        final recorder = tester.widget<ClayPanel>(
+          find.byKey(const Key('audio-capture-panel')),
+        );
+        expect(recorder.tint, isNotNull);
 
         await tester.tap(find.byKey(const Key('audio-stop')));
         await harness.settle(tester);

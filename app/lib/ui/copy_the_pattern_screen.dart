@@ -435,6 +435,25 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
                         duration: animDuration,
                         decoration: BoxDecoration(
                           color: fill,
+                          gradient: prefs.calmMode
+                              ? null
+                              : LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color.lerp(fill, Colors.white, .18)!,
+                                    fill,
+                                  ],
+                                ),
+                          boxShadow: prefs.calmMode
+                              ? null
+                              : const [
+                                  BoxShadow(
+                                    color: Color(0x50584F73),
+                                    offset: Offset(0, 4),
+                                    blurRadius: 6,
+                                  ),
+                                ],
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
                             color: isLit

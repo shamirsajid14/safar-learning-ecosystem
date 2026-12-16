@@ -308,6 +308,7 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
       child: ClayPanel(
         key: const Key('audio-capture-panel'),
         padding: 14,
+        tint: const Color(0xFFEEE0FF),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

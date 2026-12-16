@@ -484,12 +484,14 @@ class _AssessmentScreenState extends State<AssessmentScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        ClayTrialIcon(
                           trial.target
                               ? Icons.set_meal_rounded
                               : Icons.eco_rounded,
                           size: 68,
-                          color: SafarColors.navy,
+                          tint: trial.target
+                              ? const Color(0xFFB95522)
+                              : const Color(0xFF36775A),
                         ),
                         const SizedBox(height: 8),
                         Semantics(
@@ -607,7 +609,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(choice.icon, size: 52, color: SafarColors.navy),
+            ClayTrialIcon(choice.icon, size: 52, tint: const Color(0xFF664C98)),
             const SizedBox(height: 10),
             Text(
               _wordLabel(l10n, choice.key),

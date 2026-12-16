@@ -114,6 +114,13 @@ class ActivityPlayShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final done = doneStatus != null;
+    final stageTint = switch (art) {
+      ActivityArt.stars => const Color(0xFFDCE6FF),
+      ActivityArt.pond => const Color(0xFFD0EFEA),
+      ActivityArt.words => const Color(0xFFEEE0FF),
+      ActivityArt.pattern => const Color(0xFFFFEDD5),
+      ActivityArt.speech => SafarColors.ivory,
+    };
     final showCard =
         done ||
         (hasUnsavedError && (!saving || showSavingSpinnerOnUnsaved)) ||
@@ -192,7 +199,11 @@ class ActivityPlayShell extends StatelessWidget {
                 appBar: AppBar(
                   backgroundColor: clayCalm(context)
                       ? SafarColors.sand
-                      : Color.lerp(SafarColors.ivory, color, .62),
+                      : Color.lerp(
+                          SafarColors.ivory,
+                          SafarColors.lavender,
+                          .65,
+                        ),
                   foregroundColor: SafarColors.navy,
                   title: Text(
                     title,
@@ -211,22 +222,34 @@ class ActivityPlayShell extends StatelessWidget {
                     const SizedBox(width: 4),
                   ],
                 ),
-                body: PageBody(
-                  children: [
-                    _OfflinePlayBanner(l10n: l10n),
-                    ClayPanel(
-                      padding: 0,
-                      child: Theme(data: SafarTheme.trial, child: playBody),
-                    ),
-                    if (showStopInPlay) ...[
-                      const SizedBox(height: 24),
-                      OutlinedButton(
-                        key: stopButtonKey,
-                        onPressed: saving ? null : onQuit,
-                        child: Text(l10n.starsStop),
+                body: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: clayCalm(context)
+                        ? null
+                        : LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [stageTint, SafarColors.ivory],
+                          ),
+                  ),
+                  child: PageBody(
+                    children: [
+                      _OfflinePlayBanner(l10n: l10n),
+                      ClayPanel(
+                        padding: 0,
+                        tint: stageTint,
+                        child: Theme(data: SafarTheme.trial, child: playBody),
                       ),
+                      if (showStopInPlay) ...[
+                        const SizedBox(height: 24),
+                        OutlinedButton(
+                          key: stopButtonKey,
+                          onPressed: saving ? null : onQuit,
+                          child: Text(l10n.starsStop),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

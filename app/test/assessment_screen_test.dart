@@ -6,6 +6,7 @@ import 'package:safar/events/event_queue.dart';
 import 'package:safar/events/event_store.dart';
 import 'package:safar/l10n/gen/app_localizations.dart';
 import 'package:safar/ui/assessment_screen.dart';
+import 'package:safar/ui/activity_clay.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
@@ -79,12 +80,14 @@ void main() {
       await tester.tap(start);
       await tester.pump();
       if (activity == watchThePond) {
+        expect(find.byType(ClayTrialIcon), findsOneWidget);
         await tester.pump(const Duration(milliseconds: 1200));
       } else {
         expect(find.byKey(const Key('word-bat')), findsNothing);
         await tester.tap(find.byKey(const Key('word-listen')));
         await tester.pumpAndSettle();
         expect(prompts, ['cat']);
+        expect(find.byType(ClayTrialIcon), findsNWidgets(2));
         await tester.tap(find.byKey(const Key('word-bat')));
       }
       for (var i = 0; i < 20 && queue.pendingCount == 0; i++) {
