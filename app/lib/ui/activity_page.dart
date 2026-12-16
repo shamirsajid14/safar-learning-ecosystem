@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'activity_clay.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
@@ -15,26 +16,41 @@ class ActivityPage extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.children,
+    this.art,
   });
 
   final String title;
   final IconData icon;
   final Color color;
   final List<Widget> children;
+  final ActivityArt? art;
 
   @override
   Widget build(BuildContext context) => ColorBlocksPage(
     title: title,
     languageSwitch: false,
     maxWidth: 580,
-    body: SafarPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SafarMark(icon, color),
-          const SizedBox(height: 16),
-          ...children,
-        ],
+    body: Builder(
+      builder: (context) => Theme(
+        data: clayControls(context),
+        child: ClayPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (art case final art? when !clayCalm(context))
+                ClayArtwork(art)
+              else
+                ClayEntrance(
+                  child: SafarMark(
+                    icon,
+                    clayCalm(context) ? SafarColors.sand : color,
+                  ),
+                ),
+              const SizedBox(height: 16),
+              ...children,
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -49,6 +65,7 @@ class ActivityPlayShell extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.instructions,
+    required this.art,
     required this.doneStatus,
     required this.ready,
     required this.paused,
@@ -72,6 +89,7 @@ class ActivityPlayShell extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String instructions;
+  final ActivityArt art;
 
   /// `'completed'`, `'quit'`, or `null` while active.
   final String? doneStatus;
@@ -120,6 +138,9 @@ class ActivityPlayShell extends StatelessWidget {
               },
               icon: done ? Icons.check_rounded : icon,
               color: color,
+              art: !done && !hasProgress && !paused && !hasUnsavedError
+                  ? art
+                  : null,
               children: [
                 if (done) ...[
                   Text(l10n.starsEffort, textAlign: TextAlign.center),
@@ -163,9 +184,16 @@ class ActivityPlayShell extends StatelessWidget {
               ],
             )
           : Theme(
-              data: SafarTheme.trial,
+              data: clayControls(context),
               child: Scaffold(
+                backgroundColor: clayCalm(context)
+                    ? SafarColors.paper
+                    : SafarColors.ivory,
                 appBar: AppBar(
+                  backgroundColor: clayCalm(context)
+                      ? SafarColors.sand
+                      : Color.lerp(SafarColors.ivory, color, .62),
+                  foregroundColor: SafarColors.navy,
                   title: Text(
                     title,
                     maxLines: 1,
@@ -174,7 +202,7 @@ class ActivityPlayShell extends StatelessWidget {
                   automaticallyImplyLeading: false,
                   actions: [
                     if (onPause != null)
-                      IconButton(
+                      IconButton.filledTonal(
                         key: const Key('activity-pause'),
                         tooltip: l10n.gamePause,
                         onPressed: saving ? null : onPause,
@@ -186,7 +214,10 @@ class ActivityPlayShell extends StatelessWidget {
                 body: PageBody(
                   children: [
                     _OfflinePlayBanner(l10n: l10n),
-                    playBody,
+                    ClayPanel(
+                      padding: 0,
+                      child: Theme(data: SafarTheme.trial, child: playBody),
+                    ),
                     if (showStopInPlay) ...[
                       const SizedBox(height: 24),
                       OutlinedButton(

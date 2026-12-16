@@ -10,6 +10,7 @@ import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'activity_clay.dart';
 import 'activity_page.dart';
 import 'safar_theme.dart';
 
@@ -323,6 +324,7 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
         title: l10n.activityCopy,
         icon: Icons.category_rounded,
         color: SafarColors.peach,
+        art: ActivityArt.pattern,
         instructions: l10n.copyPatternInstructions,
         doneStatus: _status,
         ready: _ready,

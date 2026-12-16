@@ -9,6 +9,7 @@ import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'activity_clay.dart';
 import 'activity_page.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
@@ -429,6 +430,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
       title: _isPond ? l10n.activityPond : l10n.activityWhichWord,
       icon: _isPond ? Icons.water_rounded : Icons.menu_book_rounded,
       color: _isPond ? SafarColors.mint : SafarColors.lavender,
+      art: _isPond ? ActivityArt.pond : ActivityArt.words,
       instructions: _isPond ? l10n.pondInstructions : l10n.wordInstructions,
       doneStatus: _status,
       ready: _ready,

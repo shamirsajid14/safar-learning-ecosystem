@@ -79,6 +79,7 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/week1_clay/
     - assets/which_word/
   fonts:
     - family: DM Sans

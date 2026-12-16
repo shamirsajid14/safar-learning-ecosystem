@@ -9,6 +9,7 @@ import '../api/models.dart';
 import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'activity_clay.dart';
 import 'activity_page.dart';
 import 'safar_theme.dart';
 
@@ -244,6 +245,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
         title: l10n.starsTitle,
         icon: Icons.star_rounded,
         color: SafarColors.peach,
+        art: ActivityArt.stars,
         instructions: l10n.starsInstructions,
         doneStatus: !_done ? null : (_quitRequested ? 'quit' : 'completed'),
         ready: _ready,
