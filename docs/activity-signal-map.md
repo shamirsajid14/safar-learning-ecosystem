@@ -23,6 +23,45 @@ For each activity: the event types it emits, the shape of `payload` for each, an
 
 **Status: rewritten 2026-10-19 for the adopted week-1 design** (`docs/activity-map-research.md`; decision log rows dated 2026-10-19). The research basis for every choice below is in that report. Every reliability figure, trial count and threshold is a placeholder tagged **[LIT]** (literature estimate from a different population), **[DP]** (design proposal) or **[CALC]** (illustrative calculation), until a test-retest pilot replaces it.
 
+## Baseline scope and Week 1 release review
+
+The Stars, not clouds and Watch the pond elapsed-time display uses a
+presentation-only stopwatch. It starts with play, pauses with play, and
+resets when a new player screen is opened. Scoring still uses the per-trial
+reaction clock. The optional examples for these two games and Copy the
+pattern do not emit events. Review the revised layouts, timed-game display,
+pattern input gating, and Tower motion during pilot play before collecting
+comparable baselines.
+
+Baseline extraction uses the first terminal run of each scheduled day and
+activity. Events must match its child, session, activity and payload version
+and must have arrived before the run closed. Optional re-offers are still
+available, and their events stay outside the baseline. Game Lab remains
+outside Week 1. Closing a run can report the number of permanently rejected
+events for that run, so the guardian results can explain missing evidence.
+The application keeps retrying transport failures before closing the run.
+
+Use `--dart-define=WEEK1_PILOT_ACTIVITIES=true` on a local release-mode pilot
+build to play the eleven bundled draft activities. The current Week 1
+schedule is unchanged. Before enabling these activities for general use:
+
+- Review each activity's bundled instructions, items and input accessibility
+  in English, Urdu and Roman Urdu. Check the two sets for each repeat.
+- The pilot uses English spoken prompts in Which Word?, Story and Questions,
+  and Follow Instructions alongside the localized interface. The guardian
+  report identifies the language and explains the effect of the child's
+  English familiarity on interpretation. Review alternate recordings and
+  item difficulty before introducing an Urdu spoken bank.
+- Review the social scenes emitted as `local-<context_type>` and allow more
+  than one reasonable response where appropriate. Publish a reviewed rubric
+  with the corresponding item version before adding a social score.
+- Review the six `local-about-0` through `local-about-5` choices for bias.
+  Seeking help, resting and playing alone can be appropriate choices. Keep
+  the activity unscored until its items and keys have been approved.
+- Keep Speak This Line, Name the Picture and Retell the Story capture-only
+  for the initial baseline. The report counts confirmed attachments and
+  labels missing or declined recordings separately from skill results.
+
 ## When scores are recomputed
 
 `POST /children/{id}/score` and completion of the last outstanding Week 1 day both run the same pipeline (`app/scoring/pipeline.py`):
@@ -121,7 +160,7 @@ Scoring decides which format an event uses from the payload's shape, not from th
 
 The schedule contains 16 distinct keys. Tower accounts for two of them. The table shows current event versions. The activity sections below give payload shapes and retained legacy behavior. Catalog-only entries have no published content version or confirmed content locale keys. The five games marked playable have Flutter players.
 
-The full schedule can also be tested using a Flutter debug build with `--dart-define=WEEK1_LOCAL_ACTIVITIES=true`. Catalog-only entries use bundled draft content in that build. Story and instruction audio is bundled in English. Naming and retell reuse the consent-checked attachment flow. Naming sends the capture reference per item and leaves onset latency absent because the player does not measure when speech starts. The Tower cards run as two consecutive activities, each with its own run ID. The local social and self-perception item IDs have no scoring rubric or confidence key.
+The full schedule can be played in a pilot build with `--dart-define=WEEK1_PILOT_ACTIVITIES=true`. The older `WEEK1_LOCAL_ACTIVITIES` switch remains available in debug builds. Catalog-only entries use bundled draft content in that build. Story and instruction audio is bundled in English. Naming and retell reuse the consent-checked attachment flow. Naming sends the capture reference per item and leaves onset latency absent because the player does not measure when speech starts. With recording available, a child may skip an individual picture and keep playing. This uses an empty `skip` with the deterministic `name_the_picture:skip-<item_id>` UUIDv5 label under that run ID; the separate whole-activity skip still closes the run. The Tower cards run as two consecutive activities, each with its own run ID. The local social and self-perception item IDs have no scoring rubric or confidence key.
 
 | Activity | Event version | Content version and availability | Locale keys | Event types and media |
 |---|---|---|---|---|
@@ -280,10 +319,10 @@ Persistence after a setback, inside the tower mini-game, three setbacks (days 3,
 |---|---|---|
 | `retry` | `{"setback_id": str, "time_to_retry_ms": int}` | `self_confidence` (facet: persistence after difficulty) |
 | `quit` / `skip` | `{"setback_id": str}` ("do something else") | `self_confidence` |
-| `tap` (debug player) | `{"action": "place_block", "setback_id": str}` or `{"action": "rebuild"}` | Run recovery |
+| `tap` (debug player) | `{"action": "place_block", "setback_id": str}` or `{"action": "rebuild"}`. Leaving outside the setback choice records `left_before_setback` or `left_after_setback` as the action. | Run recovery |
 
 - **Score:** the persistence index, 100 × setbacks followed by at least one retry ÷ setbacks. Retries are counted up to 3 per setback.
-- **"Do something else"** is a comfort signal and is rewarded the same as a retry. Events without a `setback_id` (v1) each count as their own setback.
+- **"Do something else"** is a comfort signal and is rewarded the same as a retry. From v1.1, only events with a nonempty `setback_id` feed this score. A pre-play skip from Today still completes the slot and contributes no confidence evidence. Legacy v1 events keep their original scoring.
 - **Confidence:** r₀ .5 at n₀ 3 setbacks [DP], cap .7.
 - **Low mood:** the existing scorer counts setbacks at half weight when the session starts at mood −1 or −2 [DP]. It uses the weights in the persistence ratio and the effective sample size for confidence.
 - **Calm mode (pending):** the payload is defined under [`sensory_setup`](#sensory_setup--context-never-scored). Before changing persistence scoring, approve the calm-mode weight, whether it affects the ratio and confidence, and how it combines with the existing low-mood weight. Also decide how to associate a change with a setback, when the state resets, and how older events with no recorded setting should contribute.

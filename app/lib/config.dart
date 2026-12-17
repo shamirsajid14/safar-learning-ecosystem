@@ -28,5 +28,6 @@ class AppConfig {
   static bool get showDevCode => kDebugMode;
 
   static const localWeek1Activities =
-      kDebugMode && bool.fromEnvironment('WEEK1_LOCAL_ACTIVITIES');
+      bool.fromEnvironment('WEEK1_PILOT_ACTIVITIES') ||
+      (kDebugMode && bool.fromEnvironment('WEEK1_LOCAL_ACTIVITIES'));
 }

@@ -40,6 +40,22 @@ def test_v1_events_without_setback_id_count_as_their_own_setback() -> None:
     assert score_oops_try_again(events, child_id)[0].score == 75.0
 
 
+def test_current_preplay_skip_leaves_no_score_and_real_setbacks_still_count() -> None:
+    child_id = uuid.uuid4()
+    preplay = make_event(child_id, "oops_try_again", "skip", {})
+    retried = make_event(child_id, "oops_try_again", "retry", {"setback_id": "tower-3"})
+    moved_on = make_event(child_id, "oops_try_again", "skip", {"setback_id": "tower-5"})
+    events = [preplay, retried, moved_on]
+    for event in events:
+        event.activity_version = "1.1.0"
+
+    assert score_oops_try_again([preplay], child_id) == []
+    score = score_oops_try_again(events, child_id)[0]
+    assert score.score == 50.0
+    assert score.evidence["n_setbacks"] == 2
+    assert score.evidence["event_ids"] == [str(retried.event_id), str(moved_on.event_id)]
+
+
 def test_setbacks_on_low_mood_days_count_half() -> None:
     child_id = uuid.uuid4()
     calm_day, low_day = uuid.uuid4(), uuid.uuid4()

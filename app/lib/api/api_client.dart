@@ -327,6 +327,13 @@ class ApiClient {
         ),
       );
 
+  Future<Week1Results> week1Results(String childId) async =>
+      Week1Results.fromJson(
+        await _authed(
+          (o) => _dio.get('/children/$childId/week1-results', options: o),
+        ),
+      );
+
   Future<TodaySchedule> today(String childId) async => TodaySchedule.fromJson(
     await _authed((o) => _dio.get('/children/$childId/today', options: o)),
   );
@@ -935,11 +942,19 @@ class ApiClient {
       id as String,
   ];
 
-  Future<void> endRun(String runId, String status) async {
+  Future<void> endRun(
+    String runId,
+    String status, {
+    int week1RejectedEvents = 0,
+  }) async {
     await _authed(
       (o) => _dio.patch(
         '/activity-runs/$runId',
-        data: {'status': status},
+        data: {
+          'status': status,
+          if (week1RejectedEvents > 0)
+            'week1_rejected_events': week1RejectedEvents,
+        },
         options: o,
       ),
     );

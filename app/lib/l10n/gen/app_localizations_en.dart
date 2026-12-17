@@ -2261,4 +2261,182 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speechRatingUnable => 'Unable to rate';
+
+  @override
+  String get week1ResultsTitle => 'Week 1 results';
+
+  @override
+  String get week1ResultsUnavailable => 'Activity results could not load.';
+
+  @override
+  String get week1ResultsPartial =>
+      'Week 1 is complete. Some evidence is missing from these results.';
+
+  @override
+  String get week1ResultsActivities => 'See activity evidence';
+
+  @override
+  String get week1SkillAttention => 'Sustained attention';
+
+  @override
+  String get week1SkillInhibition => 'Pausing before responding';
+
+  @override
+  String get week1SkillMemory => 'Working memory';
+
+  @override
+  String get week1SkillListening => 'Listening comprehension';
+
+  @override
+  String get week1SkillReading => 'Reading comprehension';
+
+  @override
+  String get week1SkillPerception => 'Hearing sound differences';
+
+  @override
+  String get week1SkillEmotion => 'Recognizing emotions';
+
+  @override
+  String get week1SkillSocial => 'Solving social situations';
+
+  @override
+  String get week1SkillConfidence => 'Confidence during play';
+
+  @override
+  String week1ResultScore(int score, int count) {
+    return '$score out of 100 · Evidence items used: $count';
+  }
+
+  @override
+  String week1ResultMissingEvents(int count) {
+    return 'Evidence items not received: $count';
+  }
+
+  @override
+  String get week1ResultNoScore => 'No score available';
+
+  @override
+  String get week1ResultSkipped => 'Skipped';
+
+  @override
+  String get week1ResultStopped => 'Stopped early';
+
+  @override
+  String get week1ResultComfort => 'Comfort check complete';
+
+  @override
+  String week1ResultRecordings(int count) {
+    return 'Recordings saved: $count. No speech score.';
+  }
+
+  @override
+  String get week1ResultNoPermission => 'Recording permission was off.';
+
+  @override
+  String get week1ResultNoRecording => 'No recording saved.';
+
+  @override
+  String get week1ResultReadingGate =>
+      'Reading check done. Passage comprehension was left unscored.';
+
+  @override
+  String get week1ResultUnscored => 'This activity is not scored yet.';
+
+  @override
+  String week1ResultResponses(int count) {
+    return 'Responses saved: $count';
+  }
+
+  @override
+  String get week1ResultEvidenceSaved => 'Activity evidence saved.';
+
+  @override
+  String get week1EnglishAudio =>
+      'The spoken words in this activity are in English.';
+
+  @override
+  String get week1ResultsWaitingForSync =>
+      'A Day 7 activity is saved on this device. Results will be ready after Day 7 finishes syncing.';
+
+  @override
+  String get week1ResultsEnglishContext =>
+      'Some listening activities used English recordings. Interpret their results in the context of how familiar the child is with English.';
+
+  @override
+  String get week1ResultEnglishPrompts => 'Spoken prompts were in English.';
+
+  @override
+  String get week1ResultNoRun =>
+      'No finished activity was recorded for this day.';
+
+  @override
+  String get week1ResultInsufficient =>
+      'Too little usable evidence was saved for a result.';
+
+  @override
+  String get week1ComfortIntro =>
+      'Choose settings that feel comfortable. You can change them again later.';
+
+  @override
+  String get week1SkipPicture => 'Skip this picture';
+
+  @override
+  String week1ElapsedTime(String time) {
+    return 'Elapsed time $time';
+  }
+
+  @override
+  String week1RoundProgress(int done, int total) {
+    return '$done of $total finished';
+  }
+
+  @override
+  String get week1PracticeExample => 'Try a quick example';
+
+  @override
+  String get week1PracticeTryAgain => 'Try another choice.';
+
+  @override
+  String get week1PracticeDone =>
+      'Example complete. Start whenever you are ready.';
+
+  @override
+  String get week1StarsExample =>
+      'Tap the star here. During the game, let the clouds pass.';
+
+  @override
+  String get week1PondExample =>
+      'Tap the fish here. During the game, let the leaves pass.';
+
+  @override
+  String get week1CopyExample =>
+      'In this example, tap the circle, then the star. In the game, watch the blocks first.';
+
+  @override
+  String get week1PracticeCircle => 'Circle';
+
+  @override
+  String get week1PracticeSquare => 'Square';
+
+  @override
+  String week1ResumeStep(int step) {
+    return 'Continue at step $step.';
+  }
+
+  @override
+  String week1ResumePicture(int picture) {
+    return 'Continue from picture $picture.';
+  }
+
+  @override
+  String get week1ListeningPlaying => 'Audio is playing.';
+
+  @override
+  String get week1ListeningReady => 'Ready for your answer.';
+
+  @override
+  String get week1ListeningStart => 'Listen before answering.';
+
+  @override
+  String get week1ChoiceSaved => 'Choice saved.';
 }

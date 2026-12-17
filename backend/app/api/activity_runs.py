@@ -194,6 +194,9 @@ def update_activity_run(
                     status_code=409, detail="assigned practice responses are incomplete"
                 )
 
+    if payload.week1_rejected_events and run.day_index is None:
+        raise HTTPException(status_code=422, detail="missing evidence only applies to Week 1")
+
     if run.status == payload.status:
         # Same terminal status as already recorded: a retried PATCH from an offline
         # client, not a new event. No-op rather than pushing ended_at forward again.
@@ -214,10 +217,15 @@ def update_activity_run(
         db.execute(
             update(ActivityRun)
             .where(ActivityRun.id == run_id, ActivityRun.status == "started")
-            .values(status=payload.status, ended_at=datetime.now(UTC))
+            .values(
+                status=payload.status,
+                ended_at=datetime.now(UTC),
+                week1_rejected_events=payload.week1_rejected_events,
+            )
         ),
     )
-    db.commit()
+    if run.day_index is None:
+        db.commit()
     db.refresh(run)
 
     if result.rowcount == 0:

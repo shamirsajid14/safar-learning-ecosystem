@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.sessions import WEEK1_DAYS
 from app.schemas.events import REGISTERED_ACTIVITIES
@@ -62,6 +62,7 @@ class ActivityRunCreateIn(BaseModel):
 
 class ActivityRunUpdateIn(BaseModel):
     status: ActivityRunTerminalStatus
+    week1_rejected_events: int = Field(default=0, ge=0, le=2_147_483_647)
 
 
 class ActivityRunOut(BaseModel):

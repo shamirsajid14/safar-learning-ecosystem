@@ -12,6 +12,7 @@ abstract interface class EventStorage {
   Future<void> park(String eventId, String reason);
   Future<void> recordFailedAttempt(Iterable<String> eventIds, String reason);
   Future<int> count(String status);
+  Future<int> parkedCountForRun(String runId);
   Future<int> attemptsFor(String eventId);
 }
 
@@ -156,6 +157,20 @@ class EventStore implements EventStorage {
       [status],
     );
     return result.first['n'] as int;
+  }
+
+  @override
+  Future<int> parkedCountForRun(String runId) async {
+    final rows = await _db.query(
+      _table,
+      columns: ['body'],
+      where: 'status = ?',
+      whereArgs: [statusParked],
+    );
+    return rows.where((row) {
+      final body = jsonDecode(row['body'] as String) as Map<String, dynamic>;
+      return body['activity_run_id'] == runId;
+    }).length;
   }
 
   @override

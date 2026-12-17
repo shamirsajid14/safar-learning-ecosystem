@@ -10,25 +10,41 @@ import 'game_launcher.dart';
 /// width (with margins) in portrait or on a phone, and scrollable so the keyboard
 /// never hides the button.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children});
+  const PageBody({
+    super.key,
+    required this.children,
+    this.maxWidth = 560,
+    this.activityLayout = false,
+  });
 
   final List<Widget> children;
+  final double maxWidth;
+  final bool activityLayout;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = activityLayout && constraints.maxWidth < 480;
+          return Align(
+            alignment: activityLayout ? Alignment.topCenter : Alignment.center,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 12 : 24,
+                vertical: activityLayout ? 12 : 32,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

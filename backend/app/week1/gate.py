@@ -56,6 +56,7 @@ def try_complete_day(db: Session, child_id: uuid.UUID, day_index: int) -> bool:
             .where(
                 ChildSession.child_id == child_id,
                 ActivityRun.day_index == day_index,
+                ActivityRun.assignment_id.is_(None),
                 ActivityRun.status.in_(TERMINAL_STATUSES),
             )
             .distinct()

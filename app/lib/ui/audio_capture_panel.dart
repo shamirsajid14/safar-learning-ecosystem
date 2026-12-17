@@ -43,6 +43,7 @@ class AudioCapturePanel extends StatefulWidget {
     required this.promptText,
     required this.onAttached,
     required this.onSkipped,
+    this.onSkipItem,
     this.activityRunId,
     this.ensureActivityRunId,
     this.initialConsentActive,
@@ -55,6 +56,7 @@ class AudioCapturePanel extends StatefulWidget {
   final String promptText;
   final ValueChanged<MediaAttachment> onAttached;
   final VoidCallback onSkipped;
+  final VoidCallback? onSkipItem;
   final String? activityRunId;
   final Future<String> Function()? ensureActivityRunId;
   final bool? initialConsentActive;
@@ -305,9 +307,11 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
     }
   }
 
-  Future<void> _skip() async {
+  Future<void> _skip({bool itemOnly = false}) async {
+    if (_starting || _stopping || _stage == _CaptureStage.uploading) return;
     await _discardCurrentClip();
-    if (mounted) widget.onSkipped();
+    if (!mounted) return;
+    (itemOnly ? widget.onSkipItem ?? widget.onSkipped : widget.onSkipped)();
   }
 
   Future<void> _copyStorageKey(String key) async {
@@ -500,10 +504,25 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
               ],
               if (_stage != _CaptureStage.uploading) ...[
                 const SizedBox(height: 8),
+                if (widget.onSkipItem != null &&
+                    (_stage == _CaptureStage.ready ||
+                        _stage == _CaptureStage.recorded ||
+                        _stage == _CaptureStage.uploadFailed))
+                  TextButton(
+                    key: const Key('audio-skip-item'),
+                    onPressed: _starting || _stopping
+                        ? null
+                        : () => _skip(itemOnly: true),
+                    child: Text(l10n.week1SkipPicture),
+                  ),
                 TextButton(
                   key: const Key('audio-skip'),
                   onPressed: _skip,
-                  child: Text(l10n.audioSkipNeutral),
+                  child: Text(
+                    widget.onSkipItem == null
+                        ? l10n.audioSkipNeutral
+                        : l10n.starsStop,
+                  ),
                 ),
               ],
             ],

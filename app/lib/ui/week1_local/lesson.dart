@@ -83,9 +83,9 @@ Lesson emotionLesson(int day) {
       : const [0, 2, 1, 3, 2, 0, 3, 1, 2, 1, 0, 3, 1, 3, 0];
   return (
     instructions: copy(
-      'Look at each face, then choose how the person feels.',
-      'چہرہ دیکھیں، پھر اس کا احساس چنیں۔',
-      'Chehra dekhein, phir us ka ehsaas chunein.',
+      'Look at the face and choose the feeling it seems to show.',
+      'چہرہ دیکھیں اور چنیں کہ اس پر کون سا احساس نظر آتا ہے۔',
+      'Chehra dekhein aur chunein ke us par kaunsa ehsaas nazar aata hai.',
     ),
     art: ActivityArt.words,
     icon: Icons.face_rounded,
@@ -353,9 +353,9 @@ const instructionOrder = [
 
 Lesson instructionsLesson() => (
   instructions: copy(
-    'Listen in English. Tap the shapes in the order you hear them.',
-    'انگریزی میں سنیں۔ شکلوں کو اسی ترتیب سے دبائیں۔',
-    'Angrezi mein sunein. Shaklein usi tarteeb se dabayein.',
+    'Listen in English. Tap the shapes in the order you hear. A shape can come up twice.',
+    'انگریزی میں سنیں۔ شکلوں کو سنی ہوئی ترتیب میں دبائیں۔ ایک شکل دو بار آ سکتی ہے۔',
+    'Angrezi mein sunein. Shaklein suni hui tarteeb mein dabayein. Aik shakal do baar aa sakti hai.',
   ),
   art: ActivityArt.pattern,
   icon: Icons.hearing_rounded,
@@ -481,9 +481,9 @@ Lesson towerLesson(int day, bool setback) {
             Step(
               id: 'setback-$day',
               prompt: copy(
-                'The blocks tumbled! What now?',
-                'بلاک گر گئے! اب کیا کریں؟',
-                'Block gir gaye! Ab kya karein?',
+                'The blocks fell. Would you like to try again or move on?',
+                'بلاک گر گئے۔ دوبارہ کوشش کریں گے یا آگے بڑھیں گے؟',
+                'Block gir gaye. Dobara koshish karein ge ya aagay barhein ge?',
               ),
               choices: [tryChoice, differentChoice],
               icon: Icons.view_comfy_rounded,
@@ -514,9 +514,9 @@ Lesson towerLesson(int day, bool setback) {
               Step(
                 id: 'round-$index',
                 prompt: copy(
-                  'Which base will hold the blocks?',
-                  'کون سی بنیاد بلاکوں کو سنبھالے گی؟',
-                  'Kaun si bunyaad blockon ko sambhalay gi?',
+                  'Which base gives the blocks the most room?',
+                  'کس بنیاد پر بلاک رکھنے کی سب سے زیادہ جگہ ہے؟',
+                  'Kis bunyaad par block rakhnay ki sab se zyada jagah hai?',
                 ),
                 scene: level.label,
                 choices: List.generate(
@@ -541,9 +541,9 @@ Step _towerDoor(List<Choice> levels, int round, int index) {
   return Step(
     id: 'door-$index',
     prompt: copy(
-      'Which door would you try next?',
-      'اب کون سا دروازہ چنیں گے؟',
-      'Ab kaun sa darwaza chunein ge?',
+      'Pick the door you would like to try next.',
+      'وہ دروازہ چنیں جسے آپ اگلی بار آزمانا چاہیں۔',
+      'Woh darwaza chunein jisay aap agli baar aazmana chahein.',
     ),
     choices: choices,
     icon: Icons.door_front_door_rounded,
@@ -634,9 +634,9 @@ Lesson socialLesson() {
   ];
   return (
     instructions: copy(
-      'Look at each scene and choose what you might do.',
-      'ہر منظر دیکھیں اور اپنا انتخاب کریں۔',
-      'Har manzar dekhein aur apna intekhab karein.',
+      'Think about each scene. Choose what you might do. More than one choice can make sense.',
+      'ہر منظر کے بارے میں سوچیں اور بتائیں کہ آپ کیا کریں گے۔ ایک سے زیادہ جواب مناسب ہو سکتے ہیں۔',
+      'Har manzar ke baare mein sochein aur batayein ke aap kya karein ge. Aik se zyada jawab munasib ho saktay hain.',
     ),
     art: ActivityArt.words,
     icon: Icons.groups_rounded,
@@ -723,9 +723,9 @@ final aboutPairs = [
 
 Lesson aboutLesson() => (
   instructions: copy(
-    'Choose the picture that feels more like you today.',
-    'وہ تصویر چنیں جو آج آپ جیسی لگے۔',
-    'Woh tasveer chunein jo aaj aap jaisi lagay.',
+    'Choose what you would prefer today. Either choice is okay.',
+    'چنیں کہ آج آپ کیا کرنا پسند کریں گے۔ دونوں انتخاب درست ہیں۔',
+    'Chunein ke aaj aap kya karna pasand karein ge. Dono intekhab theek hain.',
   ),
   art: ActivityArt.words,
   icon: Icons.favorite_rounded,
@@ -812,9 +812,9 @@ Lesson readingLesson() {
   ];
   return (
     instructions: copy(
-      'Start with some short reading. You can stop whenever you like.',
-      'مختصر پڑھائی سے شروع کریں۔ جب چاہیں رک سکتے ہیں۔',
-      'Mukhtasar parhai se shuru karein. Jab chahein ruk saktay hain.',
+      'Start with a letter, a word, and a sentence. Then read a short story if it is your next step.',
+      'پہلے ایک حرف، ایک لفظ اور ایک جملہ پڑھیں۔ اگر اگلا مرحلہ آئے تو ایک مختصر کہانی پڑھیں۔',
+      'Pehle aik harf, aik lafz aur aik jumla parhein. Agar agla marhala aaye to aik mukhtasar kahani parhein.',
     ),
     art: ActivityArt.words,
     icon: Icons.menu_book_rounded,

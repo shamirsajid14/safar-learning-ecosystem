@@ -325,6 +325,26 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 Record every decision here with its date and reason.
 
+- 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
+  clouds and Watch the pond pause it with play. Their optional examples and
+  Copy the pattern's example run without recording events. Assess revised
+  timing presentation, layout and Tower motion in the local pilot before
+  approving these changes for comparable baseline collection.
+
+- 2026-12-17: Name the Picture allows an individual picture to be skipped
+  without ending the run. Its empty skip event carries a stable per-picture
+  UUID for resume. The parent still sees only attachment counts for speech.
+
+- 2026-12-17: The baseline uses the first finished run of each scheduled Week 1
+  slot. Optional re-offers and later play stay outside the baseline so they do
+  not change what the scheduled sessions measured.
+- 2026-12-17: Rejected events are reported against their run. A permanent
+  rejection does not prevent a child from finishing the week. Draft content
+  is available through an explicit pilot build switch while review is pending.
+- 2026-12-17: Use the existing English audio during the pilot. Show prompt
+  language in results so families can interpret listening evidence with
+  the child's familiarity with English in mind.
+
 The December 17 merge keeps both Game Lab entry points. The host app retains its Android shared-preferences version constraint to preserve the native build setup used by the local APK.
 
 | Date | Decision | Why |
@@ -439,6 +459,17 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+The 11 bundled pilot drafts have had an engineering review. The
+[25-slot final QA checklist](docs/week1-final-qa-checklist.md) is ready.
+The previous Week 1 play path and Tower skip fix passed Chrome verification.
+The subsequent local presentation changes are implemented and await a play
+check on Chrome and Android. Content-team sign-off remains open.
+
+Week 1 now has a guardian results breakdown and a release-mode pilot switch
+for all bundled draft activities. The pilot keeps English listening clips
+with Urdu and Roman Urdu interface text. Final content approval and the
+end-to-end checks remain open.
+
 The local integration branch includes the post-Week 1 practice games and the Settings debug demo. Verification of the merged app is pending.
 
 Game Lab’s ten games are available on the integration branch through Today’s
@@ -471,6 +502,72 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-17 (local Week 1 game presentation)
+
+- Added elapsed time, progress, and optional examples for Stars, not clouds
+  and Watch the pond. Added a separate unscored Copy the pattern example,
+  clearer watch and response phases, and input gating between patterns.
+- Added responsive choice layouts, keyboard input for Watch the pond,
+  Tower motion with a static reduced-motion presentation, and listening,
+  picture, resume, and sync cues.
+- Scoring, trial timing constants, English listening clips, and capture-only
+  speech remain as before. What Would You Do? and About Me remain unscored.
+  No tests were run for this change.
+
+### 2026-12-17 (Tower skip scoring fix)
+
+- Modern Tower persistence events need a setback ID to count toward the
+  confidence score. Pre-play Today skips still advance Week 1. Scoring for
+  actual setbacks and historical v1 payloads stays the same.
+- Retested in local Chrome using two fresh learners. Three pre-play skips
+  produced no confidence score. One retry and one move-on at real setbacks
+  produced 50/100 from two evidence items despite a third pre-play skip.
+- Existing baselines were left untouched. Added a scorer regression case
+  for the later backend test suite. No Android or backend test suite ran.
+
+### 2026-12-17 (Chrome Week 1 final QA)
+
+- Completed all 25 scheduled slots using the local Chrome pilot. Confirmed the
+  Day 7 report, eight score/evidence pairs, 17 synthetic audio attachments, and
+  the offline-to-online plan unlock.
+- Captured one open defect. Three pre-play Tower skips produced a confidence
+  baseline of 0/100 despite no setback being played. See the
+  [final QA checklist](docs/week1-final-qa-checklist.md) for the reproduction.
+- Verified no-consent, reading-gate, app-resume, rejected-event, and practice
+  isolation cases. Android was outside this pass. Product code and thresholds
+  were unchanged during QA.
+
+### 2026-12-17 (Week 1 draft activity review and final QA checklist)
+
+- Reviewed the 11 bundled drafts. Clarified child-facing prompts, corrected
+  story replay recovery, and improved skip and exit handling in comfort and
+  capture activities.
+- Added a per-picture naming skip and clearer naming and retell cues. Kept the
+  scoring rules, schedule, English audio, and capture-only speech unchanged.
+  What Would You Do? and About Me remain unscored.
+- Wrote the [25-slot QA checklist](docs/week1-final-qa-checklist.md) for Chrome
+  and Android. Final execution and content-team sign-off remain open.
+
+
+### 2026-12-17 (English listening prompts and Day 7 evidence)
+
+- Kept the existing English clips for the Week 1 pilot and displayed
+  their language and interpretation context in guardian results.
+- Distinguished waiting for Day 7 sync from a completed Week 1 report
+  with missing runs or insufficient accepted evidence.
+- Kept the draft rubric activities playable and unscored. Speech activities
+  remain capture-only. No tests were run.
+
+### 2026-12-17 (Week 1 baseline and guardian results)
+
+- Filtered baseline evidence by scheduled run, session, activity version and
+  arrival before run closure. Kept offline and rejected evidence distinct.
+- Persisted per-run rejected event counts and added a guardian results API
+  and progress breakdown with localized skill and activity statuses.
+- Added the release-mode `WEEK1_PILOT_ACTIVITIES` switch. Final content,
+  Urdu spoken prompts and the social and self-perception scoring reviews
+  remain open. App and backend tests are reserved for the final QA pass.
 
 ### 2026-12-17 (merge Game Lab practice)
 

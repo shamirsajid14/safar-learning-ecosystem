@@ -262,6 +262,64 @@ class Week1Progress {
   );
 }
 
+class Week1Results {
+  const Week1Results(this.activities, this.skills);
+
+  final List<Week1ActivityResult> activities;
+  final List<Week1SkillResult> skills;
+
+  factory Week1Results.fromJson(Map<String, dynamic> json) => Week1Results(
+    [
+      for (final row in json['activities'] as List)
+        Week1ActivityResult(
+          row['day_index'] as int,
+          row['activity'] as String,
+          row['status'] as String,
+          row['responses'] as int,
+          row['recordings'] as int,
+          row['rejected_events'] as int,
+          promptLocale: row['prompt_locale'] as String?,
+        ),
+    ],
+    [
+      for (final row in json['skills'] as List)
+        Week1SkillResult(
+          row['dimension'] as String,
+          (row['score'] as num).toDouble(),
+          row['evidence_count'] as int,
+        ),
+    ],
+  );
+}
+
+class Week1ActivityResult {
+  const Week1ActivityResult(
+    this.day,
+    this.activity,
+    this.status,
+    this.responses,
+    this.recordings,
+    this.rejectedEvents, {
+    this.promptLocale,
+  });
+
+  final int day;
+  final String activity;
+  final String status;
+  final int responses;
+  final int recordings;
+  final int rejectedEvents;
+  final String? promptLocale;
+}
+
+class Week1SkillResult {
+  const Week1SkillResult(this.dimension, this.score, this.evidenceCount);
+
+  final String dimension;
+  final double score;
+  final int evidenceCount;
+}
+
 class TodaySchedule {
   const TodaySchedule(
     this.phase,

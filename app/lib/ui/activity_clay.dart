@@ -83,7 +83,7 @@ class ClayEntrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context) || clayCalm(context)) {
+    if (clayReduceMotion(context)) {
       return child;
     }
     return TweenAnimationBuilder<double>(
@@ -99,6 +99,11 @@ class ClayEntrance extends StatelessWidget {
 bool clayCalm(BuildContext context) =>
     ServicesScope.maybeOf(context)?.comfort.prefs.calmMode ?? false;
 
+bool clayReduceMotion(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ||
+    clayCalm(context) ||
+    (ServicesScope.maybeOf(context)?.comfort.prefs.reducedMotion ?? false);
+
 ThemeData clayControls(BuildContext context) {
   final theme = Theme.of(context);
   final calm = clayCalm(context);
@@ -106,7 +111,7 @@ ThemeData clayControls(BuildContext context) {
   return theme.copyWith(
     filledButtonTheme: FilledButtonThemeData(
       style: filled.copyWith(
-        animationDuration: calm || MediaQuery.disableAnimationsOf(context)
+        animationDuration: clayReduceMotion(context)
             ? Duration.zero
             : const Duration(milliseconds: 140),
         backgroundColor: WidgetStateProperty.resolveWith((states) {

@@ -8,6 +8,7 @@ import '../../comfort_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../activity_clay.dart';
 import '../activity_page.dart';
+import '../activity_play_details.dart';
 import '../audio_capture_panel.dart';
 import '../color_blocks_page.dart';
 import '../common.dart';
@@ -75,79 +76,87 @@ class _LocalComfortActivityState extends State<LocalComfortActivity> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ActivityPage(
-      title: l10n.activitySensory,
-      icon: Icons.tune_rounded,
-      color: SafarColors.mint,
-      children: [
-        for (final setting in [
-          (
-            l10n.comfortCalmMode,
-            l10n.comfortCalmModeHelp,
-            _preferences.calmMode,
-            (bool value) => _preferences.copyWith(calmMode: value),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) unawaited(_finish(skip: true));
+      },
+      child: ActivityPage(
+        title: l10n.activitySensory,
+        icon: Icons.tune_rounded,
+        color: SafarColors.mint,
+        children: [
+          Text(l10n.week1ComfortIntro, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          for (final setting in [
+            (
+              l10n.comfortCalmMode,
+              l10n.comfortCalmModeHelp,
+              _preferences.calmMode,
+              (bool value) => _preferences.copyWith(calmMode: value),
+            ),
+            (
+              l10n.comfortReducedMotion,
+              l10n.comfortReducedMotionHelp,
+              _preferences.reducedMotion,
+              (bool value) => _preferences.copyWith(reducedMotion: value),
+            ),
+            (
+              l10n.comfortLargeText,
+              l10n.comfortLargeTextHelp,
+              _preferences.largeText,
+              (bool value) => _preferences.copyWith(largeText: value),
+            ),
+            (
+              l10n.comfortSound,
+              l10n.comfortSoundHelp,
+              _preferences.soundEnabled,
+              (bool value) => _preferences.copyWith(soundEnabled: value),
+            ),
+          ])
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(setting.$1),
+              subtitle: Text(setting.$2),
+              value: setting.$3,
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _preferences = setting.$4(value)),
+            ),
+          if (_failed) SafarNotice(l10n.starsStorageError, error: true),
+          const SizedBox(height: 12),
+          BigButton(
+            key: const Key('local-comfort-done'),
+            label: l10n.todayDone,
+            busy: _busy,
+            onPressed: _finish,
           ),
-          (
-            l10n.comfortReducedMotion,
-            l10n.comfortReducedMotionHelp,
-            _preferences.reducedMotion,
-            (bool value) => _preferences.copyWith(reducedMotion: value),
+          TextButton(
+            onPressed: _busy ? null : () => _finish(skip: true),
+            child: Text(l10n.todaySkip),
           ),
-          (
-            l10n.comfortLargeText,
-            l10n.comfortLargeTextHelp,
-            _preferences.largeText,
-            (bool value) => _preferences.copyWith(largeText: value),
-          ),
-          (
-            l10n.comfortSound,
-            l10n.comfortSoundHelp,
-            _preferences.soundEnabled,
-            (bool value) => _preferences.copyWith(soundEnabled: value),
-          ),
-        ])
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(setting.$1),
-            subtitle: Text(setting.$2),
-            value: setting.$3,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _preferences = setting.$4(value)),
-          ),
-        if (_failed) SafarNotice(l10n.starsStorageError, error: true),
-        const SizedBox(height: 12),
-        BigButton(
-          key: const Key('local-comfort-done'),
-          label: l10n.todayDone,
-          busy: _busy,
-          onPressed: _finish,
-        ),
-        TextButton(
-          onPressed: _busy ? null : () => _finish(skip: true),
-          child: Text(l10n.todaySkip),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-const _naming = <(String, IconData)>[
-  ('cat', Icons.pets_rounded),
+const _naming = <(String, Object)>[
+  ('cat', '🐈'),
   ('sun', Icons.wb_sunny_rounded),
   ('ball', Icons.sports_soccer_rounded),
   ('tree', Icons.park_rounded),
   ('book', Icons.menu_book_rounded),
   ('bus', Icons.directions_bus_rounded),
-  ('fish', Icons.set_meal_rounded),
+  ('fish', '🐟'),
   ('star', Icons.star_rounded),
-  ('apple', Icons.apple),
+  ('apple', '🍎'),
   ('house', Icons.home_rounded),
   ('flower', Icons.local_florist_rounded),
   ('key', Icons.key_rounded),
   ('boat', Icons.directions_boat_rounded),
   ('cup', Icons.local_cafe_rounded),
-  ('shoe', Icons.ice_skating_rounded),
+  ('shoe', '👟'),
 ];
 
 final _retell = [
@@ -208,6 +217,7 @@ class LocalRecordingActivity extends StatefulWidget {
 
 class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
   int _index = 0;
+  int? _resumedIndex;
   bool _busy = false;
   bool _error = false;
   MediaAttachment? _attachment;
@@ -220,12 +230,14 @@ class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
   @override
   void initState() {
     super.initState();
-    while (_index < _total && _run.saved('clip-$_item')) {
+    while (_index < _total &&
+        (_run.saved('clip-$_item') || _run.saved('skip-$_item'))) {
       _index++;
     }
+    if (_index > 0 && _index < _total) _resumedIndex = _index;
   }
 
-  Future<void> _continue() async {
+  Future<void> _continue({bool leave = false}) async {
     final attachment = _attachment;
     if (_busy || attachment == null) return;
     setState(() {
@@ -244,12 +256,35 @@ class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
         _busy = false;
         _index++;
       });
+      if (leave && mounted) {
+        if (_index >= _total) {
+          Navigator.of(context).pop('completed');
+        } else {
+          await _skip();
+        }
+      }
     } on Exception {
       if (mounted)
         setState(() {
           _error = true;
           _busy = false;
         });
+    }
+  }
+
+  Future<void> _skipPicture() async {
+    if (_isRetell || _busy || _index >= _total || _attachment != null) return;
+    setState(() {
+      _busy = true;
+      _error = false;
+    });
+    try {
+      await _run.record('skip-$_item', 'skip');
+      if (mounted) setState(() => _index++);
+    } on Exception {
+      if (mounted) setState(() => _error = true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -294,7 +329,7 @@ class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
         if (finished) {
           Navigator.of(context).pop('completed');
         } else if (_attachment != null) {
-          unawaited(_continue());
+          unawaited(_continue(leave: true));
         } else {
           unawaited(_skip());
         }
@@ -311,29 +346,44 @@ class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
             )
           else ...[
             if (_isRetell)
-              Wrap(
-                alignment: WrapAlignment.center,
+              ActivityOptions(
                 spacing: 8,
-                runSpacing: 8,
                 children: [
                   for (final (index, scene) in _retell.indexed)
-                    SizedBox(
-                      width: 130,
-                      child: Semantics(
-                        label: localText(locale, scene.$2),
-                        child: ClayPanel(
-                          padding: 8,
-                          tint: const Color(0xFFEADFFF),
-                          child: Column(
-                            children: [
-                              ClayTrialIcon(
-                                scene.$1,
-                                size: 48,
-                                tint: const Color(0xFF7051A3),
-                              ),
-                              Text('${index + 1}'),
-                            ],
-                          ),
+                    Semantics(
+                      label: localProgress(locale, index + 1, _retell.length),
+                      container: true,
+                      child: ClayPanel(
+                        padding: 8,
+                        tint: const Color(0xFFEADFFF),
+                        child: Column(
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                ExcludeSemantics(
+                                  child: CircleAvatar(
+                                    radius: 12,
+                                    child: Text('${index + 1}'),
+                                  ),
+                                ),
+                                ExcludeSemantics(
+                                  child: ClayTrialIcon(
+                                    scene.$1,
+                                    size: 56,
+                                    tint: const Color(0xFF7051A3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              localText(locale, scene.$2),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -344,12 +394,33 @@ class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
                 localProgress(locale, _index + 1, _total),
                 textAlign: TextAlign.center,
               ),
+              if (_resumedIndex == _index)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.week1ResumePicture(_index + 1),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               const SizedBox(height: 12),
-              Center(
-                child: ClayTrialIcon(
-                  _naming[_index].$2,
-                  size: 88,
-                  tint: const Color(0xFF7051A3),
+              ClayPanel(
+                tint: SafarColors.ivory,
+                padding: 10,
+                child: Center(
+                  child: ExcludeSemantics(
+                    child: switch (_naming[_index].$2) {
+                      final IconData icon => ClayTrialIcon(
+                        icon,
+                        size: 116,
+                        tint: const Color(0xFF7051A3),
+                      ),
+                      final String picture => Text(
+                        picture,
+                        style: const TextStyle(fontSize: 92),
+                      ),
+                      _ => const SizedBox.shrink(),
+                    },
+                  ),
                 ),
               ),
             ],
@@ -362,6 +433,7 @@ class _LocalRecordingActivityState extends State<LocalRecordingActivity> {
               promptText: localText(locale, instruction),
               onAttached: (clip) => setState(() => _attachment = clip),
               onSkipped: _skip,
+              onSkipItem: _isRetell ? null : _skipPicture,
             ),
             if (_error) SafarNotice(l10n.starsStorageError, error: true),
             if (_attachment != null)

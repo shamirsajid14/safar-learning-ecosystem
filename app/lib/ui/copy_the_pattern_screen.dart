@@ -12,6 +12,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
 import 'activity_clay.dart';
 import 'activity_page.dart';
+import 'activity_play_details.dart';
 import 'safar_theme.dart';
 
 const copyThePattern = 'copy_the_pattern';
@@ -100,7 +101,7 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
   int _index = 0;
   int? _litBlock;
   int _demoStep = 0;
-  bool _showingSequence = false;
+  bool _acceptingInput = false;
   bool _ready = true;
   bool _paused = false;
   bool _saving = false;
@@ -181,19 +182,19 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
     setState(() {
       _ready = true;
       _paused = true;
-      _showingSequence = false;
+      _acceptingInput = false;
       _litBlock = null;
       _tapped.clear();
     });
   }
 
   void _startDemo() {
-    if (_status != null || _saving) return;
+    if (_status != null || _saving || !_foreground) return;
     _timer?.cancel();
     setState(() {
       _ready = false;
       _paused = false;
-      _showingSequence = true;
+      _acceptingInput = false;
       _demoStep = 0;
       _litBlock = null;
       _tapped.clear();
@@ -206,7 +207,7 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
     final sequence = _trials[_index].sequence;
     if (_demoStep >= sequence.length) {
       setState(() {
-        _showingSequence = false;
+        _acceptingInput = true;
         _litBlock = null;
       });
       return;
@@ -217,7 +218,9 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
       setState(() => _litBlock = null);
       _demoStep++;
       if (_demoStep >= sequence.length) {
-        setState(() => _showingSequence = false);
+        setState(() {
+          _acceptingInput = true;
+        });
       } else {
         _timer = Timer(_gapDuration, _showNextBlock);
       }
@@ -225,7 +228,7 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
   }
 
   void _tapBlock(int blockIndex) {
-    if (_status != null || _saving || _ready || _showingSequence) return;
+    if (!_acceptingInput) return;
     final trial = _trials[_index];
     setState(() => _tapped.add(blockIndex));
     if (_tapped.length < trial.length) return;
@@ -276,7 +279,7 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
   Future<void> _save(QueuedEvent event) async {
     _timer?.cancel();
     setState(() {
-      _showingSequence = false;
+      _acceptingInput = false;
       _litBlock = null;
       _unsaved = event;
       _saving = true;
@@ -300,6 +303,10 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
         if (_index >= _trials.length) {
           _status = 'completed';
         }
+      }
+      if (!_foreground && _status == null) {
+        _ready = true;
+        _paused = true;
       }
     });
     if (_status == null && _foreground && !_ready) {
@@ -326,6 +333,24 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
         color: SafarColors.peach,
         art: ActivityArt.pattern,
         instructions: l10n.copyPatternInstructions,
+        practice: ActivityPracticeExample(
+          instructions: l10n.week1CopyExample,
+          icons: const [
+            Icons.circle_outlined,
+            Icons.crop_square_rounded,
+            Icons.star_outline_rounded,
+          ],
+          labels: [
+            l10n.week1PracticeCircle,
+            l10n.week1PracticeSquare,
+            l10n.starsStar,
+          ],
+          answerOrder: const [0, 2],
+          samples: const [Icons.circle_outlined, Icons.star_outline_rounded],
+        ),
+        resumeDetail: _answered.isNotEmpty && _index < _trials.length
+            ? l10n.copyPatternRound(_index + 1, _trials.length)
+            : null,
         doneStatus: _status,
         ready: _ready,
         paused: _paused,
@@ -357,7 +382,9 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
   Widget _patternBody(AppLocalizations l10n, ComfortPreferences prefs) {
     final trial = _trials[_index];
     final reduceMotion =
-        prefs.reducedMotion || MediaQuery.of(context).disableAnimations;
+        prefs.calmMode ||
+        prefs.reducedMotion ||
+        MediaQuery.disableAnimationsOf(context);
     final idleColor = prefs.calmMode
         ? const Color(0xFFE7E2D8)
         : SafarColors.peach;
@@ -383,18 +410,40 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
         const SizedBox(height: 6),
         Semantics(
           liveRegion: true,
-          child: Text(
-            _showingSequence ? l10n.copyPatternWatch : l10n.copyPatternTap,
-            key: const Key('copy-pattern-prompt'),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+              decoration: BoxDecoration(
+                color: _acceptingInput ? SafarColors.mint : SafarColors.sand,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: IndexedStack(
+                key: const Key('copy-pattern-prompt'),
+                index: _acceptingInput ? 1 : 0,
+                alignment: Alignment.center,
+                children: [
+                  for (final label in [
+                    l10n.copyPatternWatch,
+                    l10n.copyPatternTap,
+                  ])
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          l10n.copyPatternProgress(_tapped.length, trial.length),
-          key: const Key('copy-pattern-progress'),
-          textAlign: TextAlign.center,
+        Semantics(
+          liveRegion: _acceptingInput,
+          child: Text(
+            l10n.copyPatternProgress(_tapped.length, trial.length),
+            key: const Key('copy-pattern-progress'),
+            textAlign: TextAlign.center,
+          ),
         ),
         const SizedBox(height: 16),
         Center(
@@ -421,16 +470,14 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
                 final foreground = isLit ? Colors.white : SafarColors.navy;
                 return Semantics(
                   button: true,
-                  enabled: !_showingSequence && !_saving,
+                  enabled: _acceptingInput,
                   label: l10n.copyPatternBlockLabel(i + 1),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
                       key: Key('pattern-block-$i'),
                       borderRadius: BorderRadius.circular(18),
-                      onTap: _showingSequence || _saving
-                          ? null
-                          : () => _tapBlock(i),
+                      onTap: _acceptingInput ? () => _tapBlock(i) : null,
                       child: AnimatedContainer(
                         duration: animDuration,
                         decoration: BoxDecoration(
@@ -469,7 +516,7 @@ class _CopyThePatternScreenState extends State<CopyThePatternScreen>
                                 : isTapped
                                 ? Icons.check_rounded
                                 : Icons.crop_square_rounded,
-                            size: 32,
+                            size: _gridCols > 3 ? 24 : 32,
                             color: foreground,
                           ),
                         ),

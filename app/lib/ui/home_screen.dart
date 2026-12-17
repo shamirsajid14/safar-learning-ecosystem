@@ -71,8 +71,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_pendingRun == null) {
       final finish = await _starts.pendingFinish();
       if (finish != null) {
-        _pendingRun = finish.$1;
-        _pendingEvent = finish.$2;
+        final (run, event) = finish;
+        final active = _activeRun;
+        _pendingRun = (
+          id: run.id,
+          status: run.status,
+          activity: run.activity,
+          assignmentId: run.assignmentId,
+          dayIndex:
+              run.dayIndex ??
+              (active?.runId == run.id ? active?.dayIndex : null),
+        );
+        _pendingEvent = event;
         if (mounted) _scheduleRetry();
       }
     }
@@ -288,6 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
         status: status,
         activity: activity,
         assignmentId: assignmentId,
+        dayIndex: activeDayIndex,
       );
       await _stageFinish(finish);
     } on Exception catch (e) {
@@ -390,6 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
         status: status,
         activity: active.activity,
         assignmentId: active.assignmentId,
+        dayIndex: active.dayIndex,
       );
       await _stageFinish(finish);
     } on Exception catch (e) {
@@ -489,7 +501,14 @@ class _HomeScreenState extends State<HomeScreen> {
         final outcome = await queue.syncNow();
         if (!outcome.ok || !mounted) return;
         try {
-          await _services.api.endRun(run.id, run.status);
+          final rejected = run.dayIndex != null
+              ? await queue.parkedCountForRun(run.id)
+              : 0;
+          await _services.api.endRun(
+            run.id,
+            run.status,
+            week1RejectedEvents: rejected,
+          );
         } on ApiException catch (e) {
           if (e.statusCode != 409 &&
               !(run.assignmentId != null && e.statusCode == 403))

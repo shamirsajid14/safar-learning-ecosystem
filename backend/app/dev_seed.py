@@ -247,7 +247,9 @@ def _ensure_run(
 def _insert_events_idempotent(db: Session, rows: list[dict]) -> None:
     if not rows:
         return
-    stmt = pg_insert(SignalEvent).values(rows).on_conflict_do_nothing(index_elements=["event_id"])
+    # The fictional runs end in the past, so their arrival timestamps must as well.
+    seeded = [{**row, "ts_server": row["ts_client"]} for row in rows]
+    stmt = pg_insert(SignalEvent).values(seeded).on_conflict_do_nothing(index_elements=["event_id"])
     db.execute(stmt)
 
 

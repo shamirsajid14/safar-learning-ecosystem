@@ -94,6 +94,7 @@ class EventQueue extends ChangeNotifier {
 
   int get pendingCount => _pending;
   int get parkedCount => _parked;
+  Future<int> parkedCountForRun(String runId) => store.parkedCountForRun(runId);
   int get consecutiveFailures => _consecutiveFailures;
   SyncOutcome? get lastSync => _lastSync;
   bool get isSyncing => _inFlight != null;

@@ -7,6 +7,7 @@ import '../../events/queued_event.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../activity_clay.dart';
 import '../activity_page.dart';
+import '../activity_play_details.dart';
 import '../color_blocks_page.dart';
 import '../common.dart';
 import '../game_launcher.dart';
@@ -14,6 +15,7 @@ import '../safar_theme.dart';
 import '../word_audio.dart';
 import 'lesson.dart';
 import 'local_media_and_comfort.dart';
+import 'tower_scene.dart';
 
 const localWeek1Keys = [
   'sensory_setup',
@@ -107,20 +109,33 @@ class _LessonScreenState extends State<_LessonScreen> {
   var _saving = false;
   var _playing = false;
   var _audioError = false;
+  var _showChoiceSaved = false;
+  var _showTowerFall = false;
+  var _rebuiltTower = false;
   String? _result;
   Future<void> Function()? _failedSave;
 
   LocalRun get _run => widget.run;
   List<Step> get _steps => widget.lesson.steps;
   Step get _step => _steps[_index];
+  bool get _isSetbackTower => _run.launch.activity == 'oops_try_again';
+  bool get _hasIllustratedChoices =>
+      _run.launch.activity == 'what_would_you_do' ||
+      _run.launch.activity == 'about_me';
 
   @override
   void initState() {
     super.initState();
     for (final step in _steps) {
       if (_run.saved('end-${step.id}')) _result = 'completed';
-      if (step.audio case final audio? when _run.saved('hint-$audio')) {
-        _replayed.add(audio);
+      if (step.audio case final audio?) {
+        if (_run.saved('hint-$audio')) {
+          _replayed.add(audio);
+          _heard.add(audio);
+        }
+        // A stored answer proves playback finished. A remaining question for
+        // the same story can resume without giving an extra listen.
+        if (_run.saved('step-${step.id}')) _heard.add(audio);
       }
     }
     if (_run.saved('quit')) _result = 'quit';
@@ -153,6 +168,7 @@ class _LessonScreenState extends State<_LessonScreen> {
     setState(() {
       _paused = true;
       _ready = true;
+      _showTowerFall = false;
     });
   }
 
@@ -173,7 +189,7 @@ class _LessonScreenState extends State<_LessonScreen> {
   }
 
   void _choose(Choice choice) {
-    if (_saving || _playing || _result != null) return;
+    if (_saving || _playing || _result != null || _failedSave != null) return;
     final step = _step;
     setState(() => _picks.add(choice.value));
     if (_picks.length < step.taps) return;
@@ -186,6 +202,11 @@ class _LessonScreenState extends State<_LessonScreen> {
     unawaited(
       _persist(() => _run.record(slot, answer.type, answer.payload), () {
         _picks.clear();
+        _showChoiceSaved = _hasIllustratedChoices;
+        if (_isSetbackTower) {
+          _showTowerFall = step.id.startsWith('build-');
+          _rebuiltTower = step.id.startsWith('rebuild-');
+        }
         _clock.reset();
         _audioError = false;
         _index++;
@@ -209,7 +230,11 @@ class _LessonScreenState extends State<_LessonScreen> {
           'quit',
           tower && payload.isEmpty ? 'tap' : 'quit',
           tower && payload.isEmpty
-              ? {'action': 'left_before_setback'}
+              ? {
+                  'action': stage.startsWith('rebuild-')
+                      ? 'left_after_setback'
+                      : 'left_before_setback',
+                }
               : payload,
         ),
         () => _result = 'quit',
@@ -218,7 +243,8 @@ class _LessonScreenState extends State<_LessonScreen> {
   }
 
   Future<void> _listen(String audio, {required bool replay}) async {
-    if (_playing || _saving) return;
+    if (_playing || _saving || _failedSave != null) return;
+    if (replay && _replayed.contains(audio)) return;
     setState(() {
       _playing = true;
       _audioError = false;
@@ -232,7 +258,7 @@ class _LessonScreenState extends State<_LessonScreen> {
           () => _replayed.add(audio),
         );
       }
-      if (mounted)
+      if (mounted && _result == null)
         setState(() {
           _heard.add(audio);
           _clock
@@ -261,6 +287,12 @@ class _LessonScreenState extends State<_LessonScreen> {
       ready: _ready,
       paused: _paused,
       hasProgress: _index > 0,
+      resumeDetail: _index > 0 && _index < _steps.length
+          ? l10n.week1ResumeStep(_index + 1)
+          : null,
+      resultArt: _rebuiltTower && _result == 'completed'
+          ? const TowerScene(stage: TowerStage.rebuilt, animate: true)
+          : null,
       saving: _saving,
       hasUnsavedError: _failedSave != null,
       onStartOrResume: _start,
@@ -270,7 +302,7 @@ class _LessonScreenState extends State<_LessonScreen> {
       onFinish: () => Navigator.of(context).pop(_result),
       startButtonKey: const Key('local-week1-start'),
       finishButtonKey: const Key('local-week1-finish'),
-      playBody: _index < _steps.length
+      playBody: _result == null && _index < _steps.length
           ? _prompt(context, locale, l10n)
           : const SizedBox.shrink(),
     );
@@ -281,6 +313,9 @@ class _LessonScreenState extends State<_LessonScreen> {
     final audio = step.audio;
     final heard = audio == null || _heard.contains(audio);
     final sound = _run.launch.comfort.prefs.soundEnabled;
+    final setback = step.id.startsWith('setback-');
+    final sceneIcon = step.icon;
+    final hasIllustratedScene = _hasIllustratedChoices && step.scene != null;
     return Padding(
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -298,20 +333,38 @@ class _LessonScreenState extends State<_LessonScreen> {
                 variant: _index + (_run.launch.dayIndex ?? 0),
               ),
             ),
-          if (step.icon case final icon?)
+          if (_isSetbackTower)
+            TowerScene(
+              key: ValueKey(step.id),
+              stage: setback ? TowerStage.setback : TowerStage.ready,
+              animate: setback && _showTowerFall,
+            )
+          else if (sceneIcon != null && !hasIllustratedScene)
             Center(
               child: ClayTrialIcon(
-                icon,
+                sceneIcon,
                 size: 74,
                 tint: const Color(0xFFA36576),
               ),
             ),
           if (step.scene case final scene?)
             ClayPanel(
-              child: Text(
-                localText(locale, scene),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
+              child: Column(
+                children: [
+                  if (sceneIcon != null && hasIllustratedScene) ...[
+                    ClayTrialIcon(
+                      sceneIcon,
+                      size: 66,
+                      tint: const Color(0xFFA36576),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Text(
+                    localText(locale, scene),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ],
               ),
             ),
           Padding(
@@ -339,7 +392,16 @@ class _LessonScreenState extends State<_LessonScreen> {
               child: Text(l10n.comfortTurnSoundOn),
             ),
           ],
+          if (_showChoiceSaved)
+            Semantics(
+              liveRegion: true,
+              child: Text(l10n.week1ChoiceSaved, textAlign: TextAlign.center),
+            ),
           if (_audioError) SafarNotice(l10n.wordAudioError, error: true),
+          if (audio != null && sound && !_audioError) ...[
+            ActivityListeningCue(playing: _playing, ready: heard),
+            const SizedBox(height: 12),
+          ],
           if (audio != null && !heard)
             BigButton(
               key: const Key('local-week1-listen'),
@@ -354,35 +416,45 @@ class _LessonScreenState extends State<_LessonScreen> {
                 textAlign: TextAlign.center,
               ),
             const SizedBox(height: 8),
-            for (final choice in step.choices)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: FilledButton.tonal(
-                  key: ValueKey('local-option-${choice.value}'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                    backgroundColor: SafarColors.lavender,
-                    foregroundColor: SafarColors.navy,
-                  ),
-                  onPressed: _saving || _playing ? null : () => _choose(choice),
-                  child: Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 10,
-                    children: [
-                      if (choice.icon case final icon?)
-                        ClayTrialIcon(
-                          icon,
-                          size: 29,
-                          tint: choice.tint ?? const Color(0xFF7762A8),
-                        ),
-                      Text(
-                        localText(locale, choice.label),
-                        textAlign: TextAlign.center,
+            ActivityOptions(
+              spacing: 8,
+              children: [
+                for (final choice in step.choices)
+                  FilledButton.tonal(
+                    key: ValueKey('local-option-${choice.value}'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(58),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                    ],
+                      backgroundColor: SafarColors.lavender,
+                      foregroundColor: SafarColors.navy,
+                    ),
+                    onPressed: _saving || _playing
+                        ? null
+                        : () => _choose(choice),
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.center,
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        if (choice.icon case final icon?)
+                          ClayTrialIcon(
+                            icon,
+                            size: _hasIllustratedChoices ? 42 : 29,
+                            tint: choice.tint ?? const Color(0xFF7762A8),
+                          ),
+                        Text(
+                          localText(locale, choice.label),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
+              ],
+            ),
             if (audio != null && !_replayed.contains(audio))
               OutlinedButton(
                 key: const Key('local-week1-replay'),

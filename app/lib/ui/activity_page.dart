@@ -83,6 +83,10 @@ class ActivityPlayShell extends StatelessWidget {
     this.finishButtonKey,
     this.showStopInPlay = true,
     this.showSavingSpinnerOnUnsaved = false,
+    this.practice,
+    this.playStatus,
+    this.resumeDetail,
+    this.resultArt,
   });
 
   final String title;
@@ -109,6 +113,10 @@ class ActivityPlayShell extends StatelessWidget {
   final Key? finishButtonKey;
   final bool showStopInPlay;
   final bool showSavingSpinnerOnUnsaved;
+  final Widget? practice;
+  final Widget? playStatus;
+  final String? resumeDetail;
+  final Widget? resultArt;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +158,15 @@ class ActivityPlayShell extends StatelessWidget {
                   : null,
               children: [
                 if (done) ...[
-                  Text(l10n.starsEffort, textAlign: TextAlign.center),
+                  if (resultArt case final art?) art,
+                  _OfflinePlayBanner(l10n: l10n, showPending: true),
+                  ClayEntrance(
+                    child: Text(
+                      l10n.starsEffort,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   BigButton(
                     key: finishButtonKey,
@@ -170,9 +186,18 @@ class ActivityPlayShell extends StatelessWidget {
                     BigButton(label: l10n.tryAgain, onPressed: onRetrySave),
                   ],
                 ] else ...[
-                  if (paused)
+                  if (paused) ...[
                     Text(l10n.gamePaused, textAlign: TextAlign.center),
+                    if (playStatus case final status?) status,
+                    _OfflinePlayBanner(l10n: l10n, showPending: true),
+                  ],
+                  if (resumeDetail case final detail?)
+                    Text(detail, textAlign: TextAlign.center),
                   Text(instructions, textAlign: TextAlign.center),
+                  if (!paused && !hasProgress && practice != null) ...[
+                    const SizedBox(height: 8),
+                    practice!,
+                  ],
                   const SizedBox(height: 16),
                   BigButton(
                     key: startButtonKey,
@@ -233,13 +258,19 @@ class ActivityPlayShell extends StatelessWidget {
                           ),
                   ),
                   child: PageBody(
+                    activityLayout: true,
+                    maxWidth: 720,
                     children: [
-                      _OfflinePlayBanner(l10n: l10n),
+                      if (playStatus case final status?) ...[
+                        status,
+                        const SizedBox(height: 10),
+                      ],
                       ClayPanel(
                         padding: 0,
                         tint: stageTint,
                         child: Theme(data: SafarTheme.trial, child: playBody),
                       ),
+                      _OfflinePlayBanner(l10n: l10n),
                       if (showStopInPlay) ...[
                         const SizedBox(height: 24),
                         OutlinedButton(
@@ -258,9 +289,10 @@ class ActivityPlayShell extends StatelessWidget {
 }
 
 class _OfflinePlayBanner extends StatelessWidget {
-  const _OfflinePlayBanner({required this.l10n});
+  const _OfflinePlayBanner({required this.l10n, this.showPending = false});
 
   final AppLocalizations l10n;
+  final bool showPending;
 
   @override
   Widget build(BuildContext context) {
@@ -274,12 +306,16 @@ class _OfflinePlayBanner extends StatelessWidget {
             (queue.lastSync != null &&
                 !queue.lastSync!.ok &&
                 queue.lastSync!.error == ApiErrorKind.network);
-        if (!offline) return const SizedBox.shrink();
+        if (!offline && (!showPending || queue.pendingCount == 0)) {
+          return const SizedBox.shrink();
+        }
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(top: 12),
           child: SafarNotice(
             queue.pendingCount > 0
-                ? '${l10n.syncStateFailed} · ${l10n.todaySaved} (${l10n.syncPendingCount(queue.pendingCount)})'
+                ? offline
+                      ? l10n.syncPending
+                      : l10n.syncPendingCount(queue.pendingCount)
                 : l10n.errorNoConnection,
             key: const Key('activity-offline-banner'),
           ),

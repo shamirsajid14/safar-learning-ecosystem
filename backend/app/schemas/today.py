@@ -53,3 +53,40 @@ class Week1ProgressOut(BaseModel):
     child_id: UUID
     completed_day_indices: list[int]
     total_days: int
+
+
+Week1ActivityResultStatus = Literal[
+    "missing",
+    "skipped",
+    "stopped",
+    "comfort",
+    "recorded",
+    "recording_declined",
+    "no_recording",
+    "reading_gate",
+    "unscored",
+    "insufficient",
+    "responses_saved",
+]
+
+
+class Week1ActivityResultOut(BaseModel):
+    day_index: int
+    activity: str
+    status: Week1ActivityResultStatus
+    responses: int = 0
+    recordings: int = 0
+    rejected_events: int = 0
+    prompt_locale: str | None = None
+
+
+class Week1SkillResultOut(BaseModel):
+    dimension: str
+    score: float
+    confidence: float
+    evidence_count: int
+
+
+class Week1ResultsOut(BaseModel):
+    activities: list[Week1ActivityResultOut]
+    skills: list[Week1SkillResultOut]

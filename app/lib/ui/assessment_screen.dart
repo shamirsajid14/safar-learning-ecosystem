@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
 import '../api/models.dart';
@@ -11,6 +12,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
 import 'activity_clay.dart';
 import 'activity_page.dart';
+import 'activity_play_details.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
@@ -181,6 +183,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
   late final List<_WordTrial> _wordTrials;
   final _answered = <int>{};
   final _clock = Stopwatch();
+  final _roundClock = Stopwatch();
   Timer? _timer;
   int _index = 0;
   int? _responseMs;
@@ -253,12 +256,14 @@ class _AssessmentScreenState extends State<AssessmentScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground) _roundClock.stop();
     if (_foreground || _status != null) return;
     _pause(fromLifecycle: true);
   }
 
   void _pause({bool fromLifecycle = false}) {
     if (_status != null || _saving) return;
+    _roundClock.stop();
     _timer?.cancel();
     _clock.stop();
     _stopPrompt();
@@ -272,8 +277,10 @@ class _AssessmentScreenState extends State<AssessmentScreen>
   void _showPond() {
     if (!_foreground) return;
     _responseMs = null;
+    _roundClock.start();
     setState(() {
       _ready = false;
+      _paused = false;
       _showing = true;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -354,7 +361,8 @@ class _AssessmentScreenState extends State<AssessmentScreen>
   }
 
   void _quit() {
-    if (_unsaved != null) return;
+    if (_saving || _unsaved != null || _status != null) return;
+    _roundClock.stop();
     _timer?.cancel();
     _clock.stop();
     _stopPrompt();
@@ -392,6 +400,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
     try {
       await widget.queue.enqueue(event);
     } on Exception {
+      _roundClock.stop();
       if (mounted) setState(() => _saving = false);
       return;
     }
@@ -408,6 +417,11 @@ class _AssessmentScreenState extends State<AssessmentScreen>
           _status = 'completed';
         }
       }
+      if (_status != null) _roundClock.stop();
+      if (!_foreground && _status == null) {
+        _ready = true;
+        _paused = true;
+      }
     });
     if (_isPond && _status == null && _foreground && !_ready) {
       _timer = Timer(_pondGapDuration, _showPond);
@@ -419,6 +433,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _clock.stop();
+    _roundClock.stop();
     _stopPrompt();
     super.dispose();
   }
@@ -426,12 +441,31 @@ class _AssessmentScreenState extends State<AssessmentScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ActivityPlayShell(
+    final shell = ActivityPlayShell(
       title: _isPond ? l10n.activityPond : l10n.activityWhichWord,
       icon: _isPond ? Icons.water_rounded : Icons.menu_book_rounded,
       color: _isPond ? SafarColors.mint : SafarColors.lavender,
       art: _isPond ? ActivityArt.pond : ActivityArt.words,
       instructions: _isPond ? l10n.pondInstructions : l10n.wordInstructions,
+      practice: _isPond
+          ? ActivityPracticeExample(
+              instructions: l10n.week1PondExample,
+              icons: const [Icons.set_meal_rounded, Icons.eco_rounded],
+              labels: [l10n.pondFish, l10n.pondLeaf],
+              answerOrder: const [0],
+            )
+          : null,
+      playStatus: _isPond
+          ? ActivityRoundStatus(
+              elapsed: _roundClock,
+              running: _roundClock.isRunning,
+              completed: _answered.length,
+              total: _count,
+            )
+          : null,
+      resumeDetail: !_isPond && _answered.isNotEmpty && _index < _count
+          ? l10n.week1ResumeStep(_index + 1)
+          : null,
       doneStatus: _status,
       ready: _ready,
       paused: _paused,
@@ -454,6 +488,25 @@ class _AssessmentScreenState extends State<AssessmentScreen>
           ? _pondStimulus(l10n)
           : _wordBody(l10n),
     );
+    if (!_isPond) return shell;
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (_, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.space &&
+            _showing &&
+            _clock.isRunning) {
+          _tapPond();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: shell,
+    );
+  }
+
+  void _tapPond() {
+    if (_clock.isRunning) _responseMs ??= _clock.elapsedMilliseconds;
   }
 
   Widget _pondStimulus(AppLocalizations l10n) {
@@ -480,11 +533,7 @@ class _AssessmentScreenState extends State<AssessmentScreen>
                         borderRadius: BorderRadius.circular(28),
                       ),
                     ),
-                    onPressed: () {
-                      if (_clock.isRunning) {
-                        _responseMs ??= _clock.elapsedMilliseconds;
-                      }
-                    },
+                    onPressed: _tapPond,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -556,6 +605,13 @@ class _AssessmentScreenState extends State<AssessmentScreen>
             ),
             const SizedBox(height: 12),
           ],
+          if ((widget.manifest?.timing['prompt_locale'] ?? 'en') == 'en' &&
+              Localizations.localeOf(context).languageCode == 'ur')
+            SafarNotice(l10n.week1EnglishAudio),
+          if (soundOn && !_audioError) ...[
+            ActivityListeningCue(playing: _listening, ready: _showing),
+            const SizedBox(height: 12),
+          ],
           if (_audioError) ...[
             Text(l10n.wordAudioError, textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -596,45 +652,28 @@ class _AssessmentScreenState extends State<AssessmentScreen>
 
   Widget _wordChoices(AppLocalizations l10n) {
     final trial = _wordTrials[_index];
-    final stacked = MediaQuery.textScalerOf(context).scale(16) > 24;
-    Widget tile(WordItem choice) => Padding(
-      padding: const EdgeInsets.all(6),
-      child: FilledButton.tonal(
-        key: Key('word-${choice.key}'),
-        style: FilledButton.styleFrom(
-          backgroundColor: choice.tint,
-          foregroundColor: SafarColors.navy,
-          minimumSize: const Size.fromHeight(144),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+    Widget tile(WordItem choice) => FilledButton.tonal(
+      key: Key('word-${choice.key}'),
+      style: FilledButton.styleFrom(
+        backgroundColor: choice.tint,
+        foregroundColor: SafarColors.navy,
+        minimumSize: const Size.fromHeight(144),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      onPressed: () => _choose(choice),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ClayTrialIcon(choice.icon, size: 52, tint: const Color(0xFF664C98)),
+          const SizedBox(height: 10),
+          Text(
+            _wordLabel(l10n, choice.key),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-        ),
-        onPressed: () => _choose(choice),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ClayTrialIcon(choice.icon, size: 52, tint: const Color(0xFF664C98)),
-            const SizedBox(height: 10),
-            Text(
-              _wordLabel(l10n, choice.key),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ],
-        ),
+        ],
       ),
     );
-    if (stacked) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [tile(trial.first), tile(trial.second)],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: tile(trial.first)),
-        Expanded(child: tile(trial.second)),
-      ],
-    );
+    return ActivityOptions(children: [tile(trial.first), tile(trial.second)]);
   }
 }
