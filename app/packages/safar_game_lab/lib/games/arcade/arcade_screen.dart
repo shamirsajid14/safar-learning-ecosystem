@@ -1,9 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../telemetry/game_telemetry.dart';
+import '../../practice_game_scope.dart';
 import 'arcade_model.dart';
 import 'arcade_sound.dart';
 
@@ -56,8 +57,13 @@ class _ArcadeScreenState extends State<ArcadeScreen>
 
   void _change(VoidCallback change) {
     final cue = _model.cue;
-    setState(change);
-    if (!_muted && cue != _model.cue) {
+    setState(() {
+      change();
+      if (MediaQuery.disableAnimationsOf(context)) _model.bursts.clear();
+    });
+    if (!_muted &&
+        (PracticeGameScope.read(context)?.soundEnabled ?? true) &&
+        cue != _model.cue) {
       _sound.play();
     }
     if (_model.levelComplete) _ticker.stop();
@@ -71,7 +77,12 @@ class _ArcadeScreenState extends State<ArcadeScreen>
   void _start() {
     _started = true;
     final session = _model.telemetry;
-    session.onChanged = () => LocalGameTelemetry.instance.save(session);
+    final practice = PracticeGameScope.read(context);
+    if (practice == null) {
+      session.onChanged = () => LocalGameTelemetry.instance.save(session);
+    } else {
+      session.onPracticeSignal = practice.onSignal;
+    }
     _change(_model.begin);
     _runTicker();
   }
@@ -87,6 +98,7 @@ class _ArcadeScreenState extends State<ArcadeScreen>
   void _end(String outcome) {
     _model.telemetry.finish(_model.level, _model.activeMs, outcome);
     _model.telemetry.onChanged = null;
+    _model.telemetry.onPracticeSignal = null;
   }
 
   void _pause([String reason = 'player']) {
@@ -118,25 +130,28 @@ class _ArcadeScreenState extends State<ArcadeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final practice = PracticeGameScope.of(context);
     final playing = _started && !_paused && !_model.levelComplete;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Home',
+          tooltip: practice?.backLabel ?? 'Home',
           onPressed: () => Navigator.maybePop(context),
           icon: const Icon(Icons.home_rounded),
         ),
         title: Text(
-          widget.title,
+          practice?.title ?? widget.title,
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           IconButton(
             tooltip: _muted ? 'Turn sound on' : 'Mute sound',
-            onPressed: () {
-              setState(() => _muted = !_muted);
-              if (!_muted) _sound.enable();
-            },
+            onPressed: practice?.soundEnabled == false
+                ? null
+                : () {
+                    setState(() => _muted = !_muted);
+                    if (!_muted) _sound.enable();
+                  },
             icon: Icon(
               _muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
             ),
@@ -184,7 +199,8 @@ class _ArcadeScreenState extends State<ArcadeScreen>
                                 'Level ${_model.level}/${ArcadeModel.levelCount}',
                               ),
                               _pill(_model.progress),
-                              _pill('Score ${_model.score}'),
+                              if (practice == null)
+                                _pill('Score ${_model.score}'),
                             ],
                           ),
                         ),
@@ -266,7 +282,7 @@ class _ArcadeScreenState extends State<ArcadeScreen>
   );
 
   Widget _hitTarget(ArcadeAction action, double scale) {
-    final extent = max(40.0, action.radius * scale * 2);
+    final extent = max(48.0, action.radius * scale * 2);
     return Positioned(
       key: ValueKey(action.label),
       left: action.position.dx * scale - extent / 2,
@@ -289,8 +305,9 @@ class _ArcadeScreenState extends State<ArcadeScreen>
   }
 
   Widget _overlay() {
+    final practice = PracticeGameScope.of(context);
     final title = !_started
-        ? widget.title
+        ? practice?.title ?? widget.title
         : _paused
         ? 'Taking a break?'
         : _model.finished
@@ -341,7 +358,10 @@ class _ArcadeScreenState extends State<ArcadeScreen>
             ),
             if (!_started) ...[
               const SizedBox(height: 4),
-              Text(widget.hint, textAlign: TextAlign.center),
+              Text(
+                practice?.instructions ?? widget.hint,
+                textAlign: TextAlign.center,
+              ),
             ],
             const SizedBox(height: 10),
             FilledButton(
@@ -357,7 +377,7 @@ class _ArcadeScreenState extends State<ArcadeScreen>
                     },
               child: Text(
                 !_started
-                    ? 'Start game'
+                    ? practice?.startLabel ?? 'Start game'
                     : _paused
                     ? 'Keep playing'
                     : _model.finished

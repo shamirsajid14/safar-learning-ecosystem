@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
+import '../../practice_game_scope.dart';
 import '../game_frame.dart';
 import 'memory_session.dart';
 
@@ -48,6 +49,15 @@ class _MemoryScreenState extends State<MemoryScreen> {
   void _flip(int index) {
     final result = _session.flip(index);
     if (result == MemoryFlip.ignored) return;
+    final report = PracticeGameScope.read(context)?.onSignal;
+    if (result == MemoryFlip.matched || result == MemoryFlip.mismatch) {
+      report?.call('response', {
+        'round': _session.level + 1,
+        'outcome': result == MemoryFlip.matched ? 'correct' : 'incorrect',
+      });
+    }
+    if (_session.complete)
+      report?.call('complete', {'round': _session.level + 1});
 
     if (!_clock.isRunning) {
       _clock.start();
@@ -96,7 +106,8 @@ class _MemoryScreenState extends State<MemoryScreen> {
       instruction: 'Flip two cards at a time to find matching pictures.',
       accent: _accent,
       stats: [
-        'Score ${_previousScore + _session.score}',
+        if (PracticeGameScope.of(context) == null)
+          'Score ${_previousScore + _session.score}',
         'Moves ${_session.moves}',
         'Time $time',
       ],

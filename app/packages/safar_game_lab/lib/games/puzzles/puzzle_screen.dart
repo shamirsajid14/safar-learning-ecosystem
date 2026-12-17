@@ -1,7 +1,8 @@
 import 'package:flutter/scheduler.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../telemetry/game_telemetry.dart';
+import '../../practice_game_scope.dart';
 import '../arcade/arcade_sound.dart';
 import 'puzzle_model.dart';
 
@@ -68,8 +69,13 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
   void _open(PuzzleMode mode) {
     _end('restarted');
     final model = widget.create(mode);
-    model.telemetry.onChanged = () =>
-        LocalGameTelemetry.instance.save(model.telemetry);
+    final practice = PracticeGameScope.read(context);
+    if (practice == null) {
+      model.telemetry.onChanged = () =>
+          LocalGameTelemetry.instance.save(model.telemetry);
+    } else {
+      model.telemetry.onPracticeSignal = practice.onSignal;
+    }
     model.start();
     setState(() {
       _model = model;
@@ -91,7 +97,11 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
     final before = model.effect;
     final wasComplete = model.complete;
     setState(action);
-    if (!_muted && model.effect != before) _sound.play();
+    if (!_muted &&
+        (PracticeGameScope.read(context)?.soundEnabled ?? true) &&
+        model.effect != before) {
+      _sound.play();
+    }
     if (!wasComplete && model.complete) _completedAt = _animation;
   }
 
@@ -102,6 +112,7 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
     model.interruptInput();
     model.telemetry.finish(model.tier, model.elapsed, outcome);
     model.telemetry.onChanged = null;
+    model.telemetry.onPracticeSignal = null;
   }
 
   void _pause() {
@@ -138,6 +149,7 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
 
   @override
   Widget build(BuildContext context) {
+    final practice = PracticeGameScope.of(context);
     final model = _model;
     return PopScope<void>(
       onPopInvokedWithResult: (popped, _) {
@@ -149,22 +161,24 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Home',
+            tooltip: practice?.backLabel ?? 'Home',
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.home_rounded),
           ),
           title: Text(
-            widget.title,
+            practice?.title ?? widget.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           actions: [
             IconButton(
               tooltip: _muted ? 'Turn sound on' : 'Mute sound',
-              onPressed: () {
-                setState(() => _muted = !_muted);
-                if (!_muted) _sound.enable();
-              },
+              onPressed: practice?.soundEnabled == false
+                  ? null
+                  : () {
+                      setState(() => _muted = !_muted);
+                      if (!_muted) _sound.enable();
+                    },
               icon: Icon(_muted ? Icons.volume_off : Icons.volume_up),
             ),
             if (model != null) ...[
@@ -195,7 +209,7 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
                 child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: width),
-                    child: model == null ? _intro() : _game(model),
+                    child: model == null ? _intro(practice) : _game(model),
                   ),
                 ),
               );
@@ -207,8 +221,10 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
   }
 
   Widget _game(T model) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final showEnd =
-        model.complete && _animation - (_completedAt ?? _animation) >= .65;
+        model.complete &&
+        (reduceMotion || _animation - (_completedAt ?? _animation) >= .65);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -230,7 +246,7 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
                   key: ObjectKey(model),
                   child: widget.board(
                     model,
-                    _animation,
+                    reduceMotion ? 0 : _animation,
                     !_paused && !model.complete,
                     _act,
                   ),
@@ -300,7 +316,7 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
     );
   }
 
-  Widget _intro() => Container(
+  Widget _intro(PracticeGameScope? practice) => Container(
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
       color: widget.accent,
@@ -318,7 +334,7 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
         ),
         const SizedBox(height: 10),
         Text(
-          widget.instructions,
+          practice?.instructions ?? widget.instructions,
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white, fontSize: 17),
         ),
@@ -334,9 +350,9 @@ class _PuzzleScreenState<T extends PuzzleModel> extends State<PuzzleScreen<T>>
                 foregroundColor: widget.accent,
               ),
               onPressed: () => _open(PuzzleMode.practice),
-              child: const Text('Start game'),
+              child: Text(practice?.startLabel ?? 'Start game'),
             ),
-            if (widget.assessment)
+            if (widget.assessment && practice == null)
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,

@@ -99,6 +99,156 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @practiceGuideMangoHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap ripe mangoes and let the leaves pass.'**
+  String get practiceGuideMangoHarvest;
+
+  /// No description provided for @practiceGuideMemoryMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn over two cards at a time to find matching pictures.'**
+  String get practiceGuideMemoryMatch;
+
+  /// No description provided for @practiceGuideShapeSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Match each shape to its container. Drag it or tap both.'**
+  String get practiceGuideShapeSort;
+
+  /// No description provided for @practiceGuideFireflyRescue.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the lantern, then tap fireflies that glow the same colour.'**
+  String get practiceGuideFireflyRescue;
+
+  /// No description provided for @practiceGuideRiverRangers.
+  ///
+  /// In en, this message translates to:
+  /// **'Help the turtle cross the river by hopping onto nearby platforms.'**
+  String get practiceGuideRiverRangers;
+
+  /// No description provided for @practiceGuideLittleRailwayMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the tracks to guide each train home.'**
+  String get practiceGuideLittleRailwayMaster;
+
+  /// No description provided for @practiceGuideJungleExpedition.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a path through the jungle to reach the treasure.'**
+  String get practiceGuideJungleExpedition;
+
+  /// No description provided for @practiceGuidePenguinPicnic.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the basket to catch the matching fish.'**
+  String get practiceGuidePenguinPicnic;
+
+  /// No description provided for @practiceGuideGardenGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Water plants when they need it.'**
+  String get practiceGuideGardenGuardian;
+
+  /// No description provided for @practiceGuidePotionPanic.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the recipe, then pick its ingredients in order.'**
+  String get practiceGuidePotionPanic;
+
+  /// No description provided for @practiceStartRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Start round'**
+  String get practiceStartRound;
+
+  /// No description provided for @practiceBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to activities'**
+  String get practiceBack;
+
+  /// No description provided for @practiceGamesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice games'**
+  String get practiceGamesHeading;
+
+  /// No description provided for @practiceReplayRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new round. Your earlier responses stay saved.'**
+  String get practiceReplayRound;
+
+  /// No description provided for @practiceSaveRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save your responses. Try going back again.'**
+  String get practiceSaveRetry;
+
+  /// No description provided for @practiceMangoHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Mango Harvest'**
+  String get practiceMangoHarvest;
+
+  /// No description provided for @practiceMemoryMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory Match'**
+  String get practiceMemoryMatch;
+
+  /// No description provided for @practiceShapeSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape Sort'**
+  String get practiceShapeSort;
+
+  /// No description provided for @practiceFireflyRescue.
+  ///
+  /// In en, this message translates to:
+  /// **'Firefly Rescue'**
+  String get practiceFireflyRescue;
+
+  /// No description provided for @practiceRiverRangers.
+  ///
+  /// In en, this message translates to:
+  /// **'River Rangers'**
+  String get practiceRiverRangers;
+
+  /// No description provided for @practiceLittleRailwayMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Little Railway Master'**
+  String get practiceLittleRailwayMaster;
+
+  /// No description provided for @practiceJungleExpedition.
+  ///
+  /// In en, this message translates to:
+  /// **'Jungle Expedition'**
+  String get practiceJungleExpedition;
+
+  /// No description provided for @practicePenguinPicnic.
+  ///
+  /// In en, this message translates to:
+  /// **'Penguin Picnic'**
+  String get practicePenguinPicnic;
+
+  /// No description provided for @practiceGardenGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden Guardian'**
+  String get practiceGardenGuardian;
+
+  /// No description provided for @practicePotionPanic.
+  ///
+  /// In en, this message translates to:
+  /// **'Potion Panic'**
+  String get practicePotionPanic;
+
   /// No description provided for @adminWelcome.
   ///
   /// In en, this message translates to:

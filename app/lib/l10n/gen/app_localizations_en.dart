@@ -10,6 +10,92 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get practiceGuideMangoHarvest =>
+      'Tap ripe mangoes and let the leaves pass.';
+
+  @override
+  String get practiceGuideMemoryMatch =>
+      'Turn over two cards at a time to find matching pictures.';
+
+  @override
+  String get practiceGuideShapeSort =>
+      'Match each shape to its container. Drag it or tap both.';
+
+  @override
+  String get practiceGuideFireflyRescue =>
+      'Watch the lantern, then tap fireflies that glow the same colour.';
+
+  @override
+  String get practiceGuideRiverRangers =>
+      'Help the turtle cross the river by hopping onto nearby platforms.';
+
+  @override
+  String get practiceGuideLittleRailwayMaster =>
+      'Switch the tracks to guide each train home.';
+
+  @override
+  String get practiceGuideJungleExpedition =>
+      'Draw a path through the jungle to reach the treasure.';
+
+  @override
+  String get practiceGuidePenguinPicnic =>
+      'Move the basket to catch the matching fish.';
+
+  @override
+  String get practiceGuideGardenGuardian => 'Water plants when they need it.';
+
+  @override
+  String get practiceGuidePotionPanic =>
+      'Look at the recipe, then pick its ingredients in order.';
+
+  @override
+  String get practiceStartRound => 'Start round';
+
+  @override
+  String get practiceBack => 'Back to activities';
+
+  @override
+  String get practiceGamesHeading => 'Practice games';
+
+  @override
+  String get practiceReplayRound =>
+      'Start a new round. Your earlier responses stay saved.';
+
+  @override
+  String get practiceSaveRetry =>
+      'Couldn’t save your responses. Try going back again.';
+
+  @override
+  String get practiceMangoHarvest => 'Mango Harvest';
+
+  @override
+  String get practiceMemoryMatch => 'Memory Match';
+
+  @override
+  String get practiceShapeSort => 'Shape Sort';
+
+  @override
+  String get practiceFireflyRescue => 'Firefly Rescue';
+
+  @override
+  String get practiceRiverRangers => 'River Rangers';
+
+  @override
+  String get practiceLittleRailwayMaster => 'Little Railway Master';
+
+  @override
+  String get practiceJungleExpedition => 'Jungle Expedition';
+
+  @override
+  String get practicePenguinPicnic => 'Penguin Picnic';
+
+  @override
+  String get practiceGardenGuardian => 'Garden Guardian';
+
+  @override
+  String get practicePotionPanic => 'Potion Panic';
+
+  @override
   String adminWelcome(String name) {
     return 'Welcome, $name';
   }

@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../practice_game_scope.dart';
 import 'harvest_session.dart';
 import 'orchard_art.dart';
 
@@ -36,7 +37,21 @@ class _HarvestScreenState extends State<HarvestScreen>
         delta.inMicroseconds / Duration.microsecondsPerSecond,
       ),
     );
-    if (_session.phase == HarvestPhase.finished) _ticker.stop();
+    if (_session.phase == HarvestPhase.finished) {
+      _ticker.stop();
+      PracticeGameScope.read(context)?.onSignal('complete', {'round': 1});
+    }
+  }
+
+  void _tap(OrchardItem item) {
+    if (_session.phase != HarvestPhase.playing ||
+        !_session.items.contains(item))
+      return;
+    setState(() => _session.tap(item));
+    PracticeGameScope.read(context)?.onSignal('response', {
+      'round': 1,
+      'outcome': item.isMango ? 'correct' : 'incorrect',
+    });
   }
 
   void _pause() {
@@ -92,7 +107,9 @@ class _HarvestScreenState extends State<HarvestScreen>
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Home',
+                            tooltip:
+                                PracticeGameScope.of(context)?.backLabel ??
+                                'Home',
                             onPressed: _goHome,
                             icon: const Icon(Icons.home_rounded),
                           ),
@@ -129,7 +146,7 @@ class _HarvestScreenState extends State<HarvestScreen>
                     Expanded(
                       child: _OrchardField(
                         session: _session,
-                        onTap: (item) => setState(() => _session.tap(item)),
+                        onTap: _tap,
                         onEmptyTap: () => setState(_session.tapGround),
                       ),
                     ),
@@ -143,7 +160,7 @@ class _HarvestScreenState extends State<HarvestScreen>
                 onContinue: _session.phase == HarvestPhase.paused
                     ? _resume
                     : _restart,
-                onExit: () => Navigator.pop(context),
+                onExit: () => Navigator.maybePop(context),
                 onHome: _goHome,
                 onRestart: _restart,
               ),
@@ -391,8 +408,10 @@ class _SessionOverlay extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           _Result('Collected', session.collected),
-                          _Result('Missed', session.missed),
-                          _Result('Incorrect taps', session.incorrect),
+                          if (PracticeGameScope.of(context) == null) ...[
+                            _Result('Missed', session.missed),
+                            _Result('Incorrect taps', session.incorrect),
+                          ],
                         ],
                       ),
                     const SizedBox(height: 14),
@@ -407,12 +426,16 @@ class _SessionOverlay extends StatelessWidget {
                       ),
                     TextButton(
                       onPressed: onHome,
-                      child: const Text('Back to home'),
+                      child: Text(
+                        PracticeGameScope.of(context)?.backLabel ??
+                            'Back to home',
+                      ),
                     ),
-                    TextButton(
-                      onPressed: onExit,
-                      child: const Text('Back to instructions'),
-                    ),
+                    if (PracticeGameScope.of(context) == null)
+                      TextButton(
+                        onPressed: onExit,
+                        child: const Text('Back to instructions'),
+                      ),
                   ],
                 ),
               ),

@@ -325,6 +325,8 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 Record every decision here with its date and reason.
 
+The December 17 merge keeps both Game Lab entry points. The host app retains its Android shared-preferences version constraint to preserve the native build setup used by the local APK.
+
 | Date | Decision | Why |
 |---|---|---|
 | 2026-09-23 | Backend = Python / FastAPI / Postgres | ML/speech is in Python; owner knows Python; OpenAPI contract for Flutter |
@@ -437,6 +439,11 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+The local integration branch includes the post-Week 1 practice games and the Settings debug demo. Verification of the merged app is pending.
+
+Game Lab’s ten games are available on the integration branch through Today’s
+post–Week 1 practice section. See [practice evidence](docs/activity-signal-map.md#game-lab-practice).
+
 **Phase:** 0 (research) + 1 (backend foundation), in parallel
 **Next up:**
 1. [x] Scaffold repo + docker-compose (Postgres, MinIO)
@@ -464,6 +471,17 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-17 (merge Game Lab practice)
+
+- Merged the practice integration with the local Week 1 fixes. Kept the debug dashboard and the post-Week 1 practice launcher.
+- Resolved the Game Lab exports and README, removed one duplicate host dependency, and regenerated the host lockfile offline. Testing is pending.
+
+### 2026-12-16 (Game Lab practice integration)
+
+- Wired the ten package games into Today using Safar’s launcher, activity runs, and offline event queue.
+- Kept the practice IDs outside Week 1, rechecks, skill scoring, teacher assignments, and automated struggle signals.
+- A reopened run starts a fresh round and retains previously saved responses. The practice menu is localized. In-game prototype copy and device accessibility still need review.
 
 Add a newest-first entry after each work session: what was built, files touched, what's left, any gotchas.
 

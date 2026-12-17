@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+
+import '../practice_game_scope.dart';
 
 class GameFrame extends StatelessWidget {
   const GameFrame({
@@ -27,10 +29,13 @@ class GameFrame extends StatelessWidget {
     appBar: AppBar(
       leading: IconButton(
         onPressed: () => Navigator.maybePop(context),
-        tooltip: 'Home',
+        tooltip: PracticeGameScope.of(context)?.backLabel ?? 'Home',
         icon: const Icon(Icons.home_rounded),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+      title: Text(
+        PracticeGameScope.of(context)?.title ?? title,
+        style: const TextStyle(fontWeight: FontWeight.w900),
+      ),
       actions: [
         IconButton(
           onPressed: onRestart,
@@ -68,7 +73,8 @@ class GameFrame extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        instruction,
+                        PracticeGameScope.of(context)?.instructions ??
+                            instruction,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -152,7 +158,9 @@ class RoundComplete extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.maybePop(context),
-            child: const Text('Back to home'),
+            child: Text(
+              PracticeGameScope.of(context)?.backLabel ?? 'Back to home',
+            ),
           ),
         ],
       ),

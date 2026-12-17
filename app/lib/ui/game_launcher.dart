@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:safar_game_lab/safar_game_lab.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
@@ -8,6 +9,7 @@ import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import 'assessment_screen.dart';
 import 'copy_the_pattern_screen.dart';
+import 'practice_game_run.dart';
 import 'stars_not_clouds_screen.dart';
 import 'speak_this_line_screen.dart';
 import 'week1_local/week1_local_screen.dart';
@@ -75,6 +77,13 @@ class GameLauncher {
   GameLauncher._();
 
   static final Map<String, GameRegistration> registry = {
+    for (final game in PracticeGame.values)
+      game.activity: GameRegistration(
+        activity: game.activity,
+        activityVersion: PracticeGame.version,
+        bundledContentVersion: PracticeGame.version,
+        buildScreen: (launch) => PracticeGameRun(game: game, launch: launch),
+      ),
     starsNotClouds: GameRegistration(
       activity: starsNotClouds,
       activityVersion: '2.0.0',

@@ -18,6 +18,7 @@ from app.schemas.events import (
     EventBatchResult,
     RejectedEvent,
 )
+from app.schemas.practice_games import PRACTICE_GAMES, valid_practice_event
 
 router = APIRouter(tags=["events"])
 sync_logger = logging.getLogger("safar.sync")
@@ -121,8 +122,12 @@ def ingest_events(
         elif e.activity_run_id in denied_assignments:
             rejected_events.append(RejectedEvent(event_id=e.event_id, reason="no_access"))
         elif (
-            e.activity_run_id in assigned_runs
-            and assigned_runs[e.activity_run_id][2] != e.activity_version
+            e.activity in PRACTICE_GAMES
+            and not valid_practice_event(e.activity_version, e.event_type, e.payload)
+            or (
+                e.activity_run_id in assigned_runs
+                and assigned_runs[e.activity_run_id][2] != e.activity_version
+            )
         ):
             rejected_events.append(RejectedEvent(event_id=e.event_id, reason="invalid_run_context"))
         else:

@@ -39,6 +39,7 @@ class GameTelemetry {
   String? _outcome;
   int? _duration;
   void Function()? onChanged;
+  void Function(String, Map<String, Object>)? onPracticeSignal;
 
   String _timestamp() => _now().toUtc().toIso8601String();
 
@@ -100,6 +101,16 @@ class GameTelemetry {
       'result': ?result,
       if (data.isNotEmpty) 'data': data,
     });
+    if (result != null) {
+      onPracticeSignal?.call('response', {
+        'round': level,
+        'outcome': result,
+        if (reaction != null) 'reaction_ms': reaction,
+      });
+    }
+    if (kind == 'level_completed') {
+      onPracticeSignal?.call('complete', {'round': level});
+    }
     onChanged?.call();
   }
 

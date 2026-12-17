@@ -157,7 +157,10 @@ void main() {
         'follow_instructions',
         'story_and_questions',
       };
-      expect(activityVersions.length, 18);
+      expect(
+        activityVersions.keys.where((key) => !key.startsWith('practice_')),
+        hasLength(18),
+      );
       for (final MapEntry(key: activity, value: version)
           in activityVersions.entries) {
         final expected = v2.contains(activity)

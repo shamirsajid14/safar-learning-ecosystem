@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
+import '../../practice_game_scope.dart';
 import '../game_frame.dart';
 import 'shape_session.dart';
 
@@ -39,6 +40,13 @@ class _ShapeScreenState extends State<ShapeScreen> {
     if (session != _session) return;
     final result = session.place(index, target);
     if (result == SortResult.ignored) return;
+    final report = PracticeGameScope.read(context)?.onSignal;
+    report?.call('response', {
+      'round': session.level + 1,
+      'outcome': result == SortResult.correct ? 'correct' : 'incorrect',
+    });
+    if (session.complete)
+      report?.call('complete', {'round': session.level + 1});
     setState(() {
       _lastResult = result;
       if (result == SortResult.correct) {
@@ -63,7 +71,8 @@ class _ShapeScreenState extends State<ShapeScreen> {
       instruction: 'Drag a shape to its matching container, or tap the shape and then its container.',
       accent: _accent,
       stats: [
-        'Score ${_previousScore + _session.score}',
+        if (PracticeGameScope.of(context) == null)
+          'Score ${_previousScore + _session.score}',
         'Sorted ${_session.sorted}/${_session.pieces.length}',
       ],
       onRestart: () => _startLevel(0),
@@ -84,7 +93,7 @@ class _ShapeScreenState extends State<ShapeScreen> {
                       fontWeight: FontWeight.w700,
                       color: switch (_lastResult) {
                         SortResult.correct => const Color(0xff246348),
-                        SortResult.incorrect => const Color(0xffa33149),
+                        SortResult.incorrect => _accent,
                         _ => _accent,
                       },
                     ),

@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.schemas.practice_games import PRACTICE_GAMES
+
 EventType = Literal[
     "stimulus_shown",
     "tap",
@@ -46,6 +48,7 @@ REGISTERED_ACTIVITIES = frozenset(
         "oops_try_again",
         "level_choice",
         "sensory_setup",
+        *PRACTICE_GAMES,
         # Tutor modules (agent events only; written server-side, never scored yet).
         "tutor_confidence",
     }

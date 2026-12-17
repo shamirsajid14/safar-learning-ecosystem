@@ -131,6 +131,16 @@ bool isPlayableWeek1Game(String activity) =>
     GameLauncher.isRegistered(activity);
 
 String activityLabel(AppLocalizations l10n, String key) => switch (key) {
+  'practice_mango_harvest' => l10n.practiceMangoHarvest,
+  'practice_memory_match' => l10n.practiceMemoryMatch,
+  'practice_shape_sort' => l10n.practiceShapeSort,
+  'practice_firefly_rescue' => l10n.practiceFireflyRescue,
+  'practice_river_rangers' => l10n.practiceRiverRangers,
+  'practice_little_railway_master' => l10n.practiceLittleRailwayMaster,
+  'practice_jungle_expedition' => l10n.practiceJungleExpedition,
+  'practice_penguin_picnic' => l10n.practicePenguinPicnic,
+  'practice_garden_guardian' => l10n.practiceGardenGuardian,
+  'practice_potion_panic' => l10n.practicePotionPanic,
   'stars_not_clouds' => l10n.starsTitle,
   'sensory_setup' => l10n.activitySensory,
   'which_word' => l10n.activityWhichWord,

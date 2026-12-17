@@ -8,7 +8,7 @@ Working on this with teammates in parallel? Read [`CONTRIBUTING.md`](CONTRIBUTIN
 
 - **Docker** (Docker Desktop on Windows/macOS, Engine on Linux)
 - **Python 3.12+**
-- **Flutter 3.44+ / Dart 3.13.7+** (for the Flutter app and contract smoke checks)
+- **Flutter 3.47+ / Dart 3.14+** (for Safar, Game Lab, and contract smoke checks)
 
 > **Windows notes:**
 > - If Docker Desktop reports *"virtualization support not detected"* on first launch, WSL2 is usually not enabled yet. Open PowerShell **as Administrator**, run `wsl --install --no-distribution`, and restart. If it still fails, confirm CPU Virtualization is enabled in BIOS/UEFI.
