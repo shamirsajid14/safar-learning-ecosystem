@@ -369,6 +369,7 @@ Record every decision here with its date and reason.
 | 2026-12-16 | Apply the chosen Soft Clay direction to the playable Week 1 activities | Use artwork and motion around scored trials while preserving the established stimuli and audio flow |
 | 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
 | 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
+| 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -458,6 +459,9 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 18. [x] The ten Game Lab prototypes are playable from Settings in local debug builds.
 19. [x] All five playable Week 1 activities use Soft Clay in their active screens and instructions.
 20. [x] All 16 scheduled Week 1 activity keys have local debug players and use the existing day schedule.
+21. [x] Watch the pond reaches its completion screen after the final trial and when a fully answered run is reopened from Today.
+22. [x] Two local browser passes completed all 25 scheduled Week 1 activity slots across fictional learners and reached the practice plan through Today. The follow-up verified all 15 naming attachments and every later repeat.
+23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
 
@@ -470,6 +474,23 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-12-16 (Android smoke test)
+
+- Rebuilt the debug APK with the local Week 1 players and the Watch the pond fix, then installed it over the existing app. Used isolated loopback Postgres and object storage for the fictional QA account.
+- The full backend pytest suite passed all 463 tests. The phone smoke test ran within a shortened time box. Its report records device coverage separately from the complete browser checklist.
+
+### 2026-12-16 (Week 1 repeat and naming verification)
+
+- Used a fresh fictional learner and Today’s normal skip controls to reach the remaining activities. Completed the Day 4 Stars repeat and all 15 naming items, both Tower activities on Days 5 and 7, the three Day 6 repeats, and the Day 7 pattern.
+- Checked the saved events against the day-specific trial sets and verified all 15 naming objects were attached before their capture events. The practice plan stayed available after a refresh. The two local browser passes covered all 25 scheduled activity slots.
+
+### 2026-12-16 (local Week 1 verification)
+
+- Fixed a Watch the pond crash after the final trial. The result screen was still building the trial board after the last valid index. The completed Day 2 run reopened from Today with all 120 responses intact and finished through the UI.
+- Added a Flutter regression test for the final response and for reopening a fully answered run. The six assessment tests and 53 targeted backend tests passed.
+- Verified every day gate, the active practice plan and refresh recovery of the Day 2 face activity with exactly 15 responses after two syncs. One synthetic clip per recording activity was attached and verified in local object storage. Say this line and Name the picture offered neutral skips with no stored media for a separate fictional learner without voice consent.
+- Documented the debug players’ existing comfort completion and Tower placement events in the signal map.
 
 ### 2026-12-16 (complete local Week 1)
 

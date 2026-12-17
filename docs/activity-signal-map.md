@@ -106,7 +106,7 @@ The full schedule can also be tested using a Flutter debug build with `--dart-de
 
 | Activity | Event version | Content version and availability | Locale keys | Event types and media |
 |---|---|---|---|---|
-| `sensory_setup` | `1.0.0` | Catalog only | Pending | `setting_changed`. Comfort settings and no media capture. |
+| `sensory_setup` | `1.0.0` | Catalog only | Pending | `setting_changed`, plus a `complete` marker in the debug player. Comfort settings and no media capture. |
 | `stars_not_clouds` | `2.0.0` | `2026.12.1`, playable, approved baseline | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. Star and cloud icons. |
 | `which_word` | `1.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` UI, `en` prompts | `response`, `quit`, `skip`. Bundled prompt audio and picture choices. Playback requires no microphone or recording consent. |
 | `watch_the_pond` | `2.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. Fish, leaf and visual bird distractor. |
@@ -114,7 +114,7 @@ The full schedule can also be tested using a Flutter debug build with `--dart-de
 | `story_and_questions` | `1.1.0` | Catalog only | Pending | `response`, `hint`. Story playback and one replay. |
 | `copy_the_pattern` | `1.0.0` | `2026.12.1`, playable, provisional | `en`, `ur`, `ur-Latn` | `response`, `quit`, `skip`. 3×3 styled block sequences (10 deterministic trials; Set A Day 3, Set B Day 7). |
 | `follow_instructions` | `1.1.0` | Catalog only | Pending | `response`, `hint`. Spoken instructions, vocabulary pre-check and repeat. |
-| `oops_try_again` | `1.1.0` | Catalog only | Pending | `retry`, `quit`, `skip` within Tower setbacks. No media capture. |
+| `oops_try_again` | `1.1.0` | Catalog only | Pending | `retry`, `quit`, `skip` within Tower setbacks. The debug player also saves `tap` markers for block placement. No media capture. |
 | `level_choice` | `1.0.0` | Catalog only | Pending | `response` for Tower rounds and choices. No media capture. |
 | `speak_this_line` | `2.0.0` | Playable (bundled line) | en, ur, ur-Latn | `audio_captured` after attachment and `skip`. One localized line with consent-gated recording. |
 | `name_the_picture` | `1.0.0` | Catalog only | Pending | `response`, `audio_captured`. Pictures with target phonemes and consent-gated audio capture. |
@@ -261,6 +261,7 @@ Persistence after a setback, inside the tower mini-game, three setbacks (days 3,
 |---|---|---|
 | `retry` | `{"setback_id": str, "time_to_retry_ms": int}` | `self_confidence` (facet: persistence after difficulty) |
 | `quit` / `skip` | `{"setback_id": str}` ("do something else") | `self_confidence` |
+| `tap` (debug player) | `{"action": "place_block", "setback_id": str}` or `{"action": "rebuild"}` | Run recovery |
 
 - **Score:** the persistence index, 100 × setbacks followed by at least one retry ÷ setbacks. Retries are counted up to 3 per setback.
 - **"Do something else"** is a comfort signal and is rewarded the same as a retry. Events without a `setback_id` (v1) each count as their own setback.
@@ -343,6 +344,7 @@ Comfort preferences, set on day 1 and re-offered with one tap at each session st
 | event_type | payload | feeds |
 |---|---|---|
 | `setting_changed` | `{"setting": str, "value": str}`, with optional string `context` | comfort profile |
+| `complete` (debug player) | `{}` | Completion evidence when the learner keeps their current settings or saves changes |
 
 For `activity_version: "1.0.0"`, a calm-mode change uses `event_type: "setting_changed"` and one of these payloads:
 

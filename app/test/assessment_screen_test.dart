@@ -34,6 +34,75 @@ void main() {
     );
   });
 
+  testWidgets(
+    'Pond shows completion after the last trial and after reopening',
+    (tester) async {
+      const runId = '678ace4e-7069-4d4e-ae62-514209a10279';
+      final trials = pondTrials(secondSet: false);
+      final savedIds = {
+        for (var index = 0; index < trials.length - 1; index++)
+          assessmentResponseId(watchThePond, runId, index),
+      };
+      final store = (await tester.runAsync(
+        () =>
+            EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+      ))!;
+      final queue = EventQueue(
+        store: store,
+        send: (events) async => EventBatchResult(
+          accepted: events.length,
+          duplicates: 0,
+          rejected: 0,
+        ),
+      );
+      addTearDown(() async {
+        queue.dispose();
+        await store.close();
+      });
+
+      Future<void> openPond() => tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AssessmentScreen(
+            activity: watchThePond,
+            childId: 'child',
+            sessionId: 'session',
+            runId: runId,
+            dayIndex: 2,
+            queue: queue,
+            savedEventIds: savedIds,
+          ),
+        ),
+      );
+
+      await openPond();
+      await tester.tap(find.byKey(const Key('assessment-start')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1200));
+      for (var i = 0; i < 20 && queue.pendingCount == 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(find.text('Activity finished'), findsOneWidget);
+      expect(find.text('Back to activities'), findsOneWidget);
+      final event = (await tester.runAsync(() => store.pending(null)))!.single;
+      expect(
+        event.eventId,
+        assessmentResponseId(watchThePond, runId, trials.length - 1),
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      savedIds.add(event.eventId);
+      await openPond();
+      expect(find.text('Activity finished'), findsOneWidget);
+      expect(find.text('Back to activities'), findsOneWidget);
+      expect(queue.pendingCount, 1);
+    },
+  );
+
   for (final activity in [watchThePond, whichWord]) {
     testWidgets('$activity writes one versioned trial before syncing', (
       tester,

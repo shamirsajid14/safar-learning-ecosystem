@@ -448,7 +448,11 @@ class _AssessmentScreenState extends State<AssessmentScreen>
       onFinish: () => Navigator.of(context).pop(_status),
       startButtonKey: const Key('assessment-start'),
       stopButtonKey: const Key('assessment-stop'),
-      playBody: _isPond ? _pondStimulus(l10n) : _wordBody(l10n),
+      playBody: _status != null
+          ? const SizedBox.shrink()
+          : _isPond
+          ? _pondStimulus(l10n)
+          : _wordBody(l10n),
     );
   }
 
