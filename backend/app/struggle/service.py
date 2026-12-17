@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import ActivityRun, ChildSession, GuardianNotice, SafetyFlag, SignalEvent
+from app.schemas.practice_games import PRACTICE_GAMES
 
 TIER1_COUNT: Final = 3
 TIER2_SESSIONS: Final = 3
@@ -55,7 +56,9 @@ def tier1_activities(db: Session, session_id: uuid.UUID) -> list[str]:
     """Activities to ease off for the rest of this session."""
     quits = db.scalars(
         select(ActivityRun.activity).where(
-            ActivityRun.session_id == session_id, ActivityRun.status == "quit"
+            ActivityRun.session_id == session_id,
+            ActivityRun.status == "quit",
+            ActivityRun.activity.not_in(PRACTICE_GAMES),
         )
     ).all()
     retries = db.scalars(

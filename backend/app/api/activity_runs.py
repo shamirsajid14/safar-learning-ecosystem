@@ -14,6 +14,7 @@ from app.models import ActivityRun, Child, ChildSession, PracticeAssignment, Sig
 from app.practice_assignments import live_assignment
 from app.rechecks.service import try_complete as try_complete_recheck
 from app.schemas.activity_runs import ActivityRunCreateIn, ActivityRunOut, ActivityRunUpdateIn
+from app.schemas.practice_games import PRACTICE_GAMES
 from app.scoring.pipeline import recompute_and_replan
 from app.start_requests import IdempotencyKey, create_start
 from app.week1.gate import is_week1_complete, try_complete_day
@@ -40,6 +41,9 @@ def create_activity_run(
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
     authorize_child(db, principal, session.child_id, Access.PLAY, request)
+
+    if payload.activity in PRACTICE_GAMES and not is_week1_complete(db, session.child_id):
+        raise HTTPException(status_code=409, detail="Game Lab opens after Week 1")
 
     if payload.content_version is not None and not is_known_content_version(
         payload.activity, payload.content_version, db=db
@@ -133,7 +137,7 @@ def _advance_week1_gate(db: Session, run: ActivityRun) -> None:
     # Only week-1 runs carry a day_index; later program activities don't participate in
     # the gate. Idempotent, so it's safe to call on every terminal status, not just the
     # one that happens to finish the day.
-    if run.assignment_id is not None:
+    if run.assignment_id is not None or run.activity in PRACTICE_GAMES:
         return
     session = db.get(ChildSession, run.session_id)
     if session is None:

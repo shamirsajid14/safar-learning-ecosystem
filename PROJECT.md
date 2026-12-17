@@ -432,6 +432,9 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+Game Lab’s ten games are available on the integration branch through Today’s
+post–Week 1 practice section. See [practice evidence](docs/activity-signal-map.md#game-lab-practice).
+
 **Phase:** 0 (research) + 1 (backend foundation), in parallel
 **Next up:**
 1. [x] Scaffold repo + docker-compose (Postgres, MinIO)
@@ -453,6 +456,12 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 17. [x] CI uses a shared MinIO image pin and keeps the recording-related Flutter checks enabled.
 
 ## 14. Build log
+
+### 2026-12-16 (Game Lab practice integration)
+
+- Wired the ten package games into Today using Safar’s launcher, activity runs, and offline event queue.
+- Kept the practice IDs outside Week 1, rechecks, skill scoring, teacher assignments, and automated struggle signals.
+- A reopened run starts a fresh round and retains previously saved responses. The practice menu is localized. In-game prototype copy and device accessibility still need review.
 
 Add a newest-first entry after each work session: what was built, files touched, what's left, any gotchas.
 

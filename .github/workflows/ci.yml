@@ -100,6 +100,9 @@ jobs:
       - name: Flutter unit & widget tests
         working-directory: app
         run: flutter test
+      - name: Game Lab package tests
+        working-directory: app/packages/safar_game_lab
+        run: flutter test
 
   contract-smoke:
     name: Flutter/API contract smoke test

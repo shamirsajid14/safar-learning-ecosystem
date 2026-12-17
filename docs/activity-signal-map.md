@@ -1,5 +1,24 @@
 # Activity → signal → skill map
 
+## Game Lab practice
+
+Today offers these bundled games after Week 1, in the plan phase. Each uses
+version `1.0.0` and its own activity ID. The evidence tags below describe the
+practice focus. These events do not feed skill scores, Week 1 progress,
+rechecks, or automated struggle flags.
+
+| Activity keys | Practice focus |
+| --- | --- |
+| `practice_mango_harvest`, `practice_firefly_rescue`, `practice_penguin_picnic`, `practice_garden_guardian` | Sustained attention |
+| `practice_memory_match`, `practice_shape_sort`, `practice_river_rangers`, `practice_little_railway_master`, `practice_jungle_expedition`, `practice_potion_panic` | Working memory |
+
+The event payload for `response` has a nonnegative integer `round`, an
+`outcome` of `correct`, `incorrect`, or `missed`, and optional nonnegative
+integer `reaction_ms`. A `complete` event records the finished `round`.
+`skip` and `quit` carry an empty payload. Each event keeps its UUID across
+delivery retries. Game Lab does not export the demo's raw telemetry from a
+Safar child session.
+
 For each activity: the event types it emits, the shape of `payload` for each, and which skill dimension it feeds. This is the contract between the Flutter app, the events API and scoring (PROJECT.md §6 and §9).
 
 **Status: rewritten 2026-10-19 for the adopted week-1 design** (`docs/activity-map-research.md`; decision log rows dated 2026-10-19). The research basis for every choice below is in that report. Every reliability figure, trial count and threshold is a placeholder tagged **[LIT]** (literature estimate from a different population), **[DP]** (design proposal) or **[CALC]** (illustrative calculation), until a test-retest pilot replaces it.

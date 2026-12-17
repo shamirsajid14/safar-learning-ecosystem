@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'games/firefly_rescue/firefly_model.dart';
 import 'games/firefly_rescue/firefly_painter.dart';

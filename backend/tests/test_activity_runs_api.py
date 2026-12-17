@@ -50,6 +50,50 @@ def test_create_activity_run_requires_existing_session() -> None:
     assert response.status_code == 404
 
 
+def test_game_lab_practice_unlocks_after_week1(child_id: uuid.UUID) -> None:
+    session_id = _create_session(child_id)
+    start = {
+        "session_id": str(session_id),
+        "activity": "practice_shape_sort",
+        "activity_version": "1.0.0",
+    }
+    try:
+        assert client.post("/activity-runs", json=start).status_code == 409
+        assert client.post("/activity-runs", json={**start, "day_index": 1}).status_code == 422
+        with SessionLocal() as db:
+            db.add_all(
+                Week1Progress(child_id=child_id, day_index=day) for day in range(1, WEEK1_DAYS + 1)
+            )
+            db.commit()
+        response = client.post("/activity-runs", json=start)
+        assert response.status_code == 201
+        run_id = response.json()["id"]
+        event = {
+            "event_id": str(uuid.uuid4()),
+            "child_id": str(child_id),
+            "activity_run_id": run_id,
+            "ts_client": datetime.now(UTC).isoformat(),
+            "event_type": "response",
+            "payload": {"round": 1, "outcome": "correct"},
+            **start,
+        }
+        invalid = {**event, "event_id": str(uuid.uuid4()), "activity_version": "2.0.0"}
+        batch = client.post("/events/batch", json={"events": [event, invalid]})
+        assert batch.status_code == 200
+        assert batch.json()["accepted"] == 1
+        assert batch.json()["rejected"] == 1
+        assert client.post("/events/batch", json={"events": [event]}).json()["duplicates"] == 1
+        assert (
+            client.patch(f"/activity-runs/{run_id}", json={"status": "completed"}).status_code
+            == 200
+        )
+        with SessionLocal() as db:
+            assert completed_days(db, child_id) == set(range(1, WEEK1_DAYS + 1))
+            assert db.query(SkillScore).filter_by(child_id=child_id).count() == 0
+    finally:
+        _delete_session(session_id)
+
+
 def test_create_activity_run_starts_open(child_id: uuid.UUID) -> None:
     session_id = _create_session(child_id)
     try:

@@ -10,6 +10,93 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get practiceGuideMangoHarvest =>
+      'پکے آموں پر ٹیپ کریں اور پتوں کو گزرنے دیں۔';
+
+  @override
+  String get practiceGuideMemoryMatch =>
+      'ایک بار میں دو کارڈ پلٹ کر ایک جیسی تصویریں تلاش کریں۔';
+
+  @override
+  String get practiceGuideShapeSort =>
+      'ہر شکل اس کے ڈبے سے ملائیں۔ اسے کھینچیں یا دونوں پر ٹیپ کریں۔';
+
+  @override
+  String get practiceGuideFireflyRescue =>
+      'لالٹین دیکھیں، پھر اسی رنگ کے جگنوؤں پر ٹیپ کریں۔';
+
+  @override
+  String get practiceGuideRiverRangers =>
+      'قریب کے تختوں پر چھلانگ لگا کر کچھوے کو دریا پار کرائیں۔';
+
+  @override
+  String get practiceGuideLittleRailwayMaster =>
+      'پٹری بدل کر ہر ریل گاڑی کو گھر پہنچائیں۔';
+
+  @override
+  String get practiceGuideJungleExpedition =>
+      'خزانے تک پہنچنے کے لیے جنگل میں راستہ بنائیں۔';
+
+  @override
+  String get practiceGuidePenguinPicnic =>
+      'ملتی جلتی مچھلی پکڑنے کے لیے ٹوکری ہلائیں۔';
+
+  @override
+  String get practiceGuideGardenGuardian =>
+      'جب پودوں کو پانی کی ضرورت ہو تو انہیں پانی دیں۔';
+
+  @override
+  String get practiceGuidePotionPanic =>
+      'ترکیب دیکھیں، پھر اس کے اجزا ترتیب سے چنیں۔';
+
+  @override
+  String get practiceStartRound => 'راؤنڈ شروع کریں';
+
+  @override
+  String get practiceBack => 'سرگرمیوں پر واپس جائیں';
+
+  @override
+  String get practiceGamesHeading => 'مشق کے کھیل';
+
+  @override
+  String get practiceReplayRound =>
+      'نیا راؤنڈ شروع کریں۔ آپ کے پہلے جواب محفوظ رہیں گے۔';
+
+  @override
+  String get practiceSaveRetry =>
+      'جواب محفوظ نہیں ہو سکے۔ واپس جانے کی دوبارہ کوشش کریں۔';
+
+  @override
+  String get practiceMangoHarvest => 'آموں کی فصل';
+
+  @override
+  String get practiceMemoryMatch => 'یادداشت کے جوڑے';
+
+  @override
+  String get practiceShapeSort => 'شکلیں ترتیب دیں';
+
+  @override
+  String get practiceFireflyRescue => 'جگنو بچائیں';
+
+  @override
+  String get practiceRiverRangers => 'دریا کے محافظ';
+
+  @override
+  String get practiceLittleRailwayMaster => 'ننھا ریلوے ماسٹر';
+
+  @override
+  String get practiceJungleExpedition => 'جنگل کی مہم';
+
+  @override
+  String get practicePenguinPicnic => 'پینگوئن کی پکنک';
+
+  @override
+  String get practiceGardenGuardian => 'باغ کا محافظ';
+
+  @override
+  String get practicePotionPanic => 'جادوئی مشروب';
+
+  @override
   String adminWelcome(String name) {
     return 'خوش آمدید، $name';
   }
@@ -2169,6 +2256,93 @@ class AppLocalizationsUr extends AppLocalizations {
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
 class AppLocalizationsUrLatn extends AppLocalizationsUr {
   AppLocalizationsUrLatn() : super('ur_Latn');
+
+  @override
+  String get practiceGuideMangoHarvest =>
+      'Pakay aamon par tap karein aur patton ko guzarne dein.';
+
+  @override
+  String get practiceGuideMemoryMatch =>
+      'Ek baar mein do card palat kar ek jaisi tasveerein dhoondein.';
+
+  @override
+  String get practiceGuideShapeSort =>
+      'Har shakal ko us ke dabbe se milayein. Kheenchein ya dono par tap karein.';
+
+  @override
+  String get practiceGuideFireflyRescue =>
+      'Laltain dekhein, phir usi rang ke jugnuon par tap karein.';
+
+  @override
+  String get practiceGuideRiverRangers =>
+      'Qareeb ke takhton par chhalang laga kar kachhuay ko darya paar karayein.';
+
+  @override
+  String get practiceGuideLittleRailwayMaster =>
+      'Patri badal kar har rail gaari ko ghar pohanchayein.';
+
+  @override
+  String get practiceGuideJungleExpedition =>
+      'Khazanay tak pohanchne ke liye jungle mein rasta banayein.';
+
+  @override
+  String get practiceGuidePenguinPicnic =>
+      'Milti julti machhli pakarne ke liye tokri hilayein.';
+
+  @override
+  String get practiceGuideGardenGuardian =>
+      'Jab podon ko pani ki zaroorat ho to unhein pani dein.';
+
+  @override
+  String get practiceGuidePotionPanic =>
+      'Tarkeeb dekhein, phir us ke ajza tarteeb se chunein.';
+
+  @override
+  String get practiceStartRound => 'Round shuru karein';
+
+  @override
+  String get practiceBack => 'Sargarmiyon par wapas jayein';
+
+  @override
+  String get practiceGamesHeading => 'Mashq ke khel';
+
+  @override
+  String get practiceReplayRound =>
+      'Naya round shuru karein. Pehle jawabat mehfooz rahein ge.';
+
+  @override
+  String get practiceSaveRetry =>
+      'Jawabat mehfooz nahi ho sakay. Wapas janay ki dobara koshish karein.';
+
+  @override
+  String get practiceMangoHarvest => 'Aamon ki fasal';
+
+  @override
+  String get practiceMemoryMatch => 'Yaadasht ke joray';
+
+  @override
+  String get practiceShapeSort => 'Shaklein tarteeb dein';
+
+  @override
+  String get practiceFireflyRescue => 'Jugnu bachayein';
+
+  @override
+  String get practiceRiverRangers => 'Darya ke muhafiz';
+
+  @override
+  String get practiceLittleRailwayMaster => 'Nanha railway master';
+
+  @override
+  String get practiceJungleExpedition => 'Jungle ki muhim';
+
+  @override
+  String get practicePenguinPicnic => 'Penguin ki picnic';
+
+  @override
+  String get practiceGardenGuardian => 'Baagh ka muhafiz';
+
+  @override
+  String get practicePotionPanic => 'Jadooi mashroob';
 
   @override
   String adminWelcome(String name) {
