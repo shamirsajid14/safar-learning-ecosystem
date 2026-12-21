@@ -2,7 +2,8 @@
 
 from uuid import UUID
 
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import and_, or_, select
+from sqlalchemy.engine import ScalarResult
 from sqlalchemy.orm import Session
 
 from app.models import ActivityRun, ChildSession, SignalEvent
@@ -35,8 +36,8 @@ def baseline_runs(db: Session, child_id: UUID) -> list[ActivityRun]:
     return list(slots.values())
 
 
-def baseline_events(child_id: UUID, run_ids: list[UUID]) -> Select[tuple[SignalEvent]]:
-    return (
+def baseline_events(db: Session, child_id: UUID, run_ids: list[UUID]) -> ScalarResult[SignalEvent]:
+    return db.scalars(
         select(SignalEvent)
         .join(ActivityRun, ActivityRun.id == SignalEvent.activity_run_id)
         .where(

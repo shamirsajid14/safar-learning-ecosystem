@@ -77,16 +77,20 @@ void main() {
       );
 
       await openPond();
-      await tester.tap(find.byKey(const Key('assessment-start')));
+      final start = find.byKey(const Key('assessment-start'));
+      await tester.ensureVisible(start);
+      await tester.pumpAndSettle();
+      await tester.tap(start.hitTestable());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1200));
-      for (var i = 0; i < 20 && queue.pendingCount == 0; i++) {
+      final finished = find.text('Activity finished');
+      for (var i = 0; i < 100 && finished.evaluate().isEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
         );
         await tester.pump();
       }
-      expect(find.text('Activity finished'), findsOneWidget);
+      expect(finished, findsOneWidget);
       expect(find.text('Back to activities'), findsOneWidget);
       final event = (await tester.runAsync(() => store.pending(null)))!.single;
       expect(
