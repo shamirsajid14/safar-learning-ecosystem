@@ -79,6 +79,8 @@ def _media_status(value: str) -> MediaStatus:
         return "attached"
     if value == "abandoned":
         return "abandoned"
+    if value == "removed":
+        return "removed"
     return "pending"
 
 
@@ -188,6 +190,11 @@ def create_media_upload_url(
                     status_code=409,
                     detail="This clip key is already used for a different upload.",
                 )
+            if existing.status == "removed":
+                raise HTTPException(
+                    status_code=409,
+                    detail="This recording was removed when consent was turned off.",
+                )
             if existing.status == "attached":
                 return MediaUploadUrlOut(
                     media_object_id=existing.id,
@@ -279,6 +286,12 @@ async def upload_media_content(
             status_code=403, detail=f"No active {media.kind} consent for this child"
         )
 
+    if media.status == "removed":
+        raise HTTPException(
+            status_code=409,
+            detail="This recording was removed when consent was turned off.",
+        )
+
     if media.status == "attached":
         return MediaUploadContentOut(
             media_object_id=media.id,
@@ -350,6 +363,12 @@ def attach_media_object(
             db.commit()
         raise HTTPException(
             status_code=403, detail=f"No active {media.kind} consent for this child"
+        )
+
+    if media.status == "removed":
+        raise HTTPException(
+            status_code=409,
+            detail="This recording was removed when consent was turned off.",
         )
 
     # Idempotent retry on an already-attached clip returns the same attachment without duplicating.
