@@ -349,6 +349,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-21 | Type the baseline query as a selection of SignalEvent and scroll to Start in pattern tests | Match SQLAlchemy's scalar result and exercise the scrollable instructions on short screens |
 | 2026-09-23 | Backend = Python / FastAPI / Postgres | ML/speech is in Python; owner knows Python; OpenAPI contract for Flutter |
 | 2026-09-23 | Rules-based plan engine before ML | Explainable, no training data yet |
 | 2026-09-23 | First vertical: Stars not clouds, then Speak this line | No ML/mic needed to prove the loop; speech is Phase 3 |
@@ -481,6 +482,10 @@ Game Lab’s ten games are available on the integration branch through Today’s
 post–Week 1 practice section. See [practice evidence](docs/activity-signal-map.md#game-lab-practice).
 
 **Phase:** 0 (research) + 1 (backend foundation), in parallel
+
+The Week 1 query now passes full backend type checking. The six Copy the
+Pattern tests pass locally, including pause, offline resume and sync.
+
 **Next up:**
 1. [x] Scaffold repo + docker-compose (Postgres, MinIO)
 2. [x] FastAPI skeleton + config + health check
@@ -507,6 +512,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-21 (CI fixes for recording and scoring branches)
+
+- Corrected the baseline query return annotation in week1/evidence.py.
+  Mypy now passes all 149 application files.
+- Reproduced two missed taps in copy_the_pattern_test.dart. The tests now
+  scroll to Start before tapping and pass the original event assertions.
 
 ### 2026-12-21 (Task 7, recording transport)
 
