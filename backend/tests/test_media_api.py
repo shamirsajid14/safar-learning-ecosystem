@@ -10,7 +10,7 @@ from app.api.media import cleanup_unlinked_media
 from app.db import SessionLocal
 from app.main import app
 from app.models import ActivityRun, Child, ChildSession, Consent, Guardian, MediaObject
-from app.storage import delete_object_quietly, head_object_size
+from app.storage import delete_object_quietly, head_object_size, read_object_bytes
 from tests.fixtures.auth import world
 
 client = TestClient(app)
@@ -375,6 +375,7 @@ def test_b05_audio_upload_attach_retry_idempotency_and_cleanup() -> None:
         assert url_after_attach.status_code == 201
         assert url_after_attach.json()["already_attached"] is True
         assert url_after_attach.json()["media_object_id"] == media_id
+        assert url_after_attach.json()["upload_url"] is None
 
         with SessionLocal() as check_db:
             rows = check_db.query(MediaObject).filter_by(activity_run_id=run_id).all()
@@ -561,3 +562,83 @@ def test_b05_auth_isolation_for_audio_consent_and_cleanup() -> None:
             )
         assert client.post("/admin/media/cleanup-unlinked").status_code == 401
         assert client.post("/admin/media/cleanup-unlinked", headers=w.h("admin")).status_code == 200
+
+
+def test_attached_recording_does_not_receive_new_upload_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Task 2: Once a recording is attached, requesting upload-url must never issue a new URL."""
+    db = SessionLocal()
+    child = _make_child(db)
+    db.commit()
+    run = _make_activity_run(db, child.id)
+    _make_consent(db, child, audio=True, video=False)
+    db.commit()
+    child_id, run_id = child.id, run.id
+    db.close()
+
+    storage_key: str | None = None
+    try:
+        ticket = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_id),
+                "activity_run_id": str(run_id),
+                "kind": "audio",
+                "clip_key": "prompt-locked",
+                "content_type": "audio/wav",
+            },
+        )
+        assert ticket.status_code == 201
+        media_id = ticket.json()["media_object_id"]
+        storage_key = ticket.json()["storage_key"]
+        assert ticket.json()["upload_url"] is not None
+
+        original_wav = _minimal_wav_bytes()
+        put_res = client.put(
+            f"/media/{media_id}/content",
+            content=original_wav,
+            headers={"Content-Type": "audio/wav"},
+        )
+        assert put_res.status_code == 200
+        attach_res = client.post(f"/media/{media_id}/attach", json={"duration_ms": 1200})
+        assert attach_res.status_code == 200
+        assert attach_res.json()["status"] == "attached"
+
+        def _forbid_presign(*_args: object, **_kwargs: object) -> str:
+            raise AssertionError("presigned_upload_url must not be called for attached media")
+
+        monkeypatch.setattr("app.api.media.presigned_upload_url", _forbid_presign)
+
+        after_attach = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_id),
+                "activity_run_id": str(run_id),
+                "kind": "audio",
+                "clip_key": "prompt-locked",
+                "content_type": "audio/wav",
+            },
+        )
+        assert after_attach.status_code == 201
+        body = after_attach.json()
+        assert body["media_object_id"] == media_id
+        assert body["status"] == "attached"
+        assert body["already_attached"] is True
+        assert body["upload_url"] is None
+
+        # Attempting to upload different bytes to /content after attach leaves stored bytes intact.
+        tampered_wav = original_wav + b"\xff" * 64
+        put_again = client.put(
+            f"/media/{media_id}/content",
+            content=tampered_wav,
+            headers={"Content-Type": "audio/wav"},
+        )
+        assert put_again.status_code == 200
+        assert put_again.json()["status"] == "attached"
+        assert put_again.json()["byte_size"] == len(original_wav)
+        assert read_object_bytes(storage_key) == original_wav
+    finally:
+        if storage_key is not None:
+            delete_object_quietly(storage_key)
+        _cleanup(child_id)
