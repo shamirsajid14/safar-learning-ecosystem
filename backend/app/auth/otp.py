@@ -8,7 +8,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -75,6 +75,22 @@ def request_code(db: Session, phone: str, sender: SmsSender) -> str:
 def verify_code(db: Session, phone: str, code: str) -> None:
     """Consume a valid code for this phone, or raise OtpError."""
     now = datetime.now(UTC)
+    # Both OTP endpoints hold the same per-phone transaction lock. Count failures
+    # across all codes, including consumed ones. A success also increments attempts.
+    # Keep failures for 24h after code expiry so a late guess never ages out early.
+    failures = db.scalar(
+        select(
+            func.sum(
+                case(
+                    (OtpCode.used_at.is_not(None) & (OtpCode.attempts > 0), OtpCode.attempts - 1),
+                    else_=OtpCode.attempts,
+                )
+            )
+        ).where(OtpCode.phone == phone, OtpCode.expires_at > now - timedelta(days=1))
+    )
+    if (failures or 0) >= settings.otp_daily_max_failures:
+        raise OtpError("login temporarily locked; try again later")
+
     otp = db.scalar(
         select(OtpCode)
         .where(OtpCode.phone == phone, OtpCode.used_at.is_(None), OtpCode.expires_at > now)
