@@ -16,6 +16,13 @@ import 'package:uuid/uuid.dart';
 import 'support/app_harness.dart';
 import 'support/fake_http.dart';
 
+Future<void> _tapStart(WidgetTester tester) async {
+  final start = find.byKey(const Key('copy-pattern-start'));
+  await tester.ensureVisible(start);
+  await tester.pump();
+  await tester.tap(start);
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -120,7 +127,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Start trial 0, wait for 2-block pattern demo to finish.
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      await _tapStart(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       final firstTile = tester.widget<AnimatedContainer>(
@@ -135,7 +142,7 @@ void main() {
       await tester.tap(find.byKey(const Key('activity-pause')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('copy-pattern-start')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      await _tapStart(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
@@ -358,7 +365,7 @@ void main() {
 
       // Start and complete trial 0, while offline so it stays queued locally.
       online = false;
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      await _tapStart(tester);
       await tester.pumpAndSettle();
       for (final block in trials[0].sequence) {
         await tester.tap(find.byKey(Key('pattern-block-$block')));
@@ -391,7 +398,7 @@ void main() {
       // Resume Copy the Pattern offline — skips answered trial 0 and plays trial 1.
       await tester.tap(find.byKey(const Key('offline-resume-play')));
       await reopened.settle(tester);
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      await _tapStart(tester);
       await tester.pumpAndSettle();
       for (final block in trials[1].sequence) {
         await tester.tap(find.byKey(Key('pattern-block-$block')));

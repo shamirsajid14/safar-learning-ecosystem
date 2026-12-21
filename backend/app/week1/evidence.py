@@ -35,7 +35,7 @@ def baseline_runs(db: Session, child_id: UUID) -> list[ActivityRun]:
     return list(slots.values())
 
 
-def baseline_events(child_id: UUID, run_ids: list[UUID]) -> Select[tuple[SignalEvent]]:
+def baseline_events(child_id: UUID, run_ids: list[UUID]) -> Select[SignalEvent]:
     return (
         select(SignalEvent)
         .join(ActivityRun, ActivityRun.id == SignalEvent.activity_run_id)
