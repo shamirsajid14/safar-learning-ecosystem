@@ -19,12 +19,20 @@ router = APIRouter(tags=["onboarding"])
 CONSENT_VERSION = "1.0"
 
 
-@router.get("/onboarding/options", response_model=OptionsOut)
+@router.get(
+    "/onboarding/options", response_model=OptionsOut, dependencies=[Depends(current_principal)]
+)
 def get_options(q: str | None = None, db: Session = Depends(get_db)) -> OptionsOut:
-    stmt = select(School)
-    if q:
-        stmt = stmt.where(School.name.ilike(f"%{q}%"))
-    schools = db.scalars(stmt.order_by(School.name)).all()
+    query = (q or "").strip()
+    schools = []
+    if sum(char.isalpha() for char in query) >= 3:
+        stmt = (
+            select(School)
+            .where(School.name.icontains(query, autoescape=True))
+            .order_by(School.name, School.id)
+            .limit(10)
+        )
+        schools = list(db.scalars(stmt))
     return OptionsOut(
         areas=list(options.AREAS),
         relationships=list(options.RELATIONSHIPS),

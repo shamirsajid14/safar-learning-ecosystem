@@ -325,6 +325,8 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 Record every decision here with its date and reason.
 
+- 2026-12-21: School searches require three letters and return at most ten literal matches to limit disclosure.
+
 - 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
   clouds and Watch the pond pause it with play. Their optional examples and
   Copy the pattern's example run without recording events. Assess revised
@@ -459,6 +461,8 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+School lookup requires a signed-in user. Static options remain available to signed-in users without a query.
+
 The 11 bundled pilot drafts have had an engineering review. The
 [25-slot final QA checklist](docs/week1-final-qa-checklist.md) is ready.
 The previous Week 1 play path and Tower skip fix passed Chrome verification.
@@ -502,6 +506,10 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-21
+
+Restricted school search and updated Flutter to send the login token. Added API and client regression tests.
 
 ### 2026-12-17 (local Week 1 game presentation)
 
