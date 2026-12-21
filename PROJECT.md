@@ -349,7 +349,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-21 | Type the baseline query as a selection of SignalEvent and scroll to Start in pattern tests | Match SQLAlchemy's scalar result and exercise the scrollable instructions on short screens |
+| 2026-12-21 | Audit manual score requests as clinical access and restrict manual baselines to development | Preserve the original Week 1 comparison point and record refused attempts |
 | 2026-09-23 | Backend = Python / FastAPI / Postgres | ML/speech is in Python; owner knows Python; OpenAPI contract for Flutter |
 | 2026-09-23 | Rules-based plan engine before ML | Explainable, no training data yet |
 | 2026-09-23 | First vertical: Stars not clouds, then Speak this line | No ML/mic needed to prove the loop; speech is Phase 3 |
@@ -393,7 +393,6 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 | 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
 | 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
 | 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
-| 2026-12-21 | Audit manual score requests as clinical access and restrict manual baselines to development | Preserve the original Week 1 comparison point and record refused attempts |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -481,10 +480,6 @@ Game Lab’s ten games are available on the integration branch through Today’s
 post–Week 1 practice section. See [practice evidence](docs/activity-signal-map.md#game-lab-practice).
 
 **Phase:** 0 (research) + 1 (backend foundation), in parallel
-
-The Week 1 query now passes full backend type checking. The six Copy the
-Pattern tests pass locally, including pause, offline resume and sync.
-
 **Next up:**
 1. [x] Scaffold repo + docker-compose (Postgres, MinIO)
 2. [x] FastAPI skeleton + config + health check
@@ -511,22 +506,14 @@ Pattern tests pass locally, including pause, offline resume and sync.
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
-
-### 2026-12-21 (CI fixes for recording and scoring branches)
-
-- Corrected the baseline query return annotation in week1/evidence.py.
-  Mypy now passes all 149 application files.
-- Reproduced two missed taps in copy_the_pattern_test.dart. The tests now
-  scroll to Start before tapping and pass the original event assertions.
-
 ### 2026-12-21 (Task 8, admin score audit)
 
 - Updated the scoring route to check admin access and log grants and refusals
   before recomputation. Manual baseline requests outside development return 403.
 - All seven new regression cases failed before the fix. All 472 backend tests
   passed afterward, including checks for preservation of the baseline and plan.
-  Ruff, Black and the route type check passed. Full mypy reported the five
-  existing errors in Week 1 evidence, results and scoring service code.
+  Ruff, Black and the route type check passed. Adopted the shared Week 1
+  query and pattern test fixes from integration PR #5.
 
 ### 2026-12-17 (local Week 1 game presentation)
 
