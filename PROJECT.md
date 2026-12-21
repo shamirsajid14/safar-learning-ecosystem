@@ -349,7 +349,6 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-21 | Type the baseline query as a selection of SignalEvent and scroll to Start in pattern tests | Match SQLAlchemy's scalar result and exercise the scrollable instructions on short screens |
 | 2026-09-23 | Backend = Python / FastAPI / Postgres | ML/speech is in Python; owner knows Python; OpenAPI contract for Flutter |
 | 2026-09-23 | Rules-based plan engine before ML | Explainable, no training data yet |
 | 2026-09-23 | First vertical: Stars not clouds, then Speak this line | No ML/mic needed to prove the loop; speech is Phase 3 |
@@ -482,10 +481,6 @@ Game Lab’s ten games are available on the integration branch through Today’s
 post–Week 1 practice section. See [practice evidence](docs/activity-signal-map.md#game-lab-practice).
 
 **Phase:** 0 (research) + 1 (backend foundation), in parallel
-
-The Week 1 query now passes full backend type checking. The six Copy the
-Pattern tests pass locally, including pause, offline resume and sync.
-
 **Next up:**
 1. [x] Scaffold repo + docker-compose (Postgres, MinIO)
 2. [x] FastAPI skeleton + config + health check
@@ -513,13 +508,6 @@ Pattern tests pass locally, including pause, offline resume and sync.
 
 ## 14. Build log
 
-### 2026-12-21 (CI fixes for recording and scoring branches)
-
-- Corrected the baseline query return annotation in week1/evidence.py.
-  Mypy now passes all 149 application files.
-- Reproduced two missed taps in copy_the_pattern_test.dart. The tests now
-  scroll to Start before tapping and pass the original event assertions.
-
 ### 2026-12-21 (Task 7, recording transport)
 
 - Updated backend settings, the shared storage client and .env.example.
@@ -528,7 +516,7 @@ Pattern tests pass locally, including pause, offline resume and sync.
 - Six of eight new transport cases failed before the fix. All eight now pass.
   Verified a signed PUT and byte-for-byte read over TLS against local Moto.
   All 473 backend tests passed, as did Ruff, Black and mypy for the changed modules.
-  Full mypy reproduced the same five Week 1 and scoring errors as base 5e298db.
+  Synced the Week 1 query and pattern test fixes from integration PR #5.
 
 ### 2026-12-17 (local Week 1 game presentation)
 
