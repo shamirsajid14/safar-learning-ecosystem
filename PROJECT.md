@@ -214,7 +214,7 @@ Sessions and activity runs optionally store a caller-scoped start-key hash and a
 | GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus Week 1 `reoffer`, `finished_activities`, and optional `resumable_run` |
 | GET | `/children/{id}/week1-progress` | guardian reads the actual completed day indices (in ascending order) and total scheduled days for their child |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
-| POST | `/children/{id}/score` | (internal/dev) recompute scores |
+| POST | `/children/{id}/score` | Admin recomputation with clinical access logging. Manual baseline requests require development mode |
 | GET | `/children/{id}/plan` | current plan + rationale |
 | PUT | `/children/{id}/plan` | therapist override |
 | POST | `/media/upload-url` | pre-signed URL (checks consent) |
@@ -392,6 +392,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 | 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
 | 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
 | 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
+| 2026-12-21 | Audit manual score requests as clinical access and restrict manual baselines to development | Preserve the original Week 1 comparison point and record refused attempts |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -465,6 +466,9 @@ The previous Week 1 play path and Tower skip fix passed Chrome verification.
 The subsequent local presentation changes are implemented and await a play
 check on Chrome and Android. Content-team sign-off remains open.
 
+Task 8 passed backend verification. Manual score requests for existing children
+record the actor and access decision. Automatic Day 7 scoring runs independently.
+
 Week 1 now has a guardian results breakdown and a release-mode pilot switch
 for all bundled draft activities. The pilot keeps English listening clips
 with Urdu and Roman Urdu interface text. Final content approval and the
@@ -502,6 +506,15 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-21 (Task 8, admin score audit)
+
+- Updated the scoring route to check admin access and log grants and refusals
+  before recomputation. Manual baseline requests outside development return 403.
+- All seven new regression cases failed before the fix. All 472 backend tests
+  passed afterward, including checks for preservation of the baseline and plan.
+  Ruff, Black and the route type check passed. Full mypy reported the five
+  existing errors in Week 1 evidence, results and scoring service code.
 
 ### 2026-12-17 (local Week 1 game presentation)
 
