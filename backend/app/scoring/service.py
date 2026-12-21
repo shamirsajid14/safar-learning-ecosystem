@@ -135,7 +135,7 @@ def recompute_scores(
     baseline_by_activity: dict[str, list[SignalEvent]] = {}
     if is_baseline:
         run_ids = [run.id for run in baseline_runs(db, child_id)]
-        for event in db.scalars(baseline_events(child_id, run_ids)):
+        for event in baseline_events(db, child_id, run_ids):
             baseline_by_activity.setdefault(event.activity, []).append(event)
 
     def events_for(activity: str) -> list[SignalEvent]:

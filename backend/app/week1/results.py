@@ -108,7 +108,7 @@ def week1_results(db: Session, child_id: UUID) -> Week1ResultsOut:
     runs = baseline_runs(db, child_id)
     by_slot = {(run.day_index, run.activity): run for run in runs}
     by_run: dict[UUID, list[SignalEvent]] = defaultdict(list)
-    for event in db.scalars(baseline_events(child_id, [run.id for run in runs])):
+    for event in baseline_events(db, child_id, [run.id for run in runs]):
         by_run[event.activity_run_id].append(event)
 
     recording_run_ids = [run.id for run in runs if run.activity in RECORDING_ACTIVITIES]
