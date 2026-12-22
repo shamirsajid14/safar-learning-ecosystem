@@ -247,6 +247,12 @@ class ApiClient {
     await _authed((options) => _dio.get('/admin/staff/$id', options: options)),
   );
 
+  Future<void> unlockGuardianOtp(String phone) async {
+    await _authedAny(
+      (o) => _dio.post('/admin/otp/unlock', data: {'phone': phone}, options: o),
+    );
+  }
+
   Future<CurrentUser> createStaff(CreateStaffRequest request) async =>
       CurrentUser.fromJson(await postJson('/users', request.toJson()));
 

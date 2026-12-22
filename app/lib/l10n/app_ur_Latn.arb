@@ -1,4 +1,9 @@
 {
+  "adminUnlock": "Sarparast ka sign-in bahaal karein",
+  "adminUnlockHelp": "Pehle sarparast ki shanakht aur phone number ki tasdeeq karein. Yeh karwai record hogi. Purane codes kaam nahi karein ge aur sarparast ko naya code mangwana hoga.",
+  "adminUnlockConfirm": "Bahaali ki tasdeeq karein",
+  "adminUnlockDone": "Sign-in bahaal ho gaya. Sarparast se naya code mangwanay ko kahein.",
+  "adminUnlockUnavailable": "Is number par bahaali ke liye koi ahl sarparast account nahi mila.",
   "practiceGuideMangoHarvest": "Pakay aamon par tap karein aur patton ko guzarne dein.",
   "practiceGuideMemoryMatch": "Ek baar mein do card palat kar ek jaisi tasveerein dhoondein.",
   "practiceGuideShapeSort": "Har shakal ko us ke dabbe se milayein. Kheenchein ya dono par tap karein.",

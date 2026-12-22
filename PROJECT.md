@@ -182,7 +182,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `safety_flags` | id, child_id, rule, evidence jsonb, status (open/reviewed/referred/dismissed), reviewer_id?, updated_at |
 | `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
 | `users` | id, role (guardian/teacher/therapist/admin), phone (unique, login), name?, guardian_id? (guardians only), is_active, created_at |
-| `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, created_at |
+| `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, reset_at?, created_at |
 | `admin_actions` | id, admin_id (users FK), target_id, action, previous_status?, new_status, reason?, at (UTC) |
 | `staff_audit_events` | legacy lifecycle rows with actor, target, action, reason and timestamp. Read with `admin_actions` |
 | `activity_content_versions` | unique activity/version, payload version, locales, timing, assets, trial schema, status, creator, approver, note, publisher and timestamps |
@@ -222,6 +222,7 @@ Sessions and activity runs optionally store a caller-scoped start-key hash and a
 | GET | `/children/{id}/support-signals` | list a child's support signals |
 | PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
 | POST | `/auth/otp/request`, `/auth/otp/verify` | phone OTP login; an unknown phone becomes a guardian account |
+| POST | `/admin/otp/unlock` | admin clears an active guardian's daily lockout, invalidates old codes and records the action |
 | POST | `/auth/refresh` | trade a refresh token for a new access + refresh pair (rotates; replaying a spent token signs the user out everywhere) |
 | POST | `/auth/logout` | revoke this device's refresh token |
 | GET | `/auth/me` | the signed-in user |

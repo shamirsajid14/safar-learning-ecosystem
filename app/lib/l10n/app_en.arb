@@ -1,4 +1,9 @@
 {
+  "adminUnlock": "Unlock guardian sign-in",
+  "adminUnlockHelp": "Confirm the guardian’s identity and phone number first. This action is logged. Old codes will stop working and the guardian must request a new code.",
+  "adminUnlockConfirm": "Confirm unlock",
+  "adminUnlockDone": "Sign-in unlocked. Ask the guardian to request a new code.",
+  "adminUnlockUnavailable": "No eligible guardian lockout found for this number.",
   "practiceGuideMangoHarvest": "Tap ripe mangoes and let the leaves pass.",
   "practiceGuideMemoryMatch": "Turn over two cards at a time to find matching pictures.",
   "practiceGuideShapeSort": "Match each shape to its container. Drag it or tap both.",

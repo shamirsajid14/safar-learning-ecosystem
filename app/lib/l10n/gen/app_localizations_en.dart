@@ -10,6 +10,24 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get adminUnlock => 'Unlock guardian sign-in';
+
+  @override
+  String get adminUnlockHelp =>
+      'Confirm the guardian’s identity and phone number first. This action is logged. Old codes will stop working and the guardian must request a new code.';
+
+  @override
+  String get adminUnlockConfirm => 'Confirm unlock';
+
+  @override
+  String get adminUnlockDone =>
+      'Sign-in unlocked. Ask the guardian to request a new code.';
+
+  @override
+  String get adminUnlockUnavailable =>
+      'No eligible guardian lockout found for this number.';
+
+  @override
   String get practiceGuideMangoHarvest =>
       'Tap ripe mangoes and let the leaves pass.';
 

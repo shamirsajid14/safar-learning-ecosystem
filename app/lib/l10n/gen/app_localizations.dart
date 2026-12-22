@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @adminUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock guardian sign-in'**
+  String get adminUnlock;
+
+  /// No description provided for @adminUnlockHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the guardian’s identity and phone number first. This action is logged. Old codes will stop working and the guardian must request a new code.'**
+  String get adminUnlockHelp;
+
+  /// No description provided for @adminUnlockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm unlock'**
+  String get adminUnlockConfirm;
+
+  /// No description provided for @adminUnlockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in unlocked. Ask the guardian to request a new code.'**
+  String get adminUnlockDone;
+
+  /// No description provided for @adminUnlockUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible guardian lockout found for this number.'**
+  String get adminUnlockUnavailable;
+
   /// No description provided for @practiceGuideMangoHarvest.
   ///
   /// In en, this message translates to:
