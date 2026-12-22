@@ -1,12 +1,15 @@
+import asyncio
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from botocore.exceptions import EndpointConnectionError
+from fastapi import HTTPException, Request
 from fastapi.testclient import TestClient
 
 from app.api import media as media_api
-from app.api.media import cleanup_unlinked_media
+from app.api.media import MAX_AUDIO_BYTES, cleanup_unlinked_media, upload_media_content
+from app.auth.access import SYSTEM
 from app.db import SessionLocal
 from app.main import app
 from app.models import ActivityRun, Child, ChildSession, Consent, Guardian, MediaObject
@@ -641,4 +644,195 @@ def test_attached_recording_does_not_receive_new_upload_url(
     finally:
         if storage_key is not None:
             delete_object_quietly(storage_key)
+        _cleanup(child_id)
+
+
+def test_oversized_upload_is_rejected_early_without_reading_full_body() -> None:
+    """Task 3: Reject >10 MB uploads before buffering the full stream in memory."""
+    db = SessionLocal()
+    child = _make_child(db)
+    db.commit()
+    run = _make_activity_run(db, child.id)
+    _make_consent(db, child, audio=True, video=False)
+    db.commit()
+    child_id, run_id = child.id, run.id
+    db.close()
+
+    storage_key: str | None = None
+    try:
+        ticket = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_id),
+                "activity_run_id": str(run_id),
+                "kind": "audio",
+                "clip_key": "prompt-oversize",
+                "content_type": "audio/wav",
+            },
+        )
+        assert ticket.status_code == 201
+        media_id = uuid.UUID(ticket.json()["media_object_id"])
+        storage_key = ticket.json()["storage_key"]
+
+        # Case 1: Declared Content-Length > 10 MB must reject with 413 reading ZERO chunks.
+        header_chunks_read = 0
+
+        async def _header_receive() -> dict[str, object]:
+            nonlocal header_chunks_read
+            header_chunks_read += 1
+            return {"type": "http.request", "body": b"x" * 1024, "more_body": False}
+
+        header_scope = {
+            "type": "http",
+            "method": "PUT",
+            "path": f"/media/{media_id}/content",
+            "headers": [
+                (b"content-type", b"audio/wav"),
+                (b"content-length", str(MAX_AUDIO_BYTES + 1).encode()),
+            ],
+        }
+        with SessionLocal() as req_db, pytest.raises(HTTPException) as exc_info:
+            asyncio.run(
+                upload_media_content(
+                    media_id, Request(header_scope, _header_receive), SYSTEM, req_db
+                )
+            )
+        assert exc_info.value.status_code == 413
+        assert header_chunks_read == 0
+        assert head_object_size(storage_key) is None
+
+        # Case 2: Chunked stream without Content-Length must stop right after passing 10 MB.
+        chunk_size = 1024 * 1024  # 1 MB per chunk
+        total_chunks = 20  # 20 MB total if fully drained
+        stream_chunks_read = 0
+
+        async def _stream_receive() -> dict[str, object]:
+            nonlocal stream_chunks_read
+            stream_chunks_read += 1
+            return {
+                "type": "http.request",
+                "body": b"a" * chunk_size,
+                "more_body": stream_chunks_read < total_chunks,
+            }
+
+        stream_scope = {
+            "type": "http",
+            "method": "PUT",
+            "path": f"/media/{media_id}/content",
+            "headers": [(b"content-type", b"audio/wav")],
+        }
+        with SessionLocal() as req_db, pytest.raises(HTTPException) as stream_exc:
+            asyncio.run(
+                upload_media_content(
+                    media_id, Request(stream_scope, _stream_receive), SYSTEM, req_db
+                )
+            )
+        assert stream_exc.value.status_code == 413
+        assert stream_chunks_read == 11  # Stopped immediately on the 11th 1 MB chunk, not 20
+        assert head_object_size(storage_key) is None
+    finally:
+        if storage_key is not None:
+            delete_object_quietly(storage_key)
+        _cleanup(child_id)
+
+
+def test_expired_and_abandoned_uploads_are_refused() -> None:
+    """Task 3: Expired or abandoned uploads are refused on both /content and /attach."""
+    db = SessionLocal()
+    child = _make_child(db)
+    db.commit()
+    run = _make_activity_run(db, child.id)
+    _make_consent(db, child, audio=True, video=False)
+    db.commit()
+    child_id, run_id = child.id, run.id
+    db.close()
+
+    storage_keys: list[str] = []
+    wav = _minimal_wav_bytes()
+    try:
+        # 1. Expired before PUT /content -> refused (409), marked abandoned, nothing stored.
+        t1 = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_id),
+                "activity_run_id": str(run_id),
+                "kind": "audio",
+                "clip_key": "prompt-expired-content",
+                "content_type": "audio/wav",
+            },
+        )
+        assert t1.status_code == 201
+        id1 = uuid.UUID(t1.json()["media_object_id"])
+        key1 = t1.json()["storage_key"]
+        storage_keys.append(key1)
+
+        with SessionLocal() as exp_db:
+            row1 = exp_db.get(MediaObject, id1)
+            assert row1 is not None
+            row1.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+            exp_db.commit()
+
+        put_expired = client.put(
+            f"/media/{id1}/content",
+            content=wav,
+            headers={"Content-Type": "audio/wav"},
+        )
+        assert put_expired.status_code == 409
+        assert head_object_size(key1) is None
+        with SessionLocal() as check_db:
+            r1 = check_db.get(MediaObject, id1)
+            assert r1 is not None
+            assert r1.status == "abandoned"
+
+        # Calling PUT /content again on the now-abandoned row is also refused (409).
+        put_abandoned = client.put(
+            f"/media/{id1}/content",
+            content=wav,
+            headers={"Content-Type": "audio/wav"},
+        )
+        assert put_abandoned.status_code == 409
+        assert head_object_size(key1) is None
+
+        # 2. Uploaded in time, then expired before POST /attach -> refused (409) & blob purged.
+        t2 = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_id),
+                "activity_run_id": str(run_id),
+                "kind": "audio",
+                "clip_key": "prompt-expired-attach",
+                "content_type": "audio/wav",
+            },
+        )
+        assert t2.status_code == 201
+        id2 = uuid.UUID(t2.json()["media_object_id"])
+        key2 = t2.json()["storage_key"]
+        storage_keys.append(key2)
+
+        assert (
+            client.put(
+                f"/media/{id2}/content",
+                content=wav,
+                headers={"Content-Type": "audio/wav"},
+            ).status_code
+            == 200
+        )
+        assert head_object_size(key2) == len(wav)
+
+        with SessionLocal() as exp_db:
+            row2 = exp_db.get(MediaObject, id2)
+            assert row2 is not None
+            row2.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+            exp_db.commit()
+
+        attach_expired = client.post(f"/media/{id2}/attach", json={"duration_ms": 1200})
+        assert attach_expired.status_code == 409
+        assert head_object_size(key2) is None
+        with SessionLocal() as check_db:
+            r2 = check_db.get(MediaObject, id2)
+            assert r2 is not None
+            assert r2.status == "abandoned"
+    finally:
+        for key in storage_keys:
+            delete_object_quietly(key)
         _cleanup(child_id)
