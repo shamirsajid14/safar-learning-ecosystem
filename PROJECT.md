@@ -323,13 +323,20 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-21. Default the backend to production when `ENV` is unset so startup
+  requires a deployment JWT secret and OTP responses omit the development code.
+
 Record every decision here with its date and reason.
+
+- 2026-12-21: School searches require three letters and return at most ten literal matches to limit disclosure.
 
 - 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
   clouds and Watch the pond pause it with play. Their optional examples and
   Copy the pattern's example run without recording events. Assess revised
   timing presentation, layout and Tower motion in the local pilot before
   approving these changes for comparable baseline collection.
+
+- 2026-12-21: Use a configurable default of ten failed guesses per phone. Count each code until 24 hours after expiry because individual guess times are unavailable.
 
 - 2026-12-17: Name the Picture allows an individual picture to be skipped
   without ending the run. Its empty skip event carries a stable per-picture
@@ -460,6 +467,11 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+The backend defaults to production. The local environment template, development
+launcher, and CI explicitly select development mode.
+
+School lookup requires a signed-in user. Static options remain available to signed-in users without a query.
+
 Task 7 passed local verification. Set `ENV=production` and point
 `MINIO_ENDPOINT` at the TLS-enabled storage host and optional port.
 The public API still needs HTTPS at deployment for device playback.
@@ -469,6 +481,8 @@ The 11 bundled pilot drafts have had an engineering review. The
 The previous Week 1 play path and Tower skip fix passed Chrome verification.
 The subsequent local presentation changes are implemented and await a play
 check on Chrome and Android. Content-team sign-off remains open.
+
+OTP verification blocks even correct codes while the phone is over its failure limit.
 
 Week 1 now has a guardian results breakdown and a release-mode pilot switch
 for all bundled draft activities. The pilot keeps English listening clips
@@ -508,6 +522,15 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 
 ## 14. Build log
 
+### 2026-12-21 (production configuration default)
+
+- Added regression tests for startup with the default JWT secret and OTP
+  response handling when `ENV` is absent.
+
+### 2026-12-21
+
+Restricted school search and updated Flutter to send the login token. Added API and client regression tests.
+
 ### 2026-12-21 (Task 7, recording transport)
 
 - Updated backend settings, the shared storage client and .env.example.
@@ -529,6 +552,10 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 - Scoring, trial timing constants, English listening clips, and capture-only
   speech remain as before. What Would You Do? and About Me remain unscored.
   No tests were run for this change.
+
+### 2026-12-21
+
+Added a phone-wide OTP failure limit and tests for lockout, recovery, successful logins and phone isolation.
 
 ### 2026-12-17 (Tower skip scoring fix)
 

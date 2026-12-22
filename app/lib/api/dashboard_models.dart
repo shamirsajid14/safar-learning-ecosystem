@@ -1069,15 +1069,15 @@ class AudioConsentStatus {
 class MediaUploadTicket {
   const MediaUploadTicket({
     required this.mediaObjectId,
-    required this.uploadUrl,
     required this.storageKey,
     required this.status,
     required this.alreadyAttached,
+    this.uploadUrl,
     this.contentType,
   });
 
   final String mediaObjectId;
-  final String uploadUrl;
+  final String? uploadUrl;
   final String storageKey;
   final String status;
   final bool alreadyAttached;
@@ -1086,7 +1086,7 @@ class MediaUploadTicket {
   factory MediaUploadTicket.fromJson(Map<String, dynamic> json) =>
       MediaUploadTicket(
         mediaObjectId: json['media_object_id'] as String,
-        uploadUrl: json['upload_url'] as String,
+        uploadUrl: json['upload_url'] as String?,
         storageKey: json['storage_key'] as String,
         status: (json['status'] as String?) ?? 'pending',
         alreadyAttached: json['already_attached'] == true,
