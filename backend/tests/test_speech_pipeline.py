@@ -139,7 +139,17 @@ def test_speak_this_line_upload_transcript_manual_rating_and_consent() -> None:
             result = client.get(f"{speech}/transcript", headers=parent).json()
             assert result["status"] == "ready", result
             assert {"sun", "today"} <= set(result["text"].lower().replace(".", "").split()), result
+            # Changing video consent alone must leave the audio review intact.
+            for video in (True, False):
+                response = client.post(
+                    f"{path}/consent", headers=parent, json={**consent, "video": video}
+                )
+                assert response.status_code == 200
             with SessionLocal() as db:
+                attempt = db.get(SpeechAttempt, UUID(media))
+                assert attempt.rating == "whole_line"
+                assert attempt.reviewer_id == w.users["therapist"]
+                assert attempt.reviewed_at is not None
                 assert (
                     db.scalar(
                         select(func.count())
@@ -165,5 +175,14 @@ def test_speak_this_line_upload_transcript_manual_rating_and_consent() -> None:
             with SessionLocal() as db:
                 attempt = db.get(SpeechAttempt, UUID(media))
                 assert attempt and attempt.transcript is None and attempt.status == "cancelled"
+                assert attempt.rating is None
+                assert attempt.reviewer_id is None
+                assert attempt.reviewed_at is None
+
+            # Reconsenting permits new recordings, never a review of a withdrawn clip.
+            assert client.post(f"{path}/consent", headers=parent, json=consent).status_code == 200
+            assert client.get(f"{path}/speech/reviews", headers=therapist).json() == []
+            retry = client.put(f"{speech}/rating", headers=therapist, json={"rating": "whole_line"})
+            assert retry.status_code == 404
         finally:
             delete_object_quietly(storage_key)

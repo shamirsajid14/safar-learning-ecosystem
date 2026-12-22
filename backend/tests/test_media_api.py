@@ -11,6 +11,7 @@ from app.api import media as media_api
 from app.api.media import MAX_AUDIO_BYTES, cleanup_unlinked_media, upload_media_content
 from app.auth.access import SYSTEM
 from app.db import SessionLocal
+from app.jobs.clear_withdrawn_ratings import run as clear_withdrawn_ratings
 from app.main import app
 from app.models import ActivityRun, Child, ChildSession, Consent, Guardian, MediaObject
 from app.models.speech import SpeechAttempt
@@ -961,6 +962,10 @@ def test_turning_consent_off_deletes_recordings_and_marks_removed() -> None:
             == 200
         )
         assert head_object_size(audio_b_key) == len(wav)
+        with SessionLocal.begin() as rating_db:
+            other = rating_db.get(SpeechAttempt, audio_b_id)
+            assert other is not None
+            other.rating = "part_of_line"
 
         # 1. Parent turns OFF audio consent for Child A (video stays ON).
         off_audio = client.post(
@@ -969,7 +974,7 @@ def test_turning_consent_off_deletes_recordings_and_marks_removed() -> None:
         )
         assert off_audio.status_code == 200
 
-        # Child A's audio blob is deleted from MinIO and marked removed; therapist rating stays.
+        # Only Child A's audio and associated review are removed.
         assert head_object_size(audio_a_key) is None
         with SessionLocal() as check_db:
             audio_row = check_db.get(MediaObject, audio_a_id)
@@ -981,7 +986,8 @@ def test_turning_consent_off_deletes_recordings_and_marks_removed() -> None:
             assert attempt is not None
             assert attempt.status == "cancelled"
             assert attempt.transcript is None
-            assert attempt.rating == "whole_line"
+            assert attempt.rating is None
+            assert check_db.get(SpeechAttempt, audio_b_id).rating == "part_of_line"
 
             video_row = check_db.get(MediaObject, video_a_id)
             assert video_row is not None
@@ -1010,6 +1016,18 @@ def test_turning_consent_off_deletes_recordings_and_marks_removed() -> None:
             json={"version": "v1", "audio": True, "video": False, "teacher_share": False},
         )
         assert on_again.status_code == 200
+        # Simulate a pre-4A review still stored on an already removed recording.
+        # Roll back the cleanup so this test cannot alter unrelated historical rows.
+        with SessionLocal() as db:
+            old = db.get(SpeechAttempt, audio_a_id)
+            old.rating = "whole_line"
+            old.reviewed_at = datetime.now(UTC)
+            db.flush()
+            for _ in range(2):
+                clear_withdrawn_ratings(db)
+                db.expire_all()
+                assert old.rating is None and old.reviewed_at is None
+                assert db.get(SpeechAttempt, audio_b_id).rating == "part_of_line"
         assert (
             client.post(
                 "/media/upload-url",

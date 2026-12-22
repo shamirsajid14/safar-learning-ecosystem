@@ -63,12 +63,17 @@ def register_attempt(db: Session, media: MediaObject, run: ActivityRun, locale: 
 
 
 def withdraw_audio(db: Session, child_id: UUID) -> None:
+    """Cancel this child's audio attempts and erase the transcript and manual review."""
     db.execute(
         update(SpeechAttempt)
         .where(
             SpeechAttempt.media_id.in_(
-                select(MediaObject.id).where(MediaObject.child_id == child_id)
+                select(MediaObject.id).where(
+                    MediaObject.child_id == child_id, MediaObject.kind == "audio"
+                )
             )
         )
-        .values(status="cancelled", transcript=None)
+        .values(
+            status="cancelled", transcript=None, rating=None, reviewer_id=None, reviewed_at=None
+        )
     )
