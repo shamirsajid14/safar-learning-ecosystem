@@ -13,7 +13,8 @@ from app.auth.access import SYSTEM
 from app.db import SessionLocal
 from app.main import app
 from app.models import ActivityRun, Child, ChildSession, Consent, Guardian, MediaObject
-from app.storage import delete_object_quietly, head_object_size, read_object_bytes
+from app.models.speech import SpeechAttempt
+from app.storage import delete_object_quietly, head_object_size, put_object_bytes, read_object_bytes
 from tests.fixtures.auth import world
 
 client = TestClient(app)
@@ -836,3 +837,210 @@ def test_expired_and_abandoned_uploads_are_refused() -> None:
         for key in storage_keys:
             delete_object_quietly(key)
         _cleanup(child_id)
+
+
+def test_turning_consent_off_deletes_recordings_and_marks_removed() -> None:
+    """Task 4: Turning off audio/video consent deletes blobs from MinIO and marks rows removed."""
+    db = SessionLocal()
+    child_a = _make_child(db)
+    child_b = _make_child(db)
+    db.commit()
+    session_a = ChildSession(child_id=child_a.id)
+    session_b = ChildSession(child_id=child_b.id)
+    db.add_all([session_a, session_b])
+    db.flush()
+    run_a = ActivityRun(
+        session_id=session_a.id, activity="speak_this_line", activity_version="2.0.0"
+    )
+    run_b = ActivityRun(
+        session_id=session_b.id, activity="speak_this_line", activity_version="2.0.0"
+    )
+    db.add_all([run_a, run_b])
+    _make_consent(db, child_a, audio=True, video=True)
+    _make_consent(db, child_b, audio=True, video=True)
+    db.commit()
+    child_a_id, child_b_id = child_a.id, child_b.id
+    run_a_id, run_b_id = run_a.id, run_b.id
+    db.close()
+
+    storage_keys: list[str] = []
+    wav = _minimal_wav_bytes()
+    video_bytes = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 32
+    try:
+        # Child A uploads + attaches audio (creating a SpeechAttempt) and uploads a video blob.
+        audio_a_ticket = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_a_id),
+                "activity_run_id": str(run_a_id),
+                "kind": "audio",
+                "clip_key": "line-1",
+                "content_type": "audio/wav",
+            },
+        )
+        assert audio_a_ticket.status_code == 201
+        audio_a_id = uuid.UUID(audio_a_ticket.json()["media_object_id"])
+        audio_a_key = audio_a_ticket.json()["storage_key"]
+        storage_keys.append(audio_a_key)
+
+        assert (
+            client.put(
+                f"/media/{audio_a_id}/content",
+                content=wav,
+                headers={"Content-Type": "audio/wav"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                f"/media/{audio_a_id}/attach",
+                json={"duration_ms": 1000, "prompt_locale": "en"},
+            ).status_code
+            == 200
+        )
+        assert head_object_size(audio_a_key) == len(wav)
+
+        # Simulate a completed transcript + therapist rating on Child A's SpeechAttempt.
+        with SessionLocal() as rating_db:
+            attempt = rating_db.get(SpeechAttempt, audio_a_id)
+            assert attempt is not None
+            attempt.transcript = "The sun is bright today."
+            attempt.rating = "whole_line"
+            attempt.status = "ready"
+            rating_db.commit()
+
+        video_a_ticket = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_a_id),
+                "activity_run_id": str(run_a_id),
+                "kind": "video",
+                "clip_key": "vid-1",
+                "content_type": "video/mp4",
+            },
+        )
+        assert video_a_ticket.status_code == 201
+        video_a_id = uuid.UUID(video_a_ticket.json()["media_object_id"])
+        video_a_key = video_a_ticket.json()["storage_key"]
+        storage_keys.append(video_a_key)
+        put_object_bytes(video_a_key, video_bytes, "video/mp4")
+        assert (
+            client.post(f"/media/{video_a_id}/attach", json={"duration_ms": 1500}).status_code
+            == 200
+        )
+        assert head_object_size(video_a_key) == len(video_bytes)
+
+        # Child B uploads + attaches audio (must remain untouched when Child A turns consent off).
+        audio_b_ticket = client.post(
+            "/media/upload-url",
+            json={
+                "child_id": str(child_b_id),
+                "activity_run_id": str(run_b_id),
+                "kind": "audio",
+                "clip_key": "line-1",
+                "content_type": "audio/wav",
+            },
+        )
+        assert audio_b_ticket.status_code == 201
+        audio_b_id = uuid.UUID(audio_b_ticket.json()["media_object_id"])
+        audio_b_key = audio_b_ticket.json()["storage_key"]
+        storage_keys.append(audio_b_key)
+        assert (
+            client.put(
+                f"/media/{audio_b_id}/content",
+                content=wav,
+                headers={"Content-Type": "audio/wav"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                f"/media/{audio_b_id}/attach",
+                json={"duration_ms": 1000, "prompt_locale": "en"},
+            ).status_code
+            == 200
+        )
+        assert head_object_size(audio_b_key) == len(wav)
+
+        # 1. Parent turns OFF audio consent for Child A (video stays ON).
+        off_audio = client.post(
+            f"/children/{child_a_id}/consent",
+            json={"version": "v1", "audio": False, "video": True, "teacher_share": False},
+        )
+        assert off_audio.status_code == 200
+
+        # Child A's audio blob is deleted from MinIO and marked removed; therapist rating stays.
+        assert head_object_size(audio_a_key) is None
+        with SessionLocal() as check_db:
+            audio_row = check_db.get(MediaObject, audio_a_id)
+            assert audio_row is not None
+            assert audio_row.status == "removed"
+            assert audio_row.removed_at is not None
+
+            attempt = check_db.get(SpeechAttempt, audio_a_id)
+            assert attempt is not None
+            assert attempt.status == "cancelled"
+            assert attempt.transcript is None
+            assert attempt.rating == "whole_line"
+
+            video_row = check_db.get(MediaObject, video_a_id)
+            assert video_row is not None
+            assert video_row.status == "attached"
+
+        # Child A's video and Child B's audio are untouched.
+        assert head_object_size(video_a_key) == len(video_bytes)
+        assert head_object_size(audio_b_key) == len(wav)
+
+        # 2. Parent turns OFF video consent for Child A -> video blob deleted & marked removed.
+        off_video = client.post(
+            f"/children/{child_a_id}/consent",
+            json={"version": "v1", "audio": False, "video": False, "teacher_share": False},
+        )
+        assert off_video.status_code == 200
+        assert head_object_size(video_a_key) is None
+        with SessionLocal() as check_db:
+            video_row = check_db.get(MediaObject, video_a_id)
+            assert video_row is not None
+            assert video_row.status == "removed"
+            assert video_row.removed_at is not None
+
+        # 3. Re-enabling audio consent later cannot revive or re-attach the removed clip.
+        on_again = client.post(
+            f"/children/{child_a_id}/consent",
+            json={"version": "v1", "audio": True, "video": False, "teacher_share": False},
+        )
+        assert on_again.status_code == 200
+        assert (
+            client.post(
+                "/media/upload-url",
+                json={
+                    "child_id": str(child_a_id),
+                    "activity_run_id": str(run_a_id),
+                    "kind": "audio",
+                    "clip_key": "line-1",
+                    "content_type": "audio/wav",
+                },
+            ).status_code
+            == 409
+        )
+        assert (
+            client.put(
+                f"/media/{audio_a_id}/content",
+                content=wav,
+                headers={"Content-Type": "audio/wav"},
+            ).status_code
+            == 409
+        )
+        assert (
+            client.post(
+                f"/media/{audio_a_id}/attach",
+                json={"duration_ms": 1000, "prompt_locale": "en"},
+            ).status_code
+            == 409
+        )
+        assert head_object_size(audio_a_key) is None
+    finally:
+        for key in storage_keys:
+            delete_object_quietly(key)
+        _cleanup(child_a_id)
+        _cleanup(child_b_id)

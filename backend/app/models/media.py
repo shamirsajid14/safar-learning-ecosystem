@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
 
 MEDIA_KINDS = ("audio", "video")
-MEDIA_STATUSES = ("pending", "attached", "abandoned")
+MEDIA_STATUSES = ("pending", "attached", "abandoned", "removed")
 
 
 class MediaObject(Base):
@@ -22,7 +22,7 @@ class MediaObject(Base):
             name="ck_media_objects_kind",
         ),
         CheckConstraint(
-            "status IN ('pending', 'attached', 'abandoned')",
+            "status IN ('pending', 'attached', 'abandoned', 'removed')",
             name="ck_media_objects_status",
         ),
         Index(
@@ -51,4 +51,5 @@ class MediaObject(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     attached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

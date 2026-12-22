@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.access import Access, lock_child
 from app.auth.deps import child_access
 from app.db import get_db
+from app.media.service import remove_child_media
 from app.models import Child, Consent, School
 from app.onboarding.validation import (
     validate_date_of_birth,
@@ -17,7 +18,6 @@ from app.onboarding.validation import (
     validate_schooling,
 )
 from app.schemas.children import ChildOut, ChildUpdateIn, ConsentOut, ConsentUpdateIn
-from app.speech.service import withdraw_audio
 
 router = APIRouter(tags=["children"])
 
@@ -148,7 +148,9 @@ def add_consent(
     )
     db.add(consent)
     if not payload.audio:
-        withdraw_audio(db, child_id)
+        remove_child_media(db, child_id, "audio")
+    if not payload.video:
+        remove_child_media(db, child_id, "video")
     db.commit()
     db.refresh(consent)
     return ConsentOut.model_validate(consent)
