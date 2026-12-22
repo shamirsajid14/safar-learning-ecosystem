@@ -399,6 +399,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 | 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
 | 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
 | 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
+| 2026-12-21 | Require HTTPS for object storage outside development | Use the same transport for signed uploads and backend reads while supporting local HTTP MinIO. |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -471,6 +472,10 @@ launcher, and CI explicitly select development mode.
 
 School lookup requires a signed-in user. Static options remain available to signed-in users without a query.
 
+Task 7 passed local verification. Set `ENV=production` and point
+`MINIO_ENDPOINT` at the TLS-enabled storage host and optional port.
+The public API still needs HTTPS at deployment for device playback.
+
 The 11 bundled pilot drafts have had an engineering review. The
 [25-slot final QA checklist](docs/week1-final-qa-checklist.md) is ready.
 The previous Week 1 play path and Tower skip fix passed Chrome verification.
@@ -525,6 +530,16 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 ### 2026-12-21
 
 Restricted school search and updated Flutter to send the login token. Added API and client regression tests.
+
+### 2026-12-21 (Task 7, recording transport)
+
+- Updated backend settings, the shared storage client and .env.example.
+  Development defaults to HTTP and can enable TLS with `MINIO_USE_HTTPS=true`.
+  Other environments reject an explicit false value.
+- Six of eight new transport cases failed before the fix. All eight now pass.
+  Verified a signed PUT and byte-for-byte read over TLS against local Moto.
+  All 473 backend tests passed, as did Ruff, Black and mypy for the changed modules.
+  Synced the Week 1 query and pattern test fixes from integration PR #5.
 
 ### 2026-12-17 (local Week 1 game presentation)
 
