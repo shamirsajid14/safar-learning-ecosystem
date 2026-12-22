@@ -323,6 +323,9 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-21. Default the backend to production when `ENV` is unset so startup
+  requires a deployment JWT secret and OTP responses omit the development code.
+
 Record every decision here with its date and reason.
 
 - 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
@@ -459,6 +462,9 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+The backend defaults to production. The local environment template, development
+launcher, and CI explicitly select development mode.
+
 The 11 bundled pilot drafts have had an engineering review. The
 [25-slot final QA checklist](docs/week1-final-qa-checklist.md) is ready.
 The previous Week 1 play path and Tower skip fix passed Chrome verification.
@@ -502,6 +508,11 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-21 (production configuration default)
+
+- Added regression tests for startup with the default JWT secret and OTP
+  response handling when `ENV` is absent.
 
 ### 2026-12-17 (local Week 1 game presentation)
 

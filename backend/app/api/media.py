@@ -231,9 +231,7 @@ def create_media_upload_url(
             if existing.status == "attached":
                 return MediaUploadUrlOut(
                     media_object_id=existing.id,
-                    upload_url=presigned_upload_url(
-                        existing.storage_key, content_type=existing.content_type
-                    ),
+                    upload_url=None,
                     storage_key=existing.storage_key,
                     status="attached",
                     already_attached=True,
