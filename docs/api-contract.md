@@ -6,6 +6,17 @@ The source of truth is the live OpenAPI schema at `/docs` (and `/openapi.json`) 
 
 Phone-OTP sign-in (`POST /auth/otp/request`, `POST /auth/otp/verify`) returns a bearer JWT access token and a rotating refresh token (`POST /auth/refresh`, `POST /auth/logout`). Roles are `guardian`, `teacher`, `therapist`, and `admin`.
 
+### Guardian sign-in recovery
+
+An active admin can use **Unlock guardian sign-in** after checking the guardian's identity and phone number. The dashboard sends `POST /admin/otp/unlock` with `{"phone":"03001234567"}`. The server normalizes the phone using the sign-in rules.
+
+- A successful reset returns 204 with no code or session. The guardian must request and verify a fresh code. The SMS request limit still applies. Defaults remain five attempts per code and ten daily failures per phone.
+- A missing or invalid login returns 401, a non-admin gets 403 and invalid phone input gets 422. Unknown numbers, inactive accounts, staff and guardians without a daily lockout all return the same 409.
+- The reset and the `otp_unlocked` entry in `admin_actions` commit together. The entry records the admin and guardian account IDs, time and status change. It contains no phone number or code.
+- Apply migration `c6a1f78bd934` before running this version. Once unlocks have been logged, the migration refuses a downgrade that would invalidate those audit entries.
+
+### Session refresh
+
 - Always send a single in-flight refresh per device; replaying an already-rotated refresh token revokes every refresh token for that user and requires a fresh OTP sign-in.
 - Access tokens are sent in the `Authorization: Bearer <token>` header (never cookies).
 

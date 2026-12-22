@@ -6,6 +6,7 @@ import '../api/admin_models.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
 import 'admin_extensions_tabs.dart';
+import 'admin_otp_dialog.dart';
 import 'admin_workspace.dart';
 import 'admin_staff_screens.dart';
 import 'admin_widgets.dart';
@@ -142,6 +143,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 label: l10n.adminTabContent,
                 icon: Icons.library_books_outlined,
                 onTap: () => _openSection('content'),
+              ),
+              _AdminLink(
+                key: const Key('admin-otp-unlock'),
+                label: l10n.adminUnlock,
+                icon: Icons.lock_open_outlined,
+                onTap: () => showGuardianUnlock(context),
               ),
             ],
           ),

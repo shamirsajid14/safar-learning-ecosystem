@@ -8,7 +8,7 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.auth import refresh
+from app.auth import otp, refresh
 from app.auth.access import Principal
 from app.auth.admin import lock_admin_accounts
 from app.auth.deps import require_roles
@@ -26,11 +26,38 @@ from app.schemas.admin import (
     UserDirectoryItem,
     UserDirectoryPage,
 )
-from app.schemas.auth import StaffAuditOut
+from app.schemas.auth import PhoneIn, StaffAuditOut
 from app.staff_history import lifecycle
 
 router = APIRouter(tags=["admin"])
 admin_only = require_roles("admin")
+
+
+@router.post("/admin/otp/unlock", status_code=204)
+def unlock_guardian(
+    body: PhoneIn,
+    principal: Principal = Depends(admin_only),
+    db: Session = Depends(get_db),
+) -> None:
+    otp.lock_phone(db, body.phone)
+    lock_admin_accounts(db, principal)
+    target_id = db.scalar(
+        select(User.id)
+        .where(User.phone == body.phone, User.role == "guardian", User.is_active)
+        .with_for_update()
+    )
+    if target_id is None or not otp.reset_lockout(db, body.phone):
+        raise HTTPException(status_code=409, detail="no eligible guardian lockout")
+    db.add(
+        AdminAction(
+            admin_id=principal.user_id,
+            target_id=target_id,
+            action="otp_unlocked",
+            previous_status="locked",
+            new_status="unlocked",
+        )
+    )
+    db.commit()
 
 
 history = lifecycle.c

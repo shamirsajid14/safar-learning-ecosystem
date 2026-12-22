@@ -10,6 +10,24 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get adminUnlock => 'سرپرست کا سائن اِن بحال کریں';
+
+  @override
+  String get adminUnlockHelp =>
+      'پہلے سرپرست کی شناخت اور فون نمبر کی تصدیق کریں۔ یہ کارروائی ریکارڈ ہوگی۔ پرانے کوڈ منسوخ ہو جائیں گے اور سرپرست کو نیا کوڈ منگوانا ہوگا۔';
+
+  @override
+  String get adminUnlockConfirm => 'بحالی کی تصدیق کریں';
+
+  @override
+  String get adminUnlockDone =>
+      'سائن اِن بحال ہو گیا۔ سرپرست سے نیا کوڈ منگوانے کو کہیں۔';
+
+  @override
+  String get adminUnlockUnavailable =>
+      'اس نمبر پر بحالی کے لیے کوئی اہل سرپرست اکاؤنٹ نہیں ملا۔';
+
+  @override
   String get practiceGuideMangoHarvest =>
       'پکے آموں پر ٹیپ کریں اور پتوں کو گزرنے دیں۔';
 
@@ -2434,6 +2452,24 @@ class AppLocalizationsUr extends AppLocalizations {
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
 class AppLocalizationsUrLatn extends AppLocalizationsUr {
   AppLocalizationsUrLatn() : super('ur_Latn');
+
+  @override
+  String get adminUnlock => 'Sarparast ka sign-in bahaal karein';
+
+  @override
+  String get adminUnlockHelp =>
+      'Pehle sarparast ki shanakht aur phone number ki tasdeeq karein. Yeh karwai record hogi. Purane codes kaam nahi karein ge aur sarparast ko naya code mangwana hoga.';
+
+  @override
+  String get adminUnlockConfirm => 'Bahaali ki tasdeeq karein';
+
+  @override
+  String get adminUnlockDone =>
+      'Sign-in bahaal ho gaya. Sarparast se naya code mangwanay ko kahein.';
+
+  @override
+  String get adminUnlockUnavailable =>
+      'Is number par bahaali ke liye koi ahl sarparast account nahi mila.';
 
   @override
   String get practiceGuideMangoHarvest =>

@@ -63,6 +63,7 @@ class OtpCode(Base):
     code_hash: Mapped[str] = mapped_column(String)
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -133,7 +134,8 @@ class AdminAction(Base):
     __tablename__ = "admin_actions"
     __table_args__ = (
         CheckConstraint(
-            "action IN ('staff_created','staff_deactivated','safety_flag_reviewed','support_signal_reviewed')",
+            "action IN ('staff_created','staff_deactivated','safety_flag_reviewed',"
+            "'support_signal_reviewed','otp_unlocked')",
             name="ck_admin_actions_action",
         ),
         CheckConstraint(

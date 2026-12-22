@@ -8,7 +8,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -72,11 +72,13 @@ def request_code(db: Session, phone: str, sender: SmsSender) -> str:
     return code
 
 
-def verify_code(db: Session, phone: str, code: str) -> None:
-    """Consume a valid code for this phone, or raise OtpError."""
-    now = datetime.now(UTC)
-    # Both OTP endpoints hold the same per-phone transaction lock. Count failures
-    # across all codes, including consumed ones. A success also increments attempts.
+def lock_phone(db: Session, phone: str) -> None:
+    """Serialize requests, verification and administrative resets for one phone."""
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(phone, 0))))
+
+
+def _locked(db: Session, phone: str, now: datetime) -> bool:
+    # Count failures across all codes since the last reset. Success also increments attempts.
     # Keep failures for 24h after code expiry so a late guess never ages out early.
     failures = db.scalar(
         select(
@@ -86,14 +88,46 @@ def verify_code(db: Session, phone: str, code: str) -> None:
                     else_=OtpCode.attempts,
                 )
             )
-        ).where(OtpCode.phone == phone, OtpCode.expires_at > now - timedelta(days=1))
+        ).where(
+            OtpCode.phone == phone,
+            OtpCode.reset_at.is_(None),
+            OtpCode.expires_at > now - timedelta(days=1),
+        )
     )
-    if (failures or 0) >= settings.otp_daily_max_failures:
+    return (failures or 0) >= settings.otp_daily_max_failures
+
+
+def reset_lockout(db: Session, phone: str) -> bool:
+    """Caller holds lock_phone. Preserve attempts and the independent SMS request limit."""
+    now = datetime.now(UTC)
+    if not _locked(db, phone, now):
+        return False
+    db.execute(
+        update(OtpCode)
+        .where(
+            OtpCode.phone == phone,
+            OtpCode.reset_at.is_(None),
+            OtpCode.expires_at > now - timedelta(days=1),
+        )
+        .values(reset_at=now)
+    )
+    return True
+
+
+def verify_code(db: Session, phone: str, code: str) -> None:
+    """Consume a valid code for this phone, or raise OtpError."""
+    now = datetime.now(UTC)
+    if _locked(db, phone, now):
         raise OtpError("login temporarily locked; try again later")
 
     otp = db.scalar(
         select(OtpCode)
-        .where(OtpCode.phone == phone, OtpCode.used_at.is_(None), OtpCode.expires_at > now)
+        .where(
+            OtpCode.phone == phone,
+            OtpCode.used_at.is_(None),
+            OtpCode.reset_at.is_(None),
+            OtpCode.expires_at > now,
+        )
         .order_by(OtpCode.created_at.desc())
         .with_for_update()
     )
