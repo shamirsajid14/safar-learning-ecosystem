@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
-MediaStatus = Literal["pending", "attached", "abandoned"]
+MediaStatus = Literal["pending", "attached", "abandoned", "removed"]
 
 
 class AudioConsentStatusOut(BaseModel):
@@ -34,7 +34,7 @@ class MediaUploadUrlIn(BaseModel):
 
 class MediaUploadUrlOut(BaseModel):
     media_object_id: UUID
-    upload_url: str
+    upload_url: str | None = None
     storage_key: str
     status: MediaStatus = "pending"
     already_attached: bool = False

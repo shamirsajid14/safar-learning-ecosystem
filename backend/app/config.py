@@ -13,7 +13,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    env: str = "development"
+    env: str = "production"
     database_url: str = "postgresql+psycopg://learning:learning@localhost:5432/learning_ecosystem"
 
     minio_endpoint: str = "localhost:9000"
