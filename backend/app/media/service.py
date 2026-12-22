@@ -23,8 +23,8 @@ def remove_child_media(
 
     Called inside the caller's transaction (under ``lock_child``) when a guardian turns
     off ``audio`` or ``video`` consent. Rows remain in ``media_objects`` with
-    ``status='removed'`` and ``removed_at`` set so audit history and any therapist
-    ratings on ``speech_attempts`` are preserved while the raw media files are deleted.
+    ``status='removed'`` and ``removed_at`` set for audit history. Audio withdrawal
+    also clears transcripts and therapist reviews in the same database transaction.
     """
     removed_at = now or datetime.now(UTC)
     rows = list(

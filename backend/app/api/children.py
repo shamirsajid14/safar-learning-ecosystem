@@ -7,11 +7,12 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.access import Access, lock_child
+from app.auth.access import Access, Principal, lock_child
 from app.auth.deps import child_access
 from app.db import get_db
 from app.media.service import remove_child_media
 from app.models import Child, Consent, School
+from app.onboarding.schools import school_visible_to
 from app.onboarding.validation import (
     validate_date_of_birth,
     validate_home_languages,
@@ -53,9 +54,13 @@ def _validation_error(errors: list[tuple[str, str, Any]]) -> RequestValidationEr
 @router.patch(
     "/children/{child_id}",
     response_model=ChildOut,
-    dependencies=[Depends(child_access(Access.MANAGE))],
 )
-def update_child(child_id: UUID, payload: ChildUpdateIn, db: Session = Depends(get_db)) -> ChildOut:
+def update_child(
+    child_id: UUID,
+    payload: ChildUpdateIn,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(child_access(Access.MANAGE)),
+) -> ChildOut:
     child = _get_child_or_404(db, child_id)
     updates = payload.model_dump(exclude_unset=True)
 
@@ -97,11 +102,17 @@ def update_child(child_id: UUID, payload: ChildUpdateIn, db: Session = Depends(g
     if final_schooling == "home_school":
         new_school_id = None
     elif explicit_school_id is not None:
-        if db.get(School, explicit_school_id) is None:
+        # Keep an unchanged legacy link without making it selectable for another child.
+        lookup = select(School.id).where(
+            school_visible_to(principal), School.id == explicit_school_id
+        )
+        if explicit_school_id != child.school_id and db.scalar(lookup) is None:
             raise _validation_error([("school_id", "school_id not found", explicit_school_id)])
         new_school_id = explicit_school_id
     elif school_name is not None:
-        school = School(name=school_name, area=final_area)
+        school = School(
+            name=school_name, area=final_area, submitted_by_guardian_id=child.guardian_id
+        )
         db.add(school)
         db.flush()
         new_school_id = school.id

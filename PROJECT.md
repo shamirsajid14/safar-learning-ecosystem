@@ -168,7 +168,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 |---|---|
 | `guardians` | id, name, relationship, phone, locale, created_at |
 | `children` | id, guardian_id, name, date_of_birth, gender?, area, schooling (school/home_school), school_id?, grade?, home_languages[], avatar?, onboarded_at, created_at |
-| `schools` | id, name, area |
+| `schools` | id, name, area, submitted_by_guardian_id? |
 | `consents` | id, child_id, guardian_id, version, audio bool, video bool, teacher_share bool, granted_at, revoked_at? |
 | `teacher_inputs` (optional, later) | id, child_id, teacher_id, notes jsonb, submitted_at |
 | `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before? / mood_after? (valence −2..+2, context only, never scored) |
@@ -472,7 +472,11 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
 
-School lookup requires a signed-in user. Static options remain available to signed-in users without a query.
+Guardians can search and reuse only school entries they submitted. Search requires at least
+three letters and returns up to ten matches. Other signed-in users still receive static
+options. Onboarding and child edits treat another family's school ID as unknown (422).
+Older entries have no verified submitter, so existing child links remain valid but the
+entries are hidden from search. Guardians can enter the name again for a sibling.
 
 Task 7 passed local verification. Set `ENV=production` and point
 `MINIO_ENDPOINT` at the TLS-enabled storage host and optional port.
@@ -526,6 +530,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-22 (Task 5A, private school submissions)
+
+School search, onboarding and child edits now enforce the same guardian ownership rule.
+Apply migration `f51a728e6b39` before starting the updated backend. It leaves historical
+ownership unset because selecting a school does not prove who submitted its name.
+
 ### 2026-12-21 (Task 8, admin score audit)
 
 - Updated the scoring route to check admin access and log grants and refusals

@@ -57,6 +57,14 @@ class OtpCode(Base):
     """One-time login codes. Only an HMAC of the code is stored."""
 
     __tablename__ = "otp_codes"
+    __table_args__ = (
+        Index(
+            "ix_otp_codes_unreset_phone_expiry",
+            "phone",
+            "expires_at",
+            postgresql_where=text("reset_at IS NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     phone: Mapped[str] = mapped_column(String, index=True)
