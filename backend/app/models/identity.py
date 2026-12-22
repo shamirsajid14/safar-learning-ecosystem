@@ -29,6 +29,9 @@ class School(Base):
     __tablename__ = "schools"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    submitted_by_guardian_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("guardians.id", ondelete="SET NULL"), index=True
+    )
     name: Mapped[str] = mapped_column(String)
     area: Mapped[str] = mapped_column(String)
 
