@@ -336,6 +336,8 @@ Record every decision here with its date and reason.
   timing presentation, layout and Tower motion in the local pilot before
   approving these changes for comparable baseline collection.
 
+- 2026-12-21: Use a configurable default of ten failed guesses per phone. Count each code until 24 hours after expiry because individual guess times are unavailable.
+
 - 2026-12-17: Name the Picture allows an individual picture to be skipped
   without ending the run. Its empty skip event carries a stable per-picture
   UUID for resume. The parent still sees only attachment counts for speech.
@@ -475,6 +477,8 @@ The previous Week 1 play path and Tower skip fix passed Chrome verification.
 The subsequent local presentation changes are implemented and await a play
 check on Chrome and Android. Content-team sign-off remains open.
 
+OTP verification blocks even correct codes while the phone is over its failure limit.
+
 Week 1 now has a guardian results breakdown and a release-mode pilot switch
 for all bundled draft activities. The pilot keeps English listening clips
 with Urdu and Roman Urdu interface text. Final content approval and the
@@ -533,6 +537,10 @@ Restricted school search and updated Flutter to send the login token. Added API 
 - Scoring, trial timing constants, English listening clips, and capture-only
   speech remain as before. What Would You Do? and About Me remain unscored.
   No tests were run for this change.
+
+### 2026-12-21
+
+Added a phone-wide OTP failure limit and tests for lockout, recovery, successful logins and phone isolation.
 
 ### 2026-12-17 (Tower skip scoring fix)
 

@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     refresh_ttl_days: int = 90
     otp_ttl_minutes: int = 5
     otp_max_attempts: int = 5
+    otp_daily_max_failures: int = 10
     # At most this many codes per phone in any 10-minute window.
     otp_max_requests: int = 3
     # "log": print codes to the server log (development only). A real SMS provider is
