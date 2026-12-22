@@ -84,7 +84,8 @@ try {
     if (-not $backendReady) {
         Invoke-DevCommand 'Installing backend dependencies' $python @('-m', 'pip', 'install', '-e', '.[dev]')
     }
-    Invoke-DevCommand 'Applying database migrations' $python @('-m', 'alembic', 'upgrade', 'head')
+    # Alembic tracks one-time data cleanups (including Task 4A) even with -SkipSeed.
+    Invoke-DevCommand 'Applying pending schema and data migrations' $python @('-m', 'alembic', 'upgrade', 'head')
     if (-not $SkipSeed) {
         Invoke-DevCommand 'Loading fictional development accounts' $python @('-m', 'app.dev_seed')
     }

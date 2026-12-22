@@ -15,7 +15,9 @@ Audio consent is checked before capture, upload, attachment, playback and transc
 
 ## Upgrading from the previous review policy
 
-After updating the backend, run `python -m app.jobs.clear_withdrawn_ratings` once from `backend/` against the intended database. This permanently clears review fields for audio clips already marked `removed`, even if consent was later restored. Repeating the command is safe. It leaves active recordings and their reviews unchanged.
+The development launcher (`scripts/dev.ps1`) applies migration `e4a6bd271c03` automatically, including with `-BackendOnly` or `-SkipSeed`. If you start Uvicorn directly, run `alembic upgrade head` from `backend/` first. No separate cleanup command is required.
+
+The migration permanently clears the rating, reviewer ID and review time for audio clips already marked `removed`, even if consent was later restored. Active recordings and their reviews remain unchanged. Databases that already ran the manual cleanup can upgrade normally. Downgrading cannot restore deleted review data.
 
 ## Start the optional transcription worker
 
