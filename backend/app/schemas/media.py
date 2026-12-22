@@ -34,7 +34,7 @@ class MediaUploadUrlIn(BaseModel):
 
 class MediaUploadUrlOut(BaseModel):
     media_object_id: UUID
-    upload_url: str
+    upload_url: str | None = None
     storage_key: str
     status: MediaStatus = "pending"
     already_attached: bool = False

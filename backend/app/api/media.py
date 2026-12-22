@@ -88,6 +88,46 @@ def _media_kind(value: str) -> Literal["audio", "video"]:
     return "video" if value == "video" else "audio"
 
 
+def _ensure_upload_active(db: Session, media: MediaObject) -> None:
+    """Reject already-abandoned or expired pending uploads and purge any unlinked blob."""
+    if media.status == "abandoned":
+        raise HTTPException(status_code=409, detail="This upload expired. Please record again.")
+    if media.expires_at is not None and media.expires_at <= datetime.now(UTC):
+        media.status = "abandoned"
+        delete_object_quietly(media.storage_key)
+        db.commit()
+        raise HTTPException(status_code=409, detail="This upload expired. Please record again.")
+
+
+async def _read_bounded_body(request: Request, max_bytes: int) -> bytes:
+    """Read request body incrementally and reject with 413 as soon as it exceeds max_bytes."""
+    limit_mb = max_bytes // (1024 * 1024)
+    too_large_detail = f"Audio clip exceeds the {limit_mb} MB limit."
+
+    raw_length = request.headers.get("content-length")
+    if raw_length is not None:
+        try:
+            declared_length = int(raw_length)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+        if declared_length < 0:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length header.")
+        if declared_length > max_bytes:
+            raise HTTPException(status_code=413, detail=too_large_detail)
+
+    buf = bytearray()
+    async for chunk in request.stream():
+        if not chunk:
+            continue
+        if len(buf) + len(chunk) > max_bytes:
+            raise HTTPException(status_code=413, detail=too_large_detail)
+        buf.extend(chunk)
+
+    if not buf:
+        raise HTTPException(status_code=422, detail="Audio clip cannot be empty.")
+    return bytes(buf)
+
+
 def _attachment_out(media: MediaObject) -> MediaAttachmentOut:
     return MediaAttachmentOut(
         media_object_id=media.id,
@@ -198,9 +238,7 @@ def create_media_upload_url(
             if existing.status == "attached":
                 return MediaUploadUrlOut(
                     media_object_id=existing.id,
-                    upload_url=presigned_upload_url(
-                        existing.storage_key, content_type=existing.content_type
-                    ),
+                    upload_url=None,
                     storage_key=existing.storage_key,
                     status="attached",
                     already_attached=True,
@@ -301,6 +339,8 @@ async def upload_media_content(
             status="attached",
         )
 
+    _ensure_upload_active(db, media)
+
     raw_ct = request.headers.get("content-type") or media.content_type
     content_type = (
         _normalize_audio_content_type(raw_ct)
@@ -308,14 +348,7 @@ async def upload_media_content(
         else (raw_ct or "application/octet-stream")
     )
 
-    body = await request.body()
-    if not body:
-        raise HTTPException(status_code=422, detail="Audio clip cannot be empty.")
-    if len(body) > MAX_AUDIO_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail=f"Audio clip exceeds the {MAX_AUDIO_BYTES // (1024 * 1024)} MB limit.",
-        )
+    body = await _read_bounded_body(request, MAX_AUDIO_BYTES)
 
     put_object_bytes(media.storage_key, body, content_type)
     media.content_type = content_type
@@ -375,8 +408,7 @@ def attach_media_object(
     if media.status == "attached":
         return _attachment_out(media)
 
-    if media.status == "abandoned":
-        raise HTTPException(status_code=409, detail="This upload expired. Please record again.")
+    _ensure_upload_active(db, media)
 
     stored_size = head_object_size(media.storage_key)
     if stored_size is None or stored_size <= 0:
