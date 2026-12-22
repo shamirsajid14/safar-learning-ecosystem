@@ -11,7 +11,11 @@
 
 Sign in as a therapist with an active grant for the child. Open **Speech review**, listen to the original recording, and choose **Whole line heard**, **Part of the line heard**, or **Unable to rate**. Practice recordings are marked separately from scheduled recordings. A rating stores the reviewer and time and stays separate from skill scores. A therapist may rate the recording before transcription finishes or with the worker stopped.
 
-Audio consent is checked before capture, upload, attachment, playback and transcript retrieval. Turning audio consent off cancels the child’s attempts and clears their stored transcripts. The existing media retention policy applies to attached raw audio.
+Audio consent is checked before capture, upload, attachment, playback and transcript retrieval. Turning audio consent off deletes the child’s audio recordings, cancels speech attempts and clears transcripts, therapist ratings, reviewer IDs and review timestamps. The removal record remains for auditing. Re-enabling audio allows new recordings only. Turning off video alone leaves speech reviews intact.
+
+## Upgrading from the previous review policy
+
+After updating the backend, run `python -m app.jobs.clear_withdrawn_ratings` once from `backend/` against the intended database. This permanently clears review fields for audio clips already marked `removed`, even if consent was later restored. Repeating the command is safe. It leaves active recordings and their reviews unchanged.
 
 ## Start the optional transcription worker
 
