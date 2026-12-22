@@ -323,13 +323,20 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-21. Default the backend to production when `ENV` is unset so startup
+  requires a deployment JWT secret and OTP responses omit the development code.
+
 Record every decision here with its date and reason.
+
+- 2026-12-21: School searches require three letters and return at most ten literal matches to limit disclosure.
 
 - 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
   clouds and Watch the pond pause it with play. Their optional examples and
   Copy the pattern's example run without recording events. Assess revised
   timing presentation, layout and Tower motion in the local pilot before
   approving these changes for comparable baseline collection.
+
+- 2026-12-21: Use a configurable default of ten failed guesses per phone. Count each code until 24 hours after expiry because individual guess times are unavailable.
 
 - 2026-12-17: Name the Picture allows an individual picture to be skipped
   without ending the run. Its empty skip event carries a stable per-picture
@@ -393,6 +400,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 | 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
 | 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
 | 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
+| 2026-12-21 | Require HTTPS for object storage outside development | Use the same transport for signed uploads and backend reads while supporting local HTTP MinIO. |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -460,11 +468,22 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+The backend defaults to production. The local environment template, development
+launcher, and CI explicitly select development mode.
+
+School lookup requires a signed-in user. Static options remain available to signed-in users without a query.
+
+Task 7 passed local verification. Set `ENV=production` and point
+`MINIO_ENDPOINT` at the TLS-enabled storage host and optional port.
+The public API still needs HTTPS at deployment for device playback.
+
 The 11 bundled pilot drafts have had an engineering review. The
 [25-slot final QA checklist](docs/week1-final-qa-checklist.md) is ready.
 The previous Week 1 play path and Tower skip fix passed Chrome verification.
 The subsequent local presentation changes are implemented and await a play
 check on Chrome and Android. Content-team sign-off remains open.
+
+OTP verification blocks even correct codes while the phone is over its failure limit.
 
 Task 8 passed backend verification. Manual score requests for existing children
 record the actor and access decision. Automatic Day 7 scoring runs independently.
@@ -515,6 +534,25 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
   Ruff, Black and the route type check passed. Adopted the shared Week 1
   query and pattern test fixes from integration PR #5.
 
+### 2026-12-21 (production configuration default)
+
+- Added regression tests for startup with the default JWT secret and OTP
+  response handling when `ENV` is absent.
+
+### 2026-12-21
+
+Restricted school search and updated Flutter to send the login token. Added API and client regression tests.
+
+### 2026-12-21 (Task 7, recording transport)
+
+- Updated backend settings, the shared storage client and .env.example.
+  Development defaults to HTTP and can enable TLS with `MINIO_USE_HTTPS=true`.
+  Other environments reject an explicit false value.
+- Six of eight new transport cases failed before the fix. All eight now pass.
+  Verified a signed PUT and byte-for-byte read over TLS against local Moto.
+  All 473 backend tests passed, as did Ruff, Black and mypy for the changed modules.
+  Synced the Week 1 query and pattern test fixes from integration PR #5.
+
 ### 2026-12-17 (local Week 1 game presentation)
 
 - Added elapsed time, progress, and optional examples for Stars, not clouds
@@ -526,6 +564,10 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 - Scoring, trial timing constants, English listening clips, and capture-only
   speech remain as before. What Would You Do? and About Me remain unscored.
   No tests were run for this change.
+
+### 2026-12-21
+
+Added a phone-wide OTP failure limit and tests for lockout, recovery, successful logins and phone isolation.
 
 ### 2026-12-17 (Tower skip scoring fix)
 

@@ -1,5 +1,7 @@
 from pathlib import Path
+from typing import Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -13,10 +15,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    env: str = "development"
+    env: str = "production"
     database_url: str = "postgresql+psycopg://learning:learning@localhost:5432/learning_ecosystem"
 
     minio_endpoint: str = "localhost:9000"
+    minio_use_https: bool | None = None
     minio_root_user: str = "minioadmin"
     minio_root_password: str = "minioadmin"
     minio_bucket: str = "media"
@@ -28,6 +31,7 @@ class Settings(BaseSettings):
     refresh_ttl_days: int = 90
     otp_ttl_minutes: int = 5
     otp_max_attempts: int = 5
+    otp_daily_max_failures: int = 10
     # At most this many codes per phone in any 10-minute window.
     otp_max_requests: int = 3
     # "log": print codes to the server log (development only). A real SMS provider is
@@ -55,6 +59,14 @@ class Settings(BaseSettings):
     # Run the model classifier on input and the model judge on output (in addition to
     # the fixed rules). Turn off only for tests that count model calls.
     tutor_llm_safety_checks: bool = True
+
+    @model_validator(mode="after")
+    def validate_storage_transport(self) -> Self:
+        if self.minio_use_https is None:
+            self.minio_use_https = not self.is_development
+        elif not self.minio_use_https and not self.is_development:
+            raise ValueError("MINIO_USE_HTTPS must be true outside development")
+        return self
 
     @property
     def access_token_ttl_seconds(self) -> int:
