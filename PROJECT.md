@@ -214,7 +214,7 @@ Sessions and activity runs optionally store a caller-scoped start-key hash and a
 | GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus Week 1 `reoffer`, `finished_activities`, and optional `resumable_run` |
 | GET | `/children/{id}/week1-progress` | guardian reads the actual completed day indices (in ascending order) and total scheduled days for their child |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
-| POST | `/children/{id}/score` | (internal/dev) recompute scores |
+| POST | `/children/{id}/score` | Admin recomputation with clinical access logging. Manual baseline requests require development mode |
 | GET | `/children/{id}/plan` | current plan + rationale |
 | PUT | `/children/{id}/plan` | therapist override |
 | POST | `/media/upload-url` | pre-signed URL (checks consent) |
@@ -356,6 +356,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-21 | Audit manual score requests as clinical access and restrict manual baselines to development | Preserve the original Week 1 comparison point and record refused attempts |
 | 2026-09-23 | Backend = Python / FastAPI / Postgres | ML/speech is in Python; owner knows Python; OpenAPI contract for Flutter |
 | 2026-09-23 | Rules-based plan engine before ML | Explainable, no training data yet |
 | 2026-09-23 | First vertical: Stars not clouds, then Speak this line | No ML/mic needed to prove the loop; speech is Phase 3 |
@@ -484,6 +485,9 @@ check on Chrome and Android. Content-team sign-off remains open.
 
 OTP verification blocks even correct codes while the phone is over its failure limit.
 
+Task 8 passed backend verification. Manual score requests for existing children
+record the actor and access decision. Automatic Day 7 scoring runs independently.
+
 Week 1 now has a guardian results breakdown and a release-mode pilot switch
 for all bundled draft activities. The pilot keeps English listening clips
 with Urdu and Roman Urdu interface text. Final content approval and the
@@ -521,6 +525,14 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+### 2026-12-21 (Task 8, admin score audit)
+
+- Updated the scoring route to check admin access and log grants and refusals
+  before recomputation. Manual baseline requests outside development return 403.
+- All seven new regression cases failed before the fix. All 472 backend tests
+  passed afterward, including checks for preservation of the baseline and plan.
+  Ruff, Black and the route type check passed. Adopted the shared Week 1
+  query and pattern test fixes from integration PR #5.
 
 ### 2026-12-21 (production configuration default)
 
