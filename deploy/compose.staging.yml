@@ -1,0 +1,51 @@
+# External private network shared with a TLS ingress, PostgreSQL and S3.
+name: safar-staging
+
+x-service: &service
+  image: ${SAFAR_IMAGE:?set an immutable release image}
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=32m
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [private]
+  environment:
+    ENV: production
+    MINIO_USE_HTTPS: "true"
+    TUTOR_ENABLED: "false"
+    PRIVACY_DELETION_ENABLED: "false"
+    PGSSLMODE: verify-full
+    PGSSLROOTCERT: /run/safar/ca.pem
+    AWS_CA_BUNDLE: /run/safar/ca.pem
+  volumes:
+    - ${SAFAR_CA_FILE:?provide the public CA bundle}:/run/safar/ca.pem:ro
+    - ./staging_ops.py:/srv/safar/staging_ops.py:ro
+
+services:
+  api:
+    <<: *service
+    env_file: ${SAFAR_RUNTIME_ENV:?provide a restricted runtime env file}
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  migrate:
+    <<: *service
+    profiles: [release]
+    env_file: ${SAFAR_MIGRATION_ENV:?provide a separate migration env file}
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+
+  daily:
+    <<: *service
+    profiles: [jobs]
+    env_file: ${SAFAR_RUNTIME_ENV}
+    command: ["python", "-m", "staging_ops", "daily"]
+    healthcheck:
+      disable: true
+
+networks:
+  private:
+    external: true
+    name: ${SAFAR_NETWORK:?provide a dedicated staging network}
