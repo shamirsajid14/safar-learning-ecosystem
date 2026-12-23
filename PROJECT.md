@@ -324,6 +324,11 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-23 (S10–S12, S19). Generate Python 3.12 runtime and dev locks from
+  pyproject.toml with shared runtime pins. Use read-only PR checks with pinned
+  actions and checksum-verified scanner binaries. Report an absent S18 image
+  explicitly so reviewers can distinguish missing evidence from a clean scan.
+
 - 2026-12-21. Default the backend to production when `ENV` is unset so startup
   requires a deployment JWT secret and OTP responses omit the development code.
 
@@ -469,6 +474,10 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+Intern 3 adds hashed Python locks, weekly dependency update configuration and
+PR security checks. The actual backend image scan awaits S18. See
+[security checks](docs/security-checks.md) for the proposed review thresholds.
+
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
 
@@ -530,6 +539,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-23 (Intern 3, security CI and dependency locks)
+
+Installed both locks twice in clean Python 3.12 environments. Both pairs
+matched. Verified migrations and 506 backend tests with disposable PostgreSQL
+and MinIO. Checked scanner failures with temporary synthetic fixtures outside
+Git. The Trivy fixture contained package metadata only. No app schema change.
 
 ### 2026-12-22 (Task 5A, private school submissions)
 
