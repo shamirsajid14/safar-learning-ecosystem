@@ -36,7 +36,7 @@ def test_login_returns_a_refresh_token_that_rotates() -> None:
         purge([], [], [phone])
 
 
-@pytest.mark.parametrize(("override", "expected_seconds"), [(None, 43_200), ("3", 10_800)])
+@pytest.mark.parametrize(("override", "expected_seconds"), [(None, 3_600), ("3", 10_800)])
 def test_access_token_expiry_matches_expires_in(
     monkeypatch: pytest.MonkeyPatch, override: str | None, expected_seconds: int
 ) -> None:

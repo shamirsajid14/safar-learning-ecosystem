@@ -25,9 +25,9 @@ class Settings(BaseSettings):
     minio_bucket: str = "media"
 
     jwt_secret: str = "dev-only-secret-change-me-for-any-real-deployment"
-    # The app renews access tokens with a refresh token
-    # (POST /auth/refresh), which rotates on every use and lasts refresh_ttl_days.
-    token_ttl_hours: int = 12
+    # S15: Production access tokens default to 1 hour (3,600 s). The app renews access
+    # tokens with a rotating refresh token (POST /auth/refresh) lasting refresh_ttl_days.
+    token_ttl_hours: int = 1
     refresh_ttl_days: int = 90
     otp_ttl_minutes: int = 5
     otp_max_attempts: int = 5
@@ -42,6 +42,17 @@ class Settings(BaseSettings):
     # separated. In development any localhost / 127.0.0.1 port is also allowed, since
     # `flutter run -d chrome` picks a random port.
     cors_origins: str = ""
+
+    # S14: Shared cross-worker rate limiting & trusted reverse-proxy allowlist.
+    # Proxy headers (X-Forwarded-For / X-Real-IP) are trusted ONLY when the direct peer IP
+    # matches an IP or CIDR in trusted_proxies (comma-separated, empty by default).
+    trusted_proxies: str = ""
+    rate_limit_enabled: bool = True
+    rate_limit_window_seconds: int = 60
+    rate_limit_otp_per_window: int = 20
+    rate_limit_events_per_window: int = 60
+    rate_limit_general_per_window: int = 120
+    rate_limit_general_anon_per_window: int = 60
 
     # Tutor (decision log 2026-09-29: behind a feature flag, adults first).
     tutor_enabled: bool = False
@@ -66,7 +77,25 @@ class Settings(BaseSettings):
             self.minio_use_https = not self.is_development
         elif not self.minio_use_https and not self.is_development:
             raise ValueError("MINIO_USE_HTTPS must be true outside development")
+        if self.token_ttl_hours < 1:
+            raise ValueError("TOKEN_TTL_HOURS must be at least 1")
+        if (
+            self.rate_limit_window_seconds < 1
+            or self.rate_limit_otp_per_window < 1
+            or self.rate_limit_events_per_window < 1
+            or self.rate_limit_general_per_window < 1
+            or self.rate_limit_general_anon_per_window < 1
+        ):
+            raise ValueError("Rate limit window and budgets must be positive integers")
         return self
+
+    @property
+    def parsed_cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def parsed_trusted_proxies(self) -> list[str]:
+        return [entry.strip() for entry in self.trusted_proxies.split(",") if entry.strip()]
 
     @property
     def access_token_ttl_seconds(self) -> int:
