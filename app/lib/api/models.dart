@@ -2,6 +2,18 @@
 /// Field names match the backend's OpenAPI schemas (`/openapi.json`).
 library;
 
+class DeletionStatus {
+  DeletionStatus.fromJson(Map<String, dynamic> json)
+    : id = json['id'] as String,
+      status = json['status'] as String,
+      account = json['scope'] == 'account',
+      childIds = List<String>.from(json['child_ids'] as List);
+  final String id;
+  final String status;
+  final bool account;
+  final List<String> childIds;
+}
+
 /// `POST /auth/otp/request` → `OtpRequestOut`.
 class OtpRequestResult {
   const OtpRequestResult({required this.sent, this.devCode});

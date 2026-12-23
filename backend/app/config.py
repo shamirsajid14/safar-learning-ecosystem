@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     )
 
     env: str = "production"
+    privacy_deletion_enabled: bool = False
     database_url: str = "postgresql+psycopg://learning:learning@localhost:5432/learning_ecosystem"
 
     minio_endpoint: str = "localhost:9000"

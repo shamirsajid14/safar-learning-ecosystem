@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.access import Access, Principal, lock_child
+from app.auth.access import Access, Principal, deletion_pending, lock_child
 from app.auth.deps import child_access
 from app.db import get_db
 from app.media.service import remove_child_media
@@ -141,6 +141,8 @@ def add_consent(
     child = _get_child_or_404(db, child_id)
 
     lock_child(db, child_id)
+    if deletion_pending(db, child_id):
+        raise HTTPException(403, "Child unavailable")
     previous = db.scalar(
         select(Consent)
         .where(Consent.child_id == child_id, Consent.revoked_at.is_(None))

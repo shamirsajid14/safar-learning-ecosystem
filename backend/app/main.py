@@ -24,6 +24,7 @@ from app.api import (
     onboarding,
     plans,
     practice_review,
+    privacy,
     profile,
     reviews,
     scoring,
@@ -75,6 +76,7 @@ app.include_router(events.router)
 app.include_router(profile.router)
 app.include_router(plans.router)
 app.include_router(practice_review.router)
+app.include_router(privacy.router)
 app.include_router(scoring.router)
 app.include_router(onboarding.router)
 app.include_router(children.router)

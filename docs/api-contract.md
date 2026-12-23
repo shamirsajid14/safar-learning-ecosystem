@@ -2,6 +2,27 @@
 
 The source of truth is the live OpenAPI schema at `/docs` (and `/openapi.json`) once the API is running. This file holds behavioral contracts that don't fit cleanly in OpenAPI: auth flow, idempotency semantics, offline sync, and client failure recovery.
 
+## Guardian deletion (S17, development only)
+
+- `POST /privacy/deletion-requests` requires a guardian bearer token and a fresh
+  UUIDv4 `Idempotency-Key`. Send `scope` (`child` or `account`), `child_ids`
+  (one owned child or every current child) and a six-digit `code` from
+  `POST /auth/otp/request` for the signed-in phone. The submission consumes
+  the code. Retry an uncertain submission with exactly the same key.
+- HTTP 202 returns `id`, `scope`, `child_ids`, `status`, `created_at` and
+  `completed_at`. States are pending, processing, failed (retryable) and
+  completed. HTTP 403 means denied access or invalid verification, 409 means
+  conflicting scope or stale targets and 503 means deletion is disabled.
+- `GET /privacy/deletion-requests` lists the guardian's own requests.
+  `GET /privacy/deletion-requests/{id}` returns one or 404. Staff cannot
+  use these routes. Existing recording consent withdrawal stays independent.
+- After account deletion, `POST /privacy/deletion-requests/receipt` with
+  `{"key":"<original UUIDv4>"}` returns only a completion boolean. Protect
+  the key like a credential. Keep it in secure storage and out of URLs and
+  logs. False also covers unknown keys and conveys no account information.
+
+See [local rehearsal and remaining release decisions](guardian-deletion.md).
+
 ## Auth
 
 Phone-OTP sign-in (`POST /auth/otp/request`, `POST /auth/otp/verify`) returns a bearer JWT access token and a rotating refresh token (`POST /auth/refresh`, `POST /auth/logout`). Roles are `guardian`, `teacher`, `therapist`, and `admin`.

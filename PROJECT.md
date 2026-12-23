@@ -324,6 +324,12 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-23 (S17). A guardian verifies deletion with a fresh phone code and
+  confirms the exact target IDs. Requests go to a retryable worker. S09 alone
+  confirms storage deletion. Keep S17 gated to opt-in development with synthetic
+  records pending retention and restore approval. The device keeps a random
+  receipt for account completion because the original login will cease to exist.
+
 - 2026-12-21. Default the backend to production when `ENV` is unset so startup
   requires a deployment JWT secret and OTP responses omit the development code.
 
@@ -469,6 +475,10 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+Local S17 adds guardian deletion, localized confirmation, device queue cleanup
+and migration `f4c19a26be73`. Child removal requires S09's package-level
+cleanup functions, absent at the shared base. See [guardian deletion](docs/guardian-deletion.md).
+
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
 
@@ -530,6 +540,12 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-23 (Intern 4, local guardian deletion)
+
+Added verified child and account requests, immediate access blocking, status,
+retry and completion receipts. Tested against disposable data and simulated
+S09 reports. The combined storage test activates when S09 is available.
 
 ### 2026-12-22 (Task 5A, private school submissions)
 
