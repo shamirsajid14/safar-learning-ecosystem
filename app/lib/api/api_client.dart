@@ -247,6 +247,12 @@ class ApiClient {
     await _authed((options) => _dio.get('/admin/staff/$id', options: options)),
   );
 
+  Future<void> unlockGuardianOtp(String phone) async {
+    await _authedAny(
+      (o) => _dio.post('/admin/otp/unlock', data: {'phone': phone}, options: o),
+    );
+  }
+
   Future<CurrentUser> createStaff(CreateStaffRequest request) async =>
       CurrentUser.fromJson(await postJson('/users', request.toJson()));
 
@@ -285,19 +291,17 @@ class ApiClient {
     return _dio.post(path, data: body, options: o);
   });
 
-  /// `GET /onboarding/options` (no sign-in needed). [schoolQuery] filters the school
-  /// list by name.
+  /// Signed-in onboarding options. School matches require at least three letters.
   Future<OnboardingOptions> onboardingOptions({String? schoolQuery}) async {
-    try {
-      final q = schoolQuery?.trim();
-      final response = await _dio.get<Map<String, dynamic>>(
+    final q = schoolQuery?.trim();
+    final data = await _authed(
+      (o) => _dio.get(
         '/onboarding/options',
         queryParameters: {if (q != null && q.isNotEmpty) 'q': q},
-      );
-      return OnboardingOptions.fromJson(response.data ?? const {});
-    } on DioException catch (e) {
-      throw _toApiException(e);
-    }
+        options: o,
+      ),
+    );
+    return OnboardingOptions.fromJson(data);
   }
 
   /// `GET /me/children`: the children the signed-in user can see.
@@ -324,6 +328,13 @@ class ApiClient {
       Week1Progress.fromJson(
         await _authed(
           (o) => _dio.get('/children/$childId/week1-progress', options: o),
+        ),
+      );
+
+  Future<Week1Results> week1Results(String childId) async =>
+      Week1Results.fromJson(
+        await _authed(
+          (o) => _dio.get('/children/$childId/week1-results', options: o),
         ),
       );
 
@@ -935,11 +946,19 @@ class ApiClient {
       id as String,
   ];
 
-  Future<void> endRun(String runId, String status) async {
+  Future<void> endRun(
+    String runId,
+    String status, {
+    int week1RejectedEvents = 0,
+  }) async {
     await _authed(
       (o) => _dio.patch(
         '/activity-runs/$runId',
-        data: {'status': status},
+        data: {
+          'status': status,
+          if (week1RejectedEvents > 0)
+            'week1_rejected_events': week1RejectedEvents,
+        },
         options: o,
       ),
     );

@@ -97,6 +97,12 @@ class BrowserEventStore implements EventStorage {
   Future<int> count(String status) async => (await _rows(status)).length;
 
   @override
+  Future<int> parkedCountForRun(String runId) async =>
+      (await _rows(EventStore.statusParked))
+          .where((row) => (row['body'] as Map)['activity_run_id'] == runId)
+          .length;
+
+  @override
   Future<int> attemptsFor(String eventId) async =>
       (await _row(eventId))?['attempts'] as int? ?? 0;
 

@@ -11,6 +11,7 @@ typedef RunFinish = ({
   String status,
   String activity,
   String? assignmentId,
+  int? dayIndex,
 });
 typedef SessionFinish = ({String sessionId, int? moodAfter});
 
@@ -143,6 +144,7 @@ class PlayStartStore {
         status: json['status'] as String,
         activity: json['activity'] as String,
         assignmentId: json['assignment_id'] as String?,
+        dayIndex: json['day_index'] as int?,
       ),
       event == null ? null : QueuedEvent.fromJson(event),
     );
@@ -155,6 +157,7 @@ class PlayStartStore {
       'status': run.status,
       'activity': run.activity,
       'assignment_id': run.assignmentId,
+      'day_index': run.dayIndex,
       'event': event?.toJson(),
     }),
   );

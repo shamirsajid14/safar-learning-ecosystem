@@ -10,6 +10,111 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get adminUnlock => 'سرپرست کا سائن اِن بحال کریں';
+
+  @override
+  String get adminUnlockHelp =>
+      'پہلے سرپرست کی شناخت اور فون نمبر کی تصدیق کریں۔ یہ کارروائی ریکارڈ ہوگی۔ پرانے کوڈ منسوخ ہو جائیں گے اور سرپرست کو نیا کوڈ منگوانا ہوگا۔';
+
+  @override
+  String get adminUnlockConfirm => 'بحالی کی تصدیق کریں';
+
+  @override
+  String get adminUnlockDone =>
+      'سائن اِن بحال ہو گیا۔ سرپرست سے نیا کوڈ منگوانے کو کہیں۔';
+
+  @override
+  String get adminUnlockUnavailable =>
+      'اس نمبر پر بحالی کے لیے کوئی اہل سرپرست اکاؤنٹ نہیں ملا۔';
+
+  @override
+  String get practiceGuideMangoHarvest =>
+      'پکے آموں پر ٹیپ کریں اور پتوں کو گزرنے دیں۔';
+
+  @override
+  String get practiceGuideMemoryMatch =>
+      'ایک بار میں دو کارڈ پلٹ کر ایک جیسی تصویریں تلاش کریں۔';
+
+  @override
+  String get practiceGuideShapeSort =>
+      'ہر شکل اس کے ڈبے سے ملائیں۔ اسے کھینچیں یا دونوں پر ٹیپ کریں۔';
+
+  @override
+  String get practiceGuideFireflyRescue =>
+      'لالٹین دیکھیں، پھر اسی رنگ کے جگنوؤں پر ٹیپ کریں۔';
+
+  @override
+  String get practiceGuideRiverRangers =>
+      'قریب کے تختوں پر چھلانگ لگا کر کچھوے کو دریا پار کرائیں۔';
+
+  @override
+  String get practiceGuideLittleRailwayMaster =>
+      'پٹری بدل کر ہر ریل گاڑی کو گھر پہنچائیں۔';
+
+  @override
+  String get practiceGuideJungleExpedition =>
+      'خزانے تک پہنچنے کے لیے جنگل میں راستہ بنائیں۔';
+
+  @override
+  String get practiceGuidePenguinPicnic =>
+      'ملتی جلتی مچھلی پکڑنے کے لیے ٹوکری ہلائیں۔';
+
+  @override
+  String get practiceGuideGardenGuardian =>
+      'جب پودوں کو پانی کی ضرورت ہو تو انہیں پانی دیں۔';
+
+  @override
+  String get practiceGuidePotionPanic =>
+      'ترکیب دیکھیں، پھر اس کے اجزا ترتیب سے چنیں۔';
+
+  @override
+  String get practiceStartRound => 'راؤنڈ شروع کریں';
+
+  @override
+  String get practiceBack => 'سرگرمیوں پر واپس جائیں';
+
+  @override
+  String get practiceGamesHeading => 'مشق کے کھیل';
+
+  @override
+  String get practiceReplayRound =>
+      'نیا راؤنڈ شروع کریں۔ آپ کے پہلے جواب محفوظ رہیں گے۔';
+
+  @override
+  String get practiceSaveRetry =>
+      'جواب محفوظ نہیں ہو سکے۔ واپس جانے کی دوبارہ کوشش کریں۔';
+
+  @override
+  String get practiceMangoHarvest => 'آموں کی فصل';
+
+  @override
+  String get practiceMemoryMatch => 'یادداشت کے جوڑے';
+
+  @override
+  String get practiceShapeSort => 'شکلیں ترتیب دیں';
+
+  @override
+  String get practiceFireflyRescue => 'جگنو بچائیں';
+
+  @override
+  String get practiceRiverRangers => 'دریا کے محافظ';
+
+  @override
+  String get practiceLittleRailwayMaster => 'ننھا ریلوے ماسٹر';
+
+  @override
+  String get practiceJungleExpedition => 'جنگل کی مہم';
+
+  @override
+  String get practicePenguinPicnic => 'پینگوئن کی پکنک';
+
+  @override
+  String get practiceGardenGuardian => 'باغ کا محافظ';
+
+  @override
+  String get practicePotionPanic => 'جادوئی مشروب';
+
+  @override
   String adminWelcome(String name) {
     return 'خوش آمدید، $name';
   }
@@ -2164,11 +2269,294 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get speechRatingUnable => 'جائزہ ممکن نہیں';
+
+  @override
+  String get week1ResultsTitle => 'پہلے ہفتے کے نتائج';
+
+  @override
+  String get week1ResultsUnavailable => 'سرگرمیوں کے نتائج نہیں کھل سکے۔';
+
+  @override
+  String get week1ResultsPartial =>
+      'پہلا ہفتہ مکمل ہے۔ ان نتائج میں کچھ معلومات شامل نہیں ہیں۔';
+
+  @override
+  String get week1ResultsActivities => 'سرگرمیوں کی تفصیل دیکھیں';
+
+  @override
+  String get week1SkillAttention => 'توجہ برقرار رکھنا';
+
+  @override
+  String get week1SkillInhibition => 'جواب سے پہلے رکنا';
+
+  @override
+  String get week1SkillMemory => 'ذہن میں معلومات رکھنا';
+
+  @override
+  String get week1SkillListening => 'سن کر سمجھنا';
+
+  @override
+  String get week1SkillReading => 'پڑھ کر سمجھنا';
+
+  @override
+  String get week1SkillPerception => 'آوازوں کا فرق سننا';
+
+  @override
+  String get week1SkillEmotion => 'احساسات پہچاننا';
+
+  @override
+  String get week1SkillSocial => 'سماجی صورتِ حال کو سمجھ کر حل کرنا';
+
+  @override
+  String get week1SkillConfidence => 'کھیل کے دوران اعتماد';
+
+  @override
+  String week1ResultScore(int score, int count) {
+    return '100 میں سے $score · استعمال شدہ شواہد: $count';
+  }
+
+  @override
+  String week1ResultMissingEvents(int count) {
+    return 'وصول نہ ہونے والے شواہد: $count';
+  }
+
+  @override
+  String get week1ResultNoScore => 'کوئی اسکور دستیاب نہیں';
+
+  @override
+  String get week1ResultSkipped => 'چھوڑ دیا گیا';
+
+  @override
+  String get week1ResultStopped => 'جلد روک دیا گیا';
+
+  @override
+  String get week1ResultComfort => 'آرام کی ترجیحات کی جانچ مکمل';
+
+  @override
+  String week1ResultRecordings(int count) {
+    return 'محفوظ ریکارڈنگز: $count۔ بولنے کا اسکور نہیں ہے۔';
+  }
+
+  @override
+  String get week1ResultNoPermission => 'ریکارڈنگ کی اجازت نہیں تھی۔';
+
+  @override
+  String get week1ResultNoRecording => 'کوئی ریکارڈنگ محفوظ نہیں ہوئی۔';
+
+  @override
+  String get week1ResultReadingGate =>
+      'پڑھنے کی ابتدائی جانچ مکمل ہوئی۔ عبارت کی سمجھ کا اسکور نہیں دیا گیا۔';
+
+  @override
+  String get week1ResultUnscored => 'اس سرگرمی کا اسکور ابھی نہیں دیا جاتا۔';
+
+  @override
+  String week1ResultResponses(int count) {
+    return 'محفوظ جوابات: $count';
+  }
+
+  @override
+  String get week1ResultEvidenceSaved => 'سرگرمی کے شواہد محفوظ ہوئے۔';
+
+  @override
+  String get week1EnglishAudio =>
+      'اس سرگرمی کے بولے گئے الفاظ انگریزی میں ہیں۔';
+
+  @override
+  String get week1ResultsWaitingForSync =>
+      'ساتویں دن کی ایک سرگرمی اس ڈیوائس پر محفوظ ہے۔ ساتویں دن کی معلومات بھیجنے کے بعد نتائج دستیاب ہوں گے۔';
+
+  @override
+  String get week1ResultsEnglishContext =>
+      'سننے کی کچھ سرگرمیوں میں انگریزی ریکارڈنگ استعمال ہوئی۔ نتائج دیکھتے وقت بچے کی انگریزی سے واقفیت کو مدنظر رکھیں۔';
+
+  @override
+  String get week1ResultEnglishPrompts =>
+      'بولے گئے سوالات اور ہدایات انگریزی میں تھیں۔';
+
+  @override
+  String get week1ResultNoRun =>
+      'اس دن کی یہ سرگرمی مکمل ہونے کا ریکارڈ نہیں ملا۔';
+
+  @override
+  String get week1ResultInsufficient =>
+      'نتیجہ دکھانے کے لیے کافی قابلِ استعمال معلومات محفوظ نہیں ہوئیں۔';
+
+  @override
+  String get week1ComfortIntro =>
+      'وہ ترتیبات چنیں جن میں آپ کو آرام محسوس ہو۔ آپ انہیں بعد میں بدل سکتے ہیں۔';
+
+  @override
+  String get week1SkipPicture => 'یہ تصویر چھوڑ دیں';
+
+  @override
+  String week1ElapsedTime(String time) {
+    return 'گزرا ہوا وقت $time';
+  }
+
+  @override
+  String week1RoundProgress(int done, int total) {
+    return '$total میں سے $done مکمل';
+  }
+
+  @override
+  String get week1PracticeExample => 'ایک مختصر مثال آزمائیں';
+
+  @override
+  String get week1PracticeTryAgain => 'کوئی اور انتخاب آزمائیں۔';
+
+  @override
+  String get week1PracticeDone => 'مثال مکمل ہے۔ جب تیار ہوں شروع کریں۔';
+
+  @override
+  String get week1StarsExample =>
+      'یہاں ستارے کو دبائیں۔ کھیل میں بادلوں کو گزرنے دیں۔';
+
+  @override
+  String get week1PondExample =>
+      'یہاں مچھلی کو دبائیں۔ کھیل میں پتوں کو گزرنے دیں۔';
+
+  @override
+  String get week1CopyExample =>
+      'اس مثال میں پہلے دائرہ اور پھر ستارہ دبائیں۔ کھیل میں پہلے بلاک دیکھیں۔';
+
+  @override
+  String get week1PracticeCircle => 'دائرہ';
+
+  @override
+  String get week1PracticeSquare => 'چوکور';
+
+  @override
+  String week1ResumeStep(int step) {
+    return 'مرحلہ $step سے جاری رکھیں۔';
+  }
+
+  @override
+  String week1ResumePicture(int picture) {
+    return 'تصویر $picture سے جاری رکھیں۔';
+  }
+
+  @override
+  String get week1ListeningPlaying => 'آواز چل رہی ہے۔';
+
+  @override
+  String get week1ListeningReady => 'اب آپ جواب دے سکتے ہیں۔';
+
+  @override
+  String get week1ListeningStart => 'جواب دینے سے پہلے سنیں۔';
+
+  @override
+  String get week1ChoiceSaved => 'آپ کا انتخاب محفوظ ہو گیا۔';
 }
 
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
 class AppLocalizationsUrLatn extends AppLocalizationsUr {
   AppLocalizationsUrLatn() : super('ur_Latn');
+
+  @override
+  String get adminUnlock => 'Sarparast ka sign-in bahaal karein';
+
+  @override
+  String get adminUnlockHelp =>
+      'Pehle sarparast ki shanakht aur phone number ki tasdeeq karein. Yeh karwai record hogi. Purane codes kaam nahi karein ge aur sarparast ko naya code mangwana hoga.';
+
+  @override
+  String get adminUnlockConfirm => 'Bahaali ki tasdeeq karein';
+
+  @override
+  String get adminUnlockDone =>
+      'Sign-in bahaal ho gaya. Sarparast se naya code mangwanay ko kahein.';
+
+  @override
+  String get adminUnlockUnavailable =>
+      'Is number par bahaali ke liye koi ahl sarparast account nahi mila.';
+
+  @override
+  String get practiceGuideMangoHarvest =>
+      'Pakay aamon par tap karein aur patton ko guzarne dein.';
+
+  @override
+  String get practiceGuideMemoryMatch =>
+      'Ek baar mein do card palat kar ek jaisi tasveerein dhoondein.';
+
+  @override
+  String get practiceGuideShapeSort =>
+      'Har shakal ko us ke dabbe se milayein. Kheenchein ya dono par tap karein.';
+
+  @override
+  String get practiceGuideFireflyRescue =>
+      'Laltain dekhein, phir usi rang ke jugnuon par tap karein.';
+
+  @override
+  String get practiceGuideRiverRangers =>
+      'Qareeb ke takhton par chhalang laga kar kachhuay ko darya paar karayein.';
+
+  @override
+  String get practiceGuideLittleRailwayMaster =>
+      'Patri badal kar har rail gaari ko ghar pohanchayein.';
+
+  @override
+  String get practiceGuideJungleExpedition =>
+      'Khazanay tak pohanchne ke liye jungle mein rasta banayein.';
+
+  @override
+  String get practiceGuidePenguinPicnic =>
+      'Milti julti machhli pakarne ke liye tokri hilayein.';
+
+  @override
+  String get practiceGuideGardenGuardian =>
+      'Jab podon ko pani ki zaroorat ho to unhein pani dein.';
+
+  @override
+  String get practiceGuidePotionPanic =>
+      'Tarkeeb dekhein, phir us ke ajza tarteeb se chunein.';
+
+  @override
+  String get practiceStartRound => 'Round shuru karein';
+
+  @override
+  String get practiceBack => 'Sargarmiyon par wapas jayein';
+
+  @override
+  String get practiceGamesHeading => 'Mashq ke khel';
+
+  @override
+  String get practiceReplayRound =>
+      'Naya round shuru karein. Pehle jawabat mehfooz rahein ge.';
+
+  @override
+  String get practiceSaveRetry =>
+      'Jawabat mehfooz nahi ho sakay. Wapas janay ki dobara koshish karein.';
+
+  @override
+  String get practiceMangoHarvest => 'Aamon ki fasal';
+
+  @override
+  String get practiceMemoryMatch => 'Yaadasht ke joray';
+
+  @override
+  String get practiceShapeSort => 'Shaklein tarteeb dein';
+
+  @override
+  String get practiceFireflyRescue => 'Jugnu bachayein';
+
+  @override
+  String get practiceRiverRangers => 'Darya ke muhafiz';
+
+  @override
+  String get practiceLittleRailwayMaster => 'Nanha railway master';
+
+  @override
+  String get practiceJungleExpedition => 'Jungle ki muhim';
+
+  @override
+  String get practicePenguinPicnic => 'Penguin ki picnic';
+
+  @override
+  String get practiceGardenGuardian => 'Baagh ka muhafiz';
+
+  @override
+  String get practicePotionPanic => 'Jadooi mashroob';
 
   @override
   String adminWelcome(String name) {
@@ -4352,4 +4740,185 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get speechRatingUnable => 'Jaiza mumkin nahin';
+
+  @override
+  String get week1ResultsTitle => 'Pehle haftay ke nataij';
+
+  @override
+  String get week1ResultsUnavailable =>
+      'Sargarmiyon ke nataij nahin khul sakay.';
+
+  @override
+  String get week1ResultsPartial =>
+      'Pehla hafta mukammal hai. In nataij mein kuch maloomat shamil nahin hain.';
+
+  @override
+  String get week1ResultsActivities => 'Sargarmiyon ki tafseel dekhein';
+
+  @override
+  String get week1SkillAttention => 'Tawajjo barqarar rakhna';
+
+  @override
+  String get week1SkillInhibition => 'Jawab se pehle rukna';
+
+  @override
+  String get week1SkillMemory => 'Zehn mein maloomat rakhna';
+
+  @override
+  String get week1SkillListening => 'Sun kar samajhna';
+
+  @override
+  String get week1SkillReading => 'Parh kar samajhna';
+
+  @override
+  String get week1SkillPerception => 'Awazon ka farq sunna';
+
+  @override
+  String get week1SkillEmotion => 'Ehsaasat pehchanna';
+
+  @override
+  String get week1SkillSocial => 'Samaji surat-e-haal ko samajh kar hal karna';
+
+  @override
+  String get week1SkillConfidence => 'Khel ke dauran aitmaad';
+
+  @override
+  String week1ResultScore(int score, int count) {
+    return '100 mein se $score · Istemal kiye gaye shawahid: $count';
+  }
+
+  @override
+  String week1ResultMissingEvents(int count) {
+    return 'Wasool na honay walay shawahid: $count';
+  }
+
+  @override
+  String get week1ResultNoScore => 'Koi score dastiyab nahin';
+
+  @override
+  String get week1ResultSkipped => 'Chhor diya gaya';
+
+  @override
+  String get week1ResultStopped => 'Jald rok diya gaya';
+
+  @override
+  String get week1ResultComfort => 'Aaram ki tarjeehat ki jaanch mukammal';
+
+  @override
+  String week1ResultRecordings(int count) {
+    return 'Mehfooz recordings: $count. Bolne ka score nahin hai.';
+  }
+
+  @override
+  String get week1ResultNoPermission => 'Recording ki ijazat nahin thi.';
+
+  @override
+  String get week1ResultNoRecording => 'Koi recording mehfooz nahin hui.';
+
+  @override
+  String get week1ResultReadingGate =>
+      'Parhne ki ibtidai jaanch mukammal hui. Ibarat ki samajh ka score nahin diya gaya.';
+
+  @override
+  String get week1ResultUnscored =>
+      'Is sargarmi ka score abhi nahin diya jata.';
+
+  @override
+  String week1ResultResponses(int count) {
+    return 'Mehfooz jawabat: $count';
+  }
+
+  @override
+  String get week1ResultEvidenceSaved => 'Sargarmi ke shawahid mehfooz huay.';
+
+  @override
+  String get week1EnglishAudio =>
+      'Is sargarmi ke bolay gaye alfaaz Angrezi mein hain.';
+
+  @override
+  String get week1ResultsWaitingForSync =>
+      'Saatwein din ki aik sargarmi is device par mehfooz hai. Saatwein din ki maloomat bhejnay ke baad nataij dastiyab hon ge.';
+
+  @override
+  String get week1ResultsEnglishContext =>
+      'Sunnay ki kuch sargarmiyon mein Angrezi recording istemal hui. Nataij dekhtay waqt bachay ki Angrezi se waqfiyat ko madde nazar rakhein.';
+
+  @override
+  String get week1ResultEnglishPrompts =>
+      'Bolay gaye sawalat aur hidayaat Angrezi mein theen.';
+
+  @override
+  String get week1ResultNoRun =>
+      'Is din ki yeh sargarmi mukammal honay ka record nahin mila.';
+
+  @override
+  String get week1ResultInsufficient =>
+      'Nateeja dikhanay ke liye kaafi qabil-e-istemal maloomat mehfooz nahin hueen.';
+
+  @override
+  String get week1ComfortIntro =>
+      'Woh tarteebaat chunein jin mein aap ko aaram mehsoos ho. Aap inhein baad mein badal saktay hain.';
+
+  @override
+  String get week1SkipPicture => 'Yeh tasveer chhor dein';
+
+  @override
+  String week1ElapsedTime(String time) {
+    return 'Guzra hua waqt $time';
+  }
+
+  @override
+  String week1RoundProgress(int done, int total) {
+    return '$total mein se $done mukammal';
+  }
+
+  @override
+  String get week1PracticeExample => 'Aik mukhtasar misaal aazmayein';
+
+  @override
+  String get week1PracticeTryAgain => 'Koi aur intekhab aazmayein.';
+
+  @override
+  String get week1PracticeDone =>
+      'Misaal mukammal hai. Jab tayyar hon shuru karein.';
+
+  @override
+  String get week1StarsExample =>
+      'Yahan sitaray ko dabayein. Khel mein baadalon ko guzarnay dein.';
+
+  @override
+  String get week1PondExample =>
+      'Yahan machhli ko dabayein. Khel mein patton ko guzarnay dein.';
+
+  @override
+  String get week1CopyExample =>
+      'Is misaal mein pehle daira aur phir sitara dabayein. Khel mein pehle block dekhein.';
+
+  @override
+  String get week1PracticeCircle => 'Daira';
+
+  @override
+  String get week1PracticeSquare => 'Chokor';
+
+  @override
+  String week1ResumeStep(int step) {
+    return 'Marhala $step se jaari rakhein.';
+  }
+
+  @override
+  String week1ResumePicture(int picture) {
+    return 'Tasveer $picture se jaari rakhein.';
+  }
+
+  @override
+  String get week1ListeningPlaying => 'Awaaz chal rahi hai.';
+
+  @override
+  String get week1ListeningReady => 'Ab aap jawaab de saktay hain.';
+
+  @override
+  String get week1ListeningStart => 'Jawaab denay se pehle sunein.';
+
+  @override
+  String get week1ChoiceSaved => 'Aap ka intekhab mehfooz ho gaya.';
 }

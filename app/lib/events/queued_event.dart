@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import 'package:safar_game_lab/safar_game_lab.dart';
 
 /// Event types the backend accepts (`EventType` in backend/app/schemas/events.py).
 const eventTypes = <String>{
@@ -19,7 +20,7 @@ const eventTypes = <String>{
 /// "activity_version strings" table in docs/activity-signal-map.md (2026-11-03). The
 /// keys are the backend's `REGISTERED_ACTIVITIES` minus the server-only
 /// `tutor_confidence`. If a payload changes, that table changes first, then this map.
-const activityVersions = <String, String>{
+final activityVersions = Map<String, String>.unmodifiable({
   'stars_not_clouds': '2.0.0',
   'watch_the_pond': '2.0.0',
   'read_and_answer': '2.0.0',
@@ -38,7 +39,8 @@ const activityVersions = <String, String>{
   'about_me': '1.0.0',
   'level_choice': '1.0.0',
   'sensory_setup': '1.0.0',
-};
+  for (final game in PracticeGame.values) game.activity: PracticeGame.version,
+});
 
 const _uuid = Uuid();
 

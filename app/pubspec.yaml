@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.14.0
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  safar_game_lab:
+    path: packages/safar_game_lab
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -46,6 +48,8 @@ dependencies:
   # flutter_secure_storage) below 2.3, which switched to the jni package and so
   # needs CMake, an NDK native build and Android platform 35.
   path_provider_android: ">=2.2.0 <2.3.0"
+  # Game Lab storage uses the Android implementation before its JNI migration.
+  shared_preferences_android: ">=2.4.0 <2.5.0"
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +79,8 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/week1_clay/
+    - assets/week1_local_audio/
     - assets/which_word/
   fonts:
     - family: DM Sans

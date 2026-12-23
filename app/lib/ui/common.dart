@@ -10,25 +10,41 @@ import 'game_launcher.dart';
 /// width (with margins) in portrait or on a phone, and scrollable so the keyboard
 /// never hides the button.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children});
+  const PageBody({
+    super.key,
+    required this.children,
+    this.maxWidth = 560,
+    this.activityLayout = false,
+  });
 
   final List<Widget> children;
+  final double maxWidth;
+  final bool activityLayout;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = activityLayout && constraints.maxWidth < 480;
+          return Align(
+            alignment: activityLayout ? Alignment.topCenter : Alignment.center,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 12 : 24,
+                vertical: activityLayout ? 12 : 32,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -131,6 +147,16 @@ bool isPlayableWeek1Game(String activity) =>
     GameLauncher.isRegistered(activity);
 
 String activityLabel(AppLocalizations l10n, String key) => switch (key) {
+  'practice_mango_harvest' => l10n.practiceMangoHarvest,
+  'practice_memory_match' => l10n.practiceMemoryMatch,
+  'practice_shape_sort' => l10n.practiceShapeSort,
+  'practice_firefly_rescue' => l10n.practiceFireflyRescue,
+  'practice_river_rangers' => l10n.practiceRiverRangers,
+  'practice_little_railway_master' => l10n.practiceLittleRailwayMaster,
+  'practice_jungle_expedition' => l10n.practiceJungleExpedition,
+  'practice_penguin_picnic' => l10n.practicePenguinPicnic,
+  'practice_garden_guardian' => l10n.practiceGardenGuardian,
+  'practice_potion_panic' => l10n.practicePotionPanic,
   'stars_not_clouds' => l10n.starsTitle,
   'sensory_setup' => l10n.activitySensory,
   'which_word' => l10n.activityWhichWord,

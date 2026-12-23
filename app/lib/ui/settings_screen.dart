@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:safar_game_lab/safar_game_lab.dart';
 
 import '../api/api_client.dart';
 import '../events/event_queue.dart';
@@ -123,6 +124,23 @@ class SettingsScreen extends StatelessWidget {
           if (services.queue case final queue?) ...[
             const SizedBox(height: 16),
             SyncStatusPanel(queue: queue, showWhenClear: true),
+          ],
+          if (kDebugMode) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                key: const Key('settings-debug-game-lab'),
+                leading: const Icon(Icons.sports_esports_outlined),
+                title: const Text('Safar Game Lab'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (routeContext) =>
+                        SafarGameLab(onClose: Navigator.of(routeContext).pop),
+                  ),
+                ),
+              ),
+            ),
           ],
           if (kDebugMode && services.children.playing != null) ...[
             const SizedBox(height: 16),

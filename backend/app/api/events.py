@@ -18,6 +18,7 @@ from app.schemas.events import (
     EventBatchResult,
     RejectedEvent,
 )
+from app.schemas.practice_games import PRACTICE_GAMES, valid_practice_event
 
 router = APIRouter(tags=["events"])
 sync_logger = logging.getLogger("safar.sync")
@@ -75,6 +76,7 @@ def ingest_events(
     }
     run_contexts = {}
     assigned_runs = {}
+    week1_versions = {}
     if run_ids:
         run_rows = db.execute(
             select(
@@ -84,18 +86,22 @@ def ingest_events(
                 ActivityRun.activity,
                 ActivityRun.assignment_id,
                 ActivityRun.activity_version,
+                ActivityRun.day_index,
             )
             .join(ChildSession, ChildSession.id == ActivityRun.session_id)
             .where(ActivityRun.id.in_(run_ids))
         ).all()
         run_contexts = {
             run_id: (session_id, child_id, activity)
-            for run_id, session_id, child_id, activity, _, _ in run_rows
+            for run_id, session_id, child_id, activity, _, _, _ in run_rows
         }
 
+        week1_versions = {
+            run_id: version for run_id, _, _, _, _, version, day in run_rows if day is not None
+        }
         assigned_runs = {
             run_id: (child_id, assignment_id, version)
-            for run_id, _, child_id, _, assignment_id, version in run_rows
+            for run_id, _, child_id, _, assignment_id, version, _ in run_rows
             if assignment_id is not None
         }
     for child_id in sorted({item[0] for item in assigned_runs.values()}):
@@ -121,8 +127,16 @@ def ingest_events(
         elif e.activity_run_id in denied_assignments:
             rejected_events.append(RejectedEvent(event_id=e.event_id, reason="no_access"))
         elif (
-            e.activity_run_id in assigned_runs
-            and assigned_runs[e.activity_run_id][2] != e.activity_version
+            e.activity in PRACTICE_GAMES
+            and not valid_practice_event(e.activity_version, e.event_type, e.payload)
+            or (
+                e.activity_run_id in week1_versions
+                and week1_versions[e.activity_run_id] != e.activity_version
+            )
+            or (
+                e.activity_run_id in assigned_runs
+                and assigned_runs[e.activity_run_id][2] != e.activity_version
+            )
         ):
             rejected_events.append(RejectedEvent(event_id=e.event_id, reason="invalid_run_context"))
         else:

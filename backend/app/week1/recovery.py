@@ -17,6 +17,17 @@ RESUMABLE_VERSIONS: Final[dict[str, str]] = {
     "watch_the_pond": "2.0.0",
     "which_word": "1.0.0",
     "copy_the_pattern": "1.0.0",
+    "sensory_setup": "1.0.0",
+    "how_does_she_feel": "2.0.0",
+    "story_and_questions": "1.1.0",
+    "follow_instructions": "1.1.0",
+    "oops_try_again": "1.1.0",
+    "level_choice": "1.0.0",
+    "name_the_picture": "1.0.0",
+    "what_would_you_do": "1.0.0",
+    "about_me": "1.0.0",
+    "read_and_answer": "2.0.0",
+    "retell_the_story": "1.0.0",
 }
 
 
@@ -53,7 +64,6 @@ def week1_run_state(
                 SignalEvent.activity_run_id == run.id,
                 SignalEvent.activity == run.activity,
                 SignalEvent.activity_version == run.activity_version,
-                SignalEvent.event_type.in_(("response", "quit")),
                 SignalEvent.source == "game",
             )
             .order_by(SignalEvent.event_id)

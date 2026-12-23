@@ -6,6 +6,7 @@ import 'package:safar/api/models.dart';
 import 'package:safar/events/event_queue.dart';
 import 'package:safar/events/event_store.dart';
 import 'package:safar/l10n/gen/app_localizations.dart';
+import 'package:safar/ui/activity_clay.dart';
 import 'package:safar/ui/stars_not_clouds_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
@@ -58,9 +59,15 @@ void main() {
       );
       final start = find.byKey(const Key('stars-start'));
       expect(Directionality.of(tester.element(start)), TextDirection.rtl);
+      expect(
+        tester.widget<ClayArtwork>(find.byType(ClayArtwork)).art,
+        ActivityArt.stars,
+      );
       await tester.tap(start);
       await tester.pump();
       expect(find.byKey(const Key('stars-target')), findsOneWidget);
+      expect(find.byType(ClayTrialIcon), findsOneWidget);
+      expect(find.byType(ClayArtwork), findsNothing);
 
       final stop = find.byKey(const Key('stars-stop'));
       final finish = find.byKey(const Key('stars-finish'));

@@ -17,9 +17,10 @@ from app.rechecks.service import (
     open_recheck,
     remaining_activities,
 )
-from app.schemas.today import TodayOut, Week1ProgressOut
+from app.schemas.today import TodayOut, Week1ProgressOut, Week1ResultsOut
 from app.week1.gate import activities_to_reoffer, completed_days, current_day_index
 from app.week1.recovery import week1_run_state
+from app.week1.results import week1_results
 from app.week1.schedule import activities_for_day
 
 router = APIRouter(tags=["today"])
@@ -37,6 +38,17 @@ def get_week1_progress(child_id: UUID, db: Session = Depends(get_db)) -> Week1Pr
         completed_day_indices=sorted(completed_days(db, child_id)),
         total_days=WEEK1_DAYS,
     )
+
+
+@router.get(
+    "/children/{child_id}/week1-results",
+    response_model=Week1ResultsOut,
+    dependencies=[Depends(child_access(Access.MANAGE))],
+)
+def get_week1_results(child_id: UUID, db: Session = Depends(get_db)) -> Week1ResultsOut:
+    if current_day_index(db, child_id) is not None:
+        raise HTTPException(status_code=409, detail="Week 1 is still in progress")
+    return week1_results(db, child_id)
 
 
 @router.get(

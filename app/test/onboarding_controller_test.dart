@@ -33,6 +33,13 @@ void main() {
     store = MemoryOnboardingStore();
   });
 
+  test('school search sends the login token and trimmed query', () async {
+    await api.onboardingOptions(schoolQuery: ' Oak ');
+    final request = http.requests.single;
+    expect(request.headers['Authorization'], 'Bearer jwt');
+    expect(request.query['q'], 'Oak');
+  });
+
   OnboardingController make({
     String user = userId,
     bool sibling = false,

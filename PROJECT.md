@@ -168,7 +168,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 |---|---|
 | `guardians` | id, name, relationship, phone, locale, created_at |
 | `children` | id, guardian_id, name, date_of_birth, gender?, area, schooling (school/home_school), school_id?, grade?, home_languages[], avatar?, onboarded_at, created_at |
-| `schools` | id, name, area |
+| `schools` | id, name, area, submitted_by_guardian_id? |
 | `consents` | id, child_id, guardian_id, version, audio bool, video bool, teacher_share bool, granted_at, revoked_at? |
 | `teacher_inputs` (optional, later) | id, child_id, teacher_id, notes jsonb, submitted_at |
 | `sessions` | id, child_id, started_at, ended_at, device_info jsonb, mood_before? / mood_after? (valence −2..+2, context only, never scored) |
@@ -182,7 +182,7 @@ What onboarding drives: `age_band` (from DOB) → content + starting difficulty;
 | `safety_flags` | id, child_id, rule, evidence jsonb, status (open/reviewed/referred/dismissed), reviewer_id?, updated_at |
 | `support_signals` | id, child_id, kind (speech_concern/sensory_need), origin (guardian/teacher/therapist/app_pattern), status (pending_review/confirmed/dismissed), submitted_by?, note?, evidence jsonb, reviewer_id?, reviewed_at?, created_at, updated_at |
 | `users` | id, role (guardian/teacher/therapist/admin), phone (unique, login), name?, guardian_id? (guardians only), is_active, created_at |
-| `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, created_at |
+| `otp_codes` | id, phone, code_hash (HMAC), attempts, expires_at, used_at?, reset_at?, created_at |
 | `admin_actions` | id, admin_id (users FK), target_id, action, previous_status?, new_status, reason?, at (UTC) |
 | `staff_audit_events` | legacy lifecycle rows with actor, target, action, reason and timestamp. Read with `admin_actions` |
 | `activity_content_versions` | unique activity/version, payload version, locales, timing, assets, trial schema, status, creator, approver, note, publisher and timestamps |
@@ -214,7 +214,7 @@ Sessions and activity runs optionally store a caller-scoped start-key hash and a
 | GET | `/children/{id}/today` | activities for today (week-1 schedule or plan), plus Week 1 `reoffer`, `finished_activities`, and optional `resumable_run` |
 | GET | `/children/{id}/week1-progress` | guardian reads the actual completed day indices (in ascending order) and total scheduled days for their child |
 | GET | `/children/{id}/profile` | skill scores + confidence + history |
-| POST | `/children/{id}/score` | (internal/dev) recompute scores |
+| POST | `/children/{id}/score` | Admin recomputation with clinical access logging. Manual baseline requests require development mode |
 | GET | `/children/{id}/plan` | current plan + rationale |
 | PUT | `/children/{id}/plan` | therapist override |
 | POST | `/media/upload-url` | pre-signed URL (checks consent) |
@@ -222,6 +222,7 @@ Sessions and activity runs optionally store a caller-scoped start-key hash and a
 | GET | `/children/{id}/support-signals` | list a child's support signals |
 | PATCH | `/support-signals/{id}` | human review: confirm/dismiss, reviewer logged (rule #8) |
 | POST | `/auth/otp/request`, `/auth/otp/verify` | phone OTP login; an unknown phone becomes a guardian account |
+| POST | `/admin/otp/unlock` | admin clears an active guardian's daily lockout, invalidates old codes and records the action |
 | POST | `/auth/refresh` | trade a refresh token for a new access + refresh pair (rotates; replaying a spent token signs the user out everywhere) |
 | POST | `/auth/logout` | revoke this device's refresh token |
 | GET | `/auth/me` | the signed-in user |
@@ -323,10 +324,40 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-21. Default the backend to production when `ENV` is unset so startup
+  requires a deployment JWT secret and OTP responses omit the development code.
+
 Record every decision here with its date and reason.
+
+- 2026-12-21: School searches require three letters and return at most ten literal matches to limit disclosure.
+
+- 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
+  clouds and Watch the pond pause it with play. Their optional examples and
+  Copy the pattern's example run without recording events. Assess revised
+  timing presentation, layout and Tower motion in the local pilot before
+  approving these changes for comparable baseline collection.
+
+- 2026-12-21: Use a configurable default of ten failed guesses per phone. Count each code until 24 hours after expiry because individual guess times are unavailable.
+
+- 2026-12-17: Name the Picture allows an individual picture to be skipped
+  without ending the run. Its empty skip event carries a stable per-picture
+  UUID for resume. The parent still sees only attachment counts for speech.
+
+- 2026-12-17: The baseline uses the first finished run of each scheduled Week 1
+  slot. Optional re-offers and later play stay outside the baseline so they do
+  not change what the scheduled sessions measured.
+- 2026-12-17: Rejected events are reported against their run. A permanent
+  rejection does not prevent a child from finishing the week. Draft content
+  is available through an explicit pilot build switch while review is pending.
+- 2026-12-17: Use the existing English audio during the pilot. Show prompt
+  language in results so families can interpret listening evidence with
+  the child's familiarity with English in mind.
+
+The December 17 merge keeps both Game Lab entry points. The host app retains its Android shared-preferences version constraint to preserve the native build setup used by the local APK.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-21 | Audit manual score requests as clinical access and restrict manual baselines to development | Preserve the original Week 1 comparison point and record refused attempts |
 | 2026-09-23 | Backend = Python / FastAPI / Postgres | ML/speech is in Python; owner knows Python; OpenAPI contract for Flutter |
 | 2026-09-23 | Rules-based plan engine before ML | Explainable, no training data yet |
 | 2026-09-23 | First vertical: Stars not clouds, then Speak this line | No ML/mic needed to prove the loop; speech is Phase 3 |
@@ -365,6 +396,12 @@ Record every decision here with its date and reason.
 | 2026-12-15 | Restore staff dashboard preferences in the integrated screens and keep storage-key copying in the developer speech preview | Keep the staff directory, review permissions, and scheduled speaking activity consistent across the combined branch |
 | 2026-12-15 | Share one digest-pinned public MinIO image across both CI jobs | The original Quay pull returned HTTP 401 on GitHub runners |
 | 2026-12-15 | Observe staff-directory request errors as soon as the request starts | A rejected session can close the route before its results widget subscribes |
+| 2026-12-16 | Open Safar Game Lab from Settings in debug builds | The team can try the imported games while their telemetry, comfort settings and activity contracts are reviewed for child-facing use |
+| 2026-12-16 | Apply the chosen Soft Clay direction to the playable Week 1 activities | Use artwork and motion around scored trials while preserving the established stimuli and audio flow |
+| 2026-12-16 | Extend Soft Clay to the active Week 1 boards for local testing | Test the changed visual cues before treating scores from different presentations as comparable |
+| 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
+| 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
+| 2026-12-21 | Require HTTPS for object storage outside development | Use the same transport for signed uploads and backend reads while supporting local HTTP MinIO. |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -432,6 +469,40 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+The backend defaults to production. The local environment template, development
+launcher, and CI explicitly select development mode.
+
+Guardians can search and reuse only school entries they submitted. Search requires at least
+three letters and returns up to ten matches. Other signed-in users still receive static
+options. Onboarding and child edits treat another family's school ID as unknown (422).
+Older entries have no verified submitter, so existing child links remain valid but the
+entries are hidden from search. Guardians can enter the name again for a sibling.
+
+Task 7 passed local verification. Set `ENV=production` and point
+`MINIO_ENDPOINT` at the TLS-enabled storage host and optional port.
+The public API still needs HTTPS at deployment for device playback.
+
+The 11 bundled pilot drafts have had an engineering review. The
+[25-slot final QA checklist](docs/week1-final-qa-checklist.md) is ready.
+The previous Week 1 play path and Tower skip fix passed Chrome verification.
+The subsequent local presentation changes are implemented and await a play
+check on Chrome and Android. Content-team sign-off remains open.
+
+OTP verification blocks even correct codes while the phone is over its failure limit.
+
+Task 8 passed backend verification. Manual score requests for existing children
+record the actor and access decision. Automatic Day 7 scoring runs independently.
+
+Week 1 now has a guardian results breakdown and a release-mode pilot switch
+for all bundled draft activities. The pilot keeps English listening clips
+with Urdu and Roman Urdu interface text. Final content approval and the
+end-to-end checks remain open.
+
+The local integration branch includes the post-Week 1 practice games and the Settings debug demo. Verification of the merged app is pending.
+
+Game Lab’s ten games are available on the integration branch through Today’s
+post–Week 1 practice section. See [practice evidence](docs/activity-signal-map.md#game-lab-practice).
+
 **Phase:** 0 (research) + 1 (backend foundation), in parallel
 **Next up:**
 1. [x] Scaffold repo + docker-compose (Postgres, MinIO)
@@ -451,8 +522,129 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 15. [ ] Register additional games and finalize the voice-processing specification. Production setup, Android tablet QA and the gated tutor trial are separate work.
 16. [x] Speak This Line is playable on Day 4 and from a development preview. Attached clips support optional local transcription and manual therapist review.
 17. [x] CI uses a shared MinIO image pin and keeps the recording-related Flutter checks enabled.
+18. [x] The ten Game Lab prototypes are playable from Settings in local debug builds.
+19. [x] All five playable Week 1 activities use Soft Clay in their active screens and instructions.
+20. [x] All 16 scheduled Week 1 activity keys have local debug players and use the existing day schedule.
+21. [x] Watch the pond reaches its completion screen after the final trial and when a fully answered run is reopened from Today.
+22. [x] Two local browser passes completed all 25 scheduled Week 1 activity slots across fictional learners and reached the practice plan through Today. The follow-up verified all 15 naming attachments and every later repeat.
+23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-22 (Task 5A, private school submissions)
+
+School search, onboarding and child edits now enforce the same guardian ownership rule.
+Apply migration `f51a728e6b39` before starting the updated backend. It leaves historical
+ownership unset because selecting a school does not prove who submitted its name.
+
+### 2026-12-21 (Task 8, admin score audit)
+
+- Updated the scoring route to check admin access and log grants and refusals
+  before recomputation. Manual baseline requests outside development return 403.
+- All seven new regression cases failed before the fix. All 472 backend tests
+  passed afterward, including checks for preservation of the baseline and plan.
+  Ruff, Black and the route type check passed. Adopted the shared Week 1
+  query and pattern test fixes from integration PR #5.
+
+### 2026-12-21 (production configuration default)
+
+- Added regression tests for startup with the default JWT secret and OTP
+  response handling when `ENV` is absent.
+
+### 2026-12-21
+
+Restricted school search and updated Flutter to send the login token. Added API and client regression tests.
+
+### 2026-12-21 (Task 7, recording transport)
+
+- Updated backend settings, the shared storage client and .env.example.
+  Development defaults to HTTP and can enable TLS with `MINIO_USE_HTTPS=true`.
+  Other environments reject an explicit false value.
+- Six of eight new transport cases failed before the fix. All eight now pass.
+  Verified a signed PUT and byte-for-byte read over TLS against local Moto.
+  All 473 backend tests passed, as did Ruff, Black and mypy for the changed modules.
+  Synced the Week 1 query and pattern test fixes from integration PR #5.
+
+### 2026-12-17 (local Week 1 game presentation)
+
+- Added elapsed time, progress, and optional examples for Stars, not clouds
+  and Watch the pond. Added a separate unscored Copy the pattern example,
+  clearer watch and response phases, and input gating between patterns.
+- Added responsive choice layouts, keyboard input for Watch the pond,
+  Tower motion with a static reduced-motion presentation, and listening,
+  picture, resume, and sync cues.
+- Scoring, trial timing constants, English listening clips, and capture-only
+  speech remain as before. What Would You Do? and About Me remain unscored.
+  No tests were run for this change.
+
+### 2026-12-21
+
+Added a phone-wide OTP failure limit and tests for lockout, recovery, successful logins and phone isolation.
+
+### 2026-12-17 (Tower skip scoring fix)
+
+- Modern Tower persistence events need a setback ID to count toward the
+  confidence score. Pre-play Today skips still advance Week 1. Scoring for
+  actual setbacks and historical v1 payloads stays the same.
+- Retested in local Chrome using two fresh learners. Three pre-play skips
+  produced no confidence score. One retry and one move-on at real setbacks
+  produced 50/100 from two evidence items despite a third pre-play skip.
+- Existing baselines were left untouched. Added a scorer regression case
+  for the later backend test suite. No Android or backend test suite ran.
+
+### 2026-12-17 (Chrome Week 1 final QA)
+
+- Completed all 25 scheduled slots using the local Chrome pilot. Confirmed the
+  Day 7 report, eight score/evidence pairs, 17 synthetic audio attachments, and
+  the offline-to-online plan unlock.
+- Captured one open defect. Three pre-play Tower skips produced a confidence
+  baseline of 0/100 despite no setback being played. See the
+  [final QA checklist](docs/week1-final-qa-checklist.md) for the reproduction.
+- Verified no-consent, reading-gate, app-resume, rejected-event, and practice
+  isolation cases. Android was outside this pass. Product code and thresholds
+  were unchanged during QA.
+
+### 2026-12-17 (Week 1 draft activity review and final QA checklist)
+
+- Reviewed the 11 bundled drafts. Clarified child-facing prompts, corrected
+  story replay recovery, and improved skip and exit handling in comfort and
+  capture activities.
+- Added a per-picture naming skip and clearer naming and retell cues. Kept the
+  scoring rules, schedule, English audio, and capture-only speech unchanged.
+  What Would You Do? and About Me remain unscored.
+- Wrote the [25-slot QA checklist](docs/week1-final-qa-checklist.md) for Chrome
+  and Android. Final execution and content-team sign-off remain open.
+
+
+### 2026-12-17 (English listening prompts and Day 7 evidence)
+
+- Kept the existing English clips for the Week 1 pilot and displayed
+  their language and interpretation context in guardian results.
+- Distinguished waiting for Day 7 sync from a completed Week 1 report
+  with missing runs or insufficient accepted evidence.
+- Kept the draft rubric activities playable and unscored. Speech activities
+  remain capture-only. No tests were run.
+
+### 2026-12-17 (Week 1 baseline and guardian results)
+
+- Filtered baseline evidence by scheduled run, session, activity version and
+  arrival before run closure. Kept offline and rejected evidence distinct.
+- Persisted per-run rejected event counts and added a guardian results API
+  and progress breakdown with localized skill and activity statuses.
+- Added the release-mode `WEEK1_PILOT_ACTIVITIES` switch. Final content,
+  Urdu spoken prompts and the social and self-perception scoring reviews
+  remain open. App and backend tests are reserved for the final QA pass.
+
+### 2026-12-17 (merge Game Lab practice)
+
+- Merged the practice integration with the local Week 1 fixes. Kept the debug dashboard and the post-Week 1 practice launcher.
+- Resolved the Game Lab exports and README, removed one duplicate host dependency, and regenerated the host lockfile offline. Testing is pending.
+
+### 2026-12-16 (Game Lab practice integration)
+
+- Wired the ten package games into Today using Safar’s launcher, activity runs, and offline event queue.
+- Kept the practice IDs outside Week 1, rechecks, skill scoring, teacher assignments, and automated struggle signals.
+- A reopened run starts a fresh round and retains previously saved responses. The practice menu is localized. In-game prototype copy and device accessibility still need review.
 
 Add a newest-first entry after each work session: what was built, files touched, what's left, any gotchas.
 
@@ -463,6 +655,41 @@ Add a newest-first entry after each work session: what was built, files touched,
 - Next:
 - Notes/gotchas:
 ```
+
+### 2026-12-16 (Android smoke test)
+
+- Rebuilt the debug APK with the local Week 1 players and the Watch the pond fix, then installed it over the existing app. Used isolated loopback Postgres and object storage for the fictional QA account.
+- The full backend pytest suite passed all 463 tests. The phone smoke test ran within a shortened time box. Its report records device coverage separately from the complete browser checklist.
+
+### 2026-12-16 (Week 1 repeat and naming verification)
+
+- Used a fresh fictional learner and Today’s normal skip controls to reach the remaining activities. Completed the Day 4 Stars repeat and all 15 naming items, both Tower activities on Days 5 and 7, the three Day 6 repeats, and the Day 7 pattern.
+- Checked the saved events against the day-specific trial sets and verified all 15 naming objects were attached before their capture events. The practice plan stayed available after a refresh. The two local browser passes covered all 25 scheduled activity slots.
+
+### 2026-12-16 (local Week 1 verification)
+
+- Fixed a Watch the pond crash after the final trial. The result screen was still building the trial board after the last valid index. The completed Day 2 run reopened from Today with all 120 responses intact and finished through the UI.
+- Added a Flutter regression test for the final response and for reopening a fully answered run. The six assessment tests and 53 targeted backend tests passed.
+- Verified every day gate, the active practice plan and refresh recovery of the Day 2 face activity with exactly 15 responses after two syncs. One synthetic clip per recording activity was attached and verified in local object storage. Say this line and Name the picture offered neutral skips with no stored media for a separate fictional learner without voice consent.
+- Documented the debug players’ existing comfort completion and Tower placement events in the signal map.
+
+### 2026-12-16 (complete local Week 1)
+
+- Added the comfort setup, illustrated face and social tasks, listening and reading players, the two Tower activities, and the naming and retell recorders. Enabled them from Today with `--dart-define=WEEK1_LOCAL_ACTIVITIES=true` in a debug build.
+- The original day order, activity keys, and consent rules still apply. Bundled Windows speech prompts are in English for the local listening prototype. Interface and written content support English, Urdu and Roman Urdu.
+- Deterministic event IDs let a saved run recover its answered items, replay, and capture references. About Me and What Would You Do retain their unkeyed local items until a reviewer approves a scoring rubric.
+
+### 2026-12-16 (Soft Clay activities)
+
+- Added illustrated instructions for Stars, not clouds, Watch the pond, Which word?, Copy the pattern and Speak this line, plus shared clay panels, controls and result motion.
+- Preserved trial timing, stimulus and response widgets, scoring events, and the consent-checked speech flow. Calm Mode hides decorative art, and reduced motion skips the introductory animation.
+- Extended the design into active play with softened stage colors, shaded targets, raised pattern tiles, and a matching voice recorder panel. Timed cues remain still.
+
+### 2026-12-16 (local Game Lab integration)
+
+- Added the Game Lab package as a Flutter path dependency and opened its dashboard from Settings in debug builds. The dashboard returns to Safar with its back button.
+- Playable prototypes use the package's device-local data store. Production scheduling and versioned skill evidence require a separate activity contract and comfort review.
+- Matched the app's Dart minimum to the package and kept the Android storage adapter on the pre-JNI series for the existing Android SDK setup.
 
 ### 2026-12-15 (PR #1 CI repair)
 

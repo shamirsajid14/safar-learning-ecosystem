@@ -38,7 +38,19 @@ def score_oops_try_again(
     low_mood_sessions: set[uuid.UUID] | None = None,
 ) -> list[SkillScore]:
     relevant = [
-        e for e in events if e.activity == ACTIVITY and e.event_type in ("retry", "quit", "skip")
+        event
+        for event in events
+        if event.activity == ACTIVITY
+        and event.event_type in ("retry", "quit", "skip")
+        and (
+            # Legacy v1 did not identify setbacks. Modern events need the
+            # identifier to distinguish an in-game choice from a Today skip.
+            event.activity_version == "1.0.0"
+            or (
+                isinstance(setback := event.payload.get("setback_id"), str)
+                and bool(setback.strip())
+            )
+        )
     ]
     if not relevant:
         return []

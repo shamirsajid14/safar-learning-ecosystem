@@ -2,10 +2,11 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.sessions import WEEK1_DAYS
 from app.schemas.events import REGISTERED_ACTIVITIES
+from app.schemas.practice_games import PRACTICE_GAME_VERSION, PRACTICE_GAMES
 
 # Rule #5: no fail states. The only states an activity run can be closed with are these
 # three — "failed" is not a representable value, so a bad client can't even try it.
@@ -24,6 +25,13 @@ class ActivityRunCreateIn(BaseModel):
 
     @model_validator(mode="after")
     def validate_trial_order(self) -> "ActivityRunCreateIn":
+        if self.activity in PRACTICE_GAMES and (
+            self.day_index is not None
+            or self.assignment_id is not None
+            or self.activity_version != PRACTICE_GAME_VERSION
+            or self.content_version is not None
+        ):
+            raise ValueError("Game Lab runs use the bundled practice version outside assessment")
         if self.assignment_id is not None and self.day_index is not None:
             raise ValueError("assigned practice cannot count toward a Week 1 day")
         if self.trial_order is not None:
@@ -54,6 +62,7 @@ class ActivityRunCreateIn(BaseModel):
 
 class ActivityRunUpdateIn(BaseModel):
     status: ActivityRunTerminalStatus
+    week1_rejected_events: int = Field(default=0, ge=0, le=2_147_483_647)
 
 
 class ActivityRunOut(BaseModel):

@@ -21,9 +21,10 @@ DEFAULT_UPLOAD_URL_EXPIRY_SECONDS = 300
 
 
 def _client():
+    scheme = "https" if settings.minio_use_https else "http"
     return boto3.client(
         "s3",
-        endpoint_url=f"http://{settings.minio_endpoint}",
+        endpoint_url=f"{scheme}://{settings.minio_endpoint}",
         aws_access_key_id=settings.minio_root_user,
         aws_secret_access_key=settings.minio_root_password,
         region_name="us-east-1",

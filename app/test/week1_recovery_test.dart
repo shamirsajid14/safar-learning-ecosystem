@@ -21,6 +21,137 @@ const schedule = {
 void main() {
   sqfliteFfiInit();
 
+  testWidgets('Game Lab opens after Week 1 and saves practice before closing', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 820));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final store = (await tester.runAsync(
+      () => EventStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi),
+    ))!;
+    final h = AppHarness(signedIn: true);
+    final events = <Map<String, dynamic>>[];
+    h.queue = EventQueue(
+      store: store,
+      send: (batch) async {
+        events.addAll(batch);
+        return EventBatchResult(
+          accepted: batch.length,
+          duplicates: 0,
+          rejected: 0,
+        );
+      },
+    );
+    addTearDown(() async {
+      h.queue!.dispose();
+      await store.close();
+    });
+    h.serverChildren.add(childJson('child', 'Ali'));
+    var week1 = true;
+    h.http
+      ..on(
+        'GET',
+        '/children/child/today',
+        (_) => week1
+            ? const FakeResponse(200, schedule)
+            : const FakeResponse(200, {
+                'phase': 'plan',
+                'activities': <String>[],
+              }),
+      )
+      ..on(
+        'POST',
+        '/sessions',
+        (_) => const FakeResponse(201, {'id': 'session'}),
+      )
+      ..on('POST', '/activity-runs', (request) {
+        expect(request.data, {
+          'session_id': 'session',
+          'activity': 'practice_shape_sort',
+          'activity_version': '1.0.0',
+        });
+        return const FakeResponse(201, {'id': 'run'});
+      })
+      ..on('PATCH', '/activity-runs/run', (request) {
+        expect(events.map((event) => event['event_type']), [
+          'response',
+          'quit',
+        ]);
+        expect(request.data, {'status': 'quit'});
+        return const FakeResponse(200, {'id': 'run', 'status': 'quit'});
+      });
+    await h.pump(tester);
+    final child = find.byKey(const Key('child-child'));
+    await tester.tap(child);
+    await h.settle(tester);
+    final practice = find.byKey(const Key('practice-games'));
+    expect(practice, findsNothing);
+
+    week1 = false;
+    final change = find.byKey(const Key('change-child'));
+    await tester.ensureVisible(change);
+    await tester.tap(change);
+    await h.settle(tester);
+    await tester.tap(child);
+    await h.settle(tester);
+    expect(
+      find.descendant(of: practice, matching: find.byType(FilledButton)),
+      findsNWidgets(10),
+    );
+    final icons = tester
+        .widgetList<Icon>(
+          find.descendant(of: practice, matching: find.byType(Icon)),
+        )
+        .map((icon) => icon.icon)
+        .toSet();
+    expect(icons, hasLength(10));
+    expect(
+      find.text('There are no activities to play right now.'),
+      findsNothing,
+    );
+    final mango = find.byKey(const Key('activity-practice_mango_harvest'));
+    final memory = find.byKey(const Key('activity-practice_memory_match'));
+    expect(tester.getTopLeft(mango).dx, tester.getTopLeft(memory).dx);
+    await tester.binding.setSurfaceSize(const Size(900, 820));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(mango).dy, tester.getTopLeft(memory).dy);
+    expect(tester.getTopLeft(mango).dx, lessThan(tester.getTopLeft(memory).dx));
+    await tester.binding.setSurfaceSize(const Size(390, 820));
+    await tester.pumpAndSettle();
+    final shapeSort = find.byKey(const Key('play-practice_shape_sort'));
+    await tester.ensureVisible(shapeSort);
+    await tester.tap(shapeSort);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('mood-skip')));
+    await h.settle(tester);
+    final piece = find.byTooltip('Select Circle');
+    final target = find.text('Circle');
+    await tester.ensureVisible(piece);
+    await tester.tap(piece);
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Back to activities'));
+    final finishRequests = h.http.requests.where(
+      (request) =>
+          request.method == 'PATCH' && request.path == '/activity-runs/run',
+    );
+    for (var i = 0; i < 50 && finishRequests.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await h.settle(tester);
+
+    expect(events, hasLength(2));
+    expect(events.first['payload'], {'round': 1, 'outcome': 'correct'});
+    expect(events.every((event) => event['activity_run_id'] == 'run'), isTrue);
+    expect(finishRequests, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'a reopened child merges accepted and pending trials on Continue',
     (tester) async {

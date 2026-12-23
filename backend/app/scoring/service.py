@@ -23,6 +23,7 @@ from app.scoring import (
     which_word,
 )
 from app.scoring.dimensions import SCORED_DIMENSIONS
+from app.week1.evidence import baseline_events, baseline_runs
 
 Extractor = Callable[[list[SignalEvent], uuid.UUID, bool], list[SkillScore]]
 BandAwareExtractor = Callable[[list[SignalEvent], uuid.UUID, bool, str | None], list[SkillScore]]
@@ -131,7 +132,15 @@ def recompute_scores(
 ) -> list[SkillScore]:
     band = child_age_band(db, child_id)
 
+    baseline_by_activity: dict[str, list[SignalEvent]] = {}
+    if is_baseline:
+        run_ids = [run.id for run in baseline_runs(db, child_id)]
+        for event in baseline_events(db, child_id, run_ids):
+            baseline_by_activity.setdefault(event.activity, []).append(event)
+
     def events_for(activity: str) -> list[SignalEvent]:
+        if is_baseline:
+            return baseline_by_activity.get(activity, [])
         return list(
             db.scalars(
                 select(SignalEvent).where(

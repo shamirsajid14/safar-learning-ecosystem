@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -39,7 +39,7 @@ def _tokens(db: Session, user: User) -> TokenOut:
 
 @router.post("/auth/otp/request", response_model=OtpRequestOut)
 def request_otp(body: PhoneIn, db: Session = Depends(get_db)) -> OtpRequestOut:
-    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(body.phone, 0))))
+    otp.lock_phone(db, body.phone)
     user = db.scalar(select(User).where(User.phone == body.phone).with_for_update())
     if user is not None and not user.is_active:
         # Keep the public acknowledgement indistinguishable from a normal request.
@@ -59,7 +59,7 @@ def request_otp(body: PhoneIn, db: Session = Depends(get_db)) -> OtpRequestOut:
 
 @router.post("/auth/otp/verify", response_model=TokenOut)
 def verify_otp(body: OtpVerifyIn, db: Session = Depends(get_db)) -> TokenOut:
-    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(body.phone, 0))))
+    otp.lock_phone(db, body.phone)
     lookup = select(User).where(User.phone == body.phone).with_for_update()
     user = db.scalar(lookup)
     if user is not None and not user.is_active:

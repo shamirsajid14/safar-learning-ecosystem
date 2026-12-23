@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'activity_clay.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
@@ -15,26 +16,41 @@ class ActivityPage extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.children,
+    this.art,
   });
 
   final String title;
   final IconData icon;
   final Color color;
   final List<Widget> children;
+  final ActivityArt? art;
 
   @override
   Widget build(BuildContext context) => ColorBlocksPage(
     title: title,
     languageSwitch: false,
     maxWidth: 580,
-    body: SafarPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SafarMark(icon, color),
-          const SizedBox(height: 16),
-          ...children,
-        ],
+    body: Builder(
+      builder: (context) => Theme(
+        data: clayControls(context),
+        child: ClayPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (art case final art? when !clayCalm(context))
+                ClayArtwork(art)
+              else
+                ClayEntrance(
+                  child: SafarMark(
+                    icon,
+                    clayCalm(context) ? SafarColors.sand : color,
+                  ),
+                ),
+              const SizedBox(height: 16),
+              ...children,
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -49,6 +65,7 @@ class ActivityPlayShell extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.instructions,
+    required this.art,
     required this.doneStatus,
     required this.ready,
     required this.paused,
@@ -66,12 +83,17 @@ class ActivityPlayShell extends StatelessWidget {
     this.finishButtonKey,
     this.showStopInPlay = true,
     this.showSavingSpinnerOnUnsaved = false,
+    this.practice,
+    this.playStatus,
+    this.resumeDetail,
+    this.resultArt,
   });
 
   final String title;
   final IconData icon;
   final Color color;
   final String instructions;
+  final ActivityArt art;
 
   /// `'completed'`, `'quit'`, or `null` while active.
   final String? doneStatus;
@@ -91,11 +113,22 @@ class ActivityPlayShell extends StatelessWidget {
   final Key? finishButtonKey;
   final bool showStopInPlay;
   final bool showSavingSpinnerOnUnsaved;
+  final Widget? practice;
+  final Widget? playStatus;
+  final String? resumeDetail;
+  final Widget? resultArt;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final done = doneStatus != null;
+    final stageTint = switch (art) {
+      ActivityArt.stars => const Color(0xFFDCE6FF),
+      ActivityArt.pond => const Color(0xFFD0EFEA),
+      ActivityArt.words => const Color(0xFFEEE0FF),
+      ActivityArt.pattern => const Color(0xFFFFEDD5),
+      ActivityArt.speech => SafarColors.ivory,
+    };
     final showCard =
         done ||
         (hasUnsavedError && (!saving || showSavingSpinnerOnUnsaved)) ||
@@ -120,9 +153,20 @@ class ActivityPlayShell extends StatelessWidget {
               },
               icon: done ? Icons.check_rounded : icon,
               color: color,
+              art: !done && !hasProgress && !paused && !hasUnsavedError
+                  ? art
+                  : null,
               children: [
                 if (done) ...[
-                  Text(l10n.starsEffort, textAlign: TextAlign.center),
+                  if (resultArt case final art?) art,
+                  _OfflinePlayBanner(l10n: l10n, showPending: true),
+                  ClayEntrance(
+                    child: Text(
+                      l10n.starsEffort,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   BigButton(
                     key: finishButtonKey,
@@ -142,9 +186,18 @@ class ActivityPlayShell extends StatelessWidget {
                     BigButton(label: l10n.tryAgain, onPressed: onRetrySave),
                   ],
                 ] else ...[
-                  if (paused)
+                  if (paused) ...[
                     Text(l10n.gamePaused, textAlign: TextAlign.center),
+                    if (playStatus case final status?) status,
+                    _OfflinePlayBanner(l10n: l10n, showPending: true),
+                  ],
+                  if (resumeDetail case final detail?)
+                    Text(detail, textAlign: TextAlign.center),
                   Text(instructions, textAlign: TextAlign.center),
+                  if (!paused && !hasProgress && practice != null) ...[
+                    const SizedBox(height: 8),
+                    practice!,
+                  ],
                   const SizedBox(height: 16),
                   BigButton(
                     key: startButtonKey,
@@ -163,9 +216,20 @@ class ActivityPlayShell extends StatelessWidget {
               ],
             )
           : Theme(
-              data: SafarTheme.trial,
+              data: clayControls(context),
               child: Scaffold(
+                backgroundColor: clayCalm(context)
+                    ? SafarColors.paper
+                    : SafarColors.ivory,
                 appBar: AppBar(
+                  backgroundColor: clayCalm(context)
+                      ? SafarColors.sand
+                      : Color.lerp(
+                          SafarColors.ivory,
+                          SafarColors.lavender,
+                          .65,
+                        ),
+                  foregroundColor: SafarColors.navy,
                   title: Text(
                     title,
                     maxLines: 1,
@@ -174,7 +238,7 @@ class ActivityPlayShell extends StatelessWidget {
                   automaticallyImplyLeading: false,
                   actions: [
                     if (onPause != null)
-                      IconButton(
+                      IconButton.filledTonal(
                         key: const Key('activity-pause'),
                         tooltip: l10n.gamePause,
                         onPressed: saving ? null : onPause,
@@ -183,19 +247,40 @@ class ActivityPlayShell extends StatelessWidget {
                     const SizedBox(width: 4),
                   ],
                 ),
-                body: PageBody(
-                  children: [
-                    _OfflinePlayBanner(l10n: l10n),
-                    playBody,
-                    if (showStopInPlay) ...[
-                      const SizedBox(height: 24),
-                      OutlinedButton(
-                        key: stopButtonKey,
-                        onPressed: saving ? null : onQuit,
-                        child: Text(l10n.starsStop),
+                body: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: clayCalm(context)
+                        ? null
+                        : LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [stageTint, SafarColors.ivory],
+                          ),
+                  ),
+                  child: PageBody(
+                    activityLayout: true,
+                    maxWidth: 720,
+                    children: [
+                      if (playStatus case final status?) ...[
+                        status,
+                        const SizedBox(height: 10),
+                      ],
+                      ClayPanel(
+                        padding: 0,
+                        tint: stageTint,
+                        child: Theme(data: SafarTheme.trial, child: playBody),
                       ),
+                      _OfflinePlayBanner(l10n: l10n),
+                      if (showStopInPlay) ...[
+                        const SizedBox(height: 24),
+                        OutlinedButton(
+                          key: stopButtonKey,
+                          onPressed: saving ? null : onQuit,
+                          child: Text(l10n.starsStop),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -204,9 +289,10 @@ class ActivityPlayShell extends StatelessWidget {
 }
 
 class _OfflinePlayBanner extends StatelessWidget {
-  const _OfflinePlayBanner({required this.l10n});
+  const _OfflinePlayBanner({required this.l10n, this.showPending = false});
 
   final AppLocalizations l10n;
+  final bool showPending;
 
   @override
   Widget build(BuildContext context) {
@@ -220,12 +306,16 @@ class _OfflinePlayBanner extends StatelessWidget {
             (queue.lastSync != null &&
                 !queue.lastSync!.ok &&
                 queue.lastSync!.error == ApiErrorKind.network);
-        if (!offline) return const SizedBox.shrink();
+        if (!offline && (!showPending || queue.pendingCount == 0)) {
+          return const SizedBox.shrink();
+        }
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(top: 12),
           child: SafarNotice(
             queue.pendingCount > 0
-                ? '${l10n.syncStateFailed} · ${l10n.todaySaved} (${l10n.syncPendingCount(queue.pendingCount)})'
+                ? offline
+                      ? l10n.syncPending
+                      : l10n.syncPendingCount(queue.pendingCount)
                 : l10n.errorNoConnection,
             key: const Key('activity-offline-banner'),
           ),

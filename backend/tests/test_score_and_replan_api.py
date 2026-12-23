@@ -1,12 +1,77 @@
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from app.config import settings
 from app.db import SessionLocal
 from app.main import app
+from app.models import AccessLog, Plan, SkillScore
+from tests.fixtures.auth import world
 from tests.fixtures.stars_not_clouds_events import make_tap
 
 client = TestClient(app)
+
+
+@pytest.mark.auth
+@pytest.mark.parametrize(
+    ("role", "environment", "baseline", "expected"),
+    [
+        ("admin", "production", False, 200),
+        ("admin", "development", True, 200),
+        ("admin", "production", True, 403),
+        ("admin", "staging", True, 403),
+        ("therapist", "production", False, 403),
+        ("parent_a", "development", True, 403),
+    ],
+)
+def test_manual_score_access(
+    monkeypatch: pytest.MonkeyPatch, role: str, environment: str, baseline: bool, expected: int
+) -> None:
+    with world(client) as w:
+        child_id = w.children["child_a"]
+        path = f"/children/{child_id}/score"
+        monkeypatch.setattr(settings, "env", environment)
+        response = client.post(path, headers=w.h(role), params={"is_baseline": baseline})
+        assert response.status_code == expected
+        with SessionLocal() as db:
+            entry = db.scalars(
+                select(AccessLog).where(AccessLog.child_id == child_id, AccessLog.path == path)
+            ).one()
+            assert entry.user_id == w.users[role]
+            assert entry.method == "POST"
+            assert entry.access == "clinical"
+            assert entry.granted == (expected == 200)
+
+
+@pytest.mark.auth
+def test_refused_reset_preserves_baseline_and_active_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    with world(client) as w:
+        child_id = w.children["child_a"]
+        path = f"/children/{child_id}/score"
+        monkeypatch.setattr(settings, "env", "production")
+        with SessionLocal() as db:
+            original_id = uuid.uuid4()
+            db.add(
+                SkillScore(
+                    id=original_id,
+                    child_id=child_id,
+                    dimension="impulse_control",
+                    score=72,
+                    confidence=0.8,
+                    is_baseline=True,
+                )
+            )
+            db.commit()
+        plan_id = client.post(path, headers=w.h("admin")).json()["plan"]["id"]
+        refused = client.post(path, headers=w.h("admin"), params={"is_baseline": True})
+        assert refused.status_code == 403
+        with SessionLocal() as db:
+            score = db.scalars(select(SkillScore).where(SkillScore.child_id == child_id)).one()
+            assert score.id == original_id and score.is_baseline and score.score == 72
+            plan = db.scalars(select(Plan).where(Plan.child_id == child_id)).one()
+            assert str(plan.id) == plan_id and plan.status == "active"
 
 
 def test_score_with_no_events_returns_fallback_plan(child_id: uuid.UUID) -> None:

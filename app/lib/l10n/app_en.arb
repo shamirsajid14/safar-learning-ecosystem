@@ -1,4 +1,34 @@
 {
+  "adminUnlock": "Unlock guardian sign-in",
+  "adminUnlockHelp": "Confirm the guardian’s identity and phone number first. This action is logged. Old codes will stop working and the guardian must request a new code.",
+  "adminUnlockConfirm": "Confirm unlock",
+  "adminUnlockDone": "Sign-in unlocked. Ask the guardian to request a new code.",
+  "adminUnlockUnavailable": "No eligible guardian lockout found for this number.",
+  "practiceGuideMangoHarvest": "Tap ripe mangoes and let the leaves pass.",
+  "practiceGuideMemoryMatch": "Turn over two cards at a time to find matching pictures.",
+  "practiceGuideShapeSort": "Match each shape to its container. Drag it or tap both.",
+  "practiceGuideFireflyRescue": "Watch the lantern, then tap fireflies that glow the same colour.",
+  "practiceGuideRiverRangers": "Help the turtle cross the river by hopping onto nearby platforms.",
+  "practiceGuideLittleRailwayMaster": "Switch the tracks to guide each train home.",
+  "practiceGuideJungleExpedition": "Draw a path through the jungle to reach the treasure.",
+  "practiceGuidePenguinPicnic": "Move the basket to catch the matching fish.",
+  "practiceGuideGardenGuardian": "Water plants when they need it.",
+  "practiceGuidePotionPanic": "Look at the recipe, then pick its ingredients in order.",
+  "practiceStartRound": "Start round",
+  "practiceBack": "Back to activities",
+  "practiceGamesHeading": "Practice games",
+  "practiceReplayRound": "Start a new round. Your earlier responses stay saved.",
+  "practiceSaveRetry": "Couldn’t save your responses. Try going back again.",
+  "practiceMangoHarvest": "Mango Harvest",
+  "practiceMemoryMatch": "Memory Match",
+  "practiceShapeSort": "Shape Sort",
+  "practiceFireflyRescue": "Firefly Rescue",
+  "practiceRiverRangers": "River Rangers",
+  "practiceLittleRailwayMaster": "Little Railway Master",
+  "practiceJungleExpedition": "Jungle Expedition",
+  "practicePenguinPicnic": "Penguin Picnic",
+  "practiceGardenGuardian": "Garden Guardian",
+  "practicePotionPanic": "Potion Panic",
   "adminWelcome": "Welcome, {name}",
   "@adminWelcome": {
     "placeholders": {
@@ -1394,5 +1424,117 @@
   "speechRate": "Rate recording",
   "speechRatingWhole": "Whole line heard",
   "speechRatingPart": "Part of the line heard",
-  "speechRatingUnable": "Unable to rate"
+  "speechRatingUnable": "Unable to rate",
+  "week1ResultsTitle": "Week 1 results",
+  "week1ResultsUnavailable": "Activity results could not load.",
+  "week1ResultsPartial": "Week 1 is complete. Some evidence is missing from these results.",
+  "week1ResultsActivities": "See activity evidence",
+  "week1SkillAttention": "Sustained attention",
+  "week1SkillInhibition": "Pausing before responding",
+  "week1SkillMemory": "Working memory",
+  "week1SkillListening": "Listening comprehension",
+  "week1SkillReading": "Reading comprehension",
+  "week1SkillPerception": "Hearing sound differences",
+  "week1SkillEmotion": "Recognizing emotions",
+  "week1SkillSocial": "Solving social situations",
+  "week1SkillConfidence": "Confidence during play",
+  "week1ResultScore": "{score} out of 100 · Evidence items used: {count}",
+  "week1ResultMissingEvents": "Evidence items not received: {count}",
+  "week1ResultNoScore": "No score available",
+  "week1ResultSkipped": "Skipped",
+  "week1ResultStopped": "Stopped early",
+  "week1ResultComfort": "Comfort check complete",
+  "week1ResultRecordings": "Recordings saved: {count}. No speech score.",
+  "week1ResultNoPermission": "Recording permission was off.",
+  "week1ResultNoRecording": "No recording saved.",
+  "week1ResultReadingGate": "Reading check done. Passage comprehension was left unscored.",
+  "week1ResultUnscored": "This activity is not scored yet.",
+  "week1ResultResponses": "Responses saved: {count}",
+  "week1ResultEvidenceSaved": "Activity evidence saved.",
+  "week1EnglishAudio": "The spoken words in this activity are in English.",
+  "@week1ResultScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@week1ResultMissingEvents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@week1ResultRecordings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@week1ResultResponses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "week1ResultsWaitingForSync": "A Day 7 activity is saved on this device. Results will be ready after Day 7 finishes syncing.",
+  "week1ResultsEnglishContext": "Some listening activities used English recordings. Interpret their results in the context of how familiar the child is with English.",
+  "week1ResultEnglishPrompts": "Spoken prompts were in English.",
+  "week1ResultNoRun": "No finished activity was recorded for this day.",
+  "week1ResultInsufficient": "Too little usable evidence was saved for a result.",
+  "week1ComfortIntro": "Choose settings that feel comfortable. You can change them again later.",
+  "week1SkipPicture": "Skip this picture",
+  "week1ElapsedTime": "Elapsed time {time}",
+  "week1RoundProgress": "{done} of {total} finished",
+  "week1PracticeExample": "Try a quick example",
+  "week1PracticeTryAgain": "Try another choice.",
+  "week1PracticeDone": "Example complete. Start whenever you are ready.",
+  "week1StarsExample": "Tap the star here. During the game, let the clouds pass.",
+  "week1PondExample": "Tap the fish here. During the game, let the leaves pass.",
+  "week1CopyExample": "In this example, tap the circle, then the star. In the game, watch the blocks first.",
+  "week1PracticeCircle": "Circle",
+  "week1PracticeSquare": "Square",
+  "week1ResumeStep": "Continue at step {step}.",
+  "week1ResumePicture": "Continue from picture {picture}.",
+  "week1ListeningPlaying": "Audio is playing.",
+  "week1ListeningReady": "Ready for your answer.",
+  "week1ListeningStart": "Listen before answering.",
+  "week1ChoiceSaved": "Choice saved.",
+  "@week1ElapsedTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@week1RoundProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@week1ResumeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "@week1ResumePicture": {
+    "placeholders": {
+      "picture": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -9,7 +9,9 @@ import '../api/models.dart';
 import '../events/event_queue.dart';
 import '../events/queued_event.dart';
 import '../l10n/gen/app_localizations.dart';
+import 'activity_clay.dart';
 import 'activity_page.dart';
+import 'activity_play_details.dart';
 import 'safar_theme.dart';
 
 const starsNotClouds = 'stars_not_clouds';
@@ -57,6 +59,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
   late final List<String> _trials;
   final _answered = <int>{};
   final _clock = Stopwatch();
+  final _roundClock = Stopwatch();
   Timer? _timer;
   int _index = 0;
   bool _ready = true;
@@ -111,6 +114,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground) _roundClock.stop();
     if (!_foreground && !_done) {
       _pause(fromLifecycle: true);
     }
@@ -118,6 +122,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
 
   void _pause({bool fromLifecycle = false}) {
     if (_done || _saving) return;
+    _roundClock.stop();
     _timer?.cancel();
     _clock.stop();
     setState(() {
@@ -129,8 +134,10 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
 
   void _showTrial() {
     if (!_foreground || _done) return;
+    _roundClock.start();
     setState(() {
       _ready = false;
+      _paused = false;
       _showing = true;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -177,6 +184,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
 
   void _quit() {
     if (_saving || _unsaved != null || _done) return;
+    _roundClock.stop();
     _timer?.cancel();
     _clock.stop();
     _save(
@@ -195,6 +203,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
     try {
       await widget.queue.enqueue(event);
     } on Exception {
+      _roundClock.stop();
       if (mounted) setState(() => _saving = false);
       return;
     }
@@ -209,6 +218,11 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
       _saving = false;
       _unsaved = null;
       _done = _quitRequested || _index == _trials.length;
+      if (_done) _roundClock.stop();
+      if (!_foreground && !_done) {
+        _ready = true;
+        _paused = true;
+      }
     });
     if (!_done && _foreground && !_ready) {
       _timer = Timer(_gapDuration, _showTrial);
@@ -220,6 +234,7 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _clock.stop();
+    _roundClock.stop();
     super.dispose();
   }
 
@@ -244,7 +259,20 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
         title: l10n.starsTitle,
         icon: Icons.star_rounded,
         color: SafarColors.peach,
+        art: ActivityArt.stars,
         instructions: l10n.starsInstructions,
+        practice: ActivityPracticeExample(
+          instructions: l10n.week1StarsExample,
+          icons: const [Icons.star_rounded, Icons.cloud],
+          labels: [l10n.starsStar, l10n.starsCloud],
+          answerOrder: const [0],
+        ),
+        playStatus: ActivityRoundStatus(
+          elapsed: _roundClock,
+          running: _roundClock.isRunning,
+          completed: _answered.length,
+          total: _trials.length,
+        ),
         doneStatus: !_done ? null : (_quitRequested ? 'quit' : 'completed'),
         ready: _ready,
         paused: _paused,
@@ -267,13 +295,25 @@ class _StarsNotCloudsScreenState extends State<StarsNotCloudsScreen>
             child: _showing
                 ? FilledButton.tonal(
                     key: const Key('stars-target'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: clayCalm(context)
+                          ? SafarColors.sand
+                          : const Color(0xFFFFFBF2),
+                      foregroundColor: SafarColors.navy,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                    ),
                     onPressed: () => _respond(true),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        ClayTrialIcon(
                           isStar ? Icons.star_rounded : Icons.cloud,
                           size: 70,
+                          tint: isStar
+                              ? const Color(0xFFDB8B08)
+                              : const Color(0xFF7762A8),
                         ),
                         Semantics(liveRegion: true, child: Text(target)),
                       ],

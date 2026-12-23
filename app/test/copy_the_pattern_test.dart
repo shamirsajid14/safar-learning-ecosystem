@@ -120,15 +120,27 @@ void main() {
       await tester.pumpAndSettle();
 
       // Start trial 0, wait for 2-block pattern demo to finish.
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      final start = find.byKey(const Key('copy-pattern-start'));
+      await tester.ensureVisible(start);
+      await tester.pumpAndSettle();
+      await tester.tap(start.hitTestable());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
+      final firstTile = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byKey(const Key('pattern-block-0')),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect((firstTile.decoration! as BoxDecoration).boxShadow, isNotEmpty);
 
       // Pause and resume cleanly before tapping.
       await tester.tap(find.byKey(const Key('activity-pause')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('copy-pattern-start')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      await tester.ensureVisible(start);
+      await tester.pumpAndSettle();
+      await tester.tap(start.hitTestable());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
@@ -351,7 +363,10 @@ void main() {
 
       // Start and complete trial 0, while offline so it stays queued locally.
       online = false;
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      final start = find.byKey(const Key('copy-pattern-start'));
+      await tester.ensureVisible(start);
+      await tester.pumpAndSettle();
+      await tester.tap(start.hitTestable());
       await tester.pumpAndSettle();
       for (final block in trials[0].sequence) {
         await tester.tap(find.byKey(Key('pattern-block-$block')));
@@ -384,7 +399,9 @@ void main() {
       // Resume Copy the Pattern offline — skips answered trial 0 and plays trial 1.
       await tester.tap(find.byKey(const Key('offline-resume-play')));
       await reopened.settle(tester);
-      await tester.tap(find.byKey(const Key('copy-pattern-start')));
+      await tester.ensureVisible(start);
+      await tester.pumpAndSettle();
+      await tester.tap(start.hitTestable());
       await tester.pumpAndSettle();
       for (final block in trials[1].sequence) {
         await tester.tap(find.byKey(Key('pattern-block-$block')));
@@ -489,6 +506,13 @@ void main() {
         await tester.tap(start);
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.byKey(const Key('pattern-block-0')), findsOneWidget);
+        final tile = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(const Key('pattern-block-0')),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        expect((tile.decoration! as BoxDecoration).boxShadow, isNull);
         expect(
           Directionality.of(
             tester.element(find.byKey(const Key('pattern-block-0'))),

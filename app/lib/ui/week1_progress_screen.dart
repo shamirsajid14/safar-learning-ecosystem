@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../api/dashboard_models.dart';
 import '../api/models.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../play_start_store.dart';
 import '../services.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
@@ -25,6 +26,8 @@ class _ProgressOverview {
     this.scheduleUnavailable = false,
     this.plan,
     this.planUnavailable = false,
+    this.results,
+    this.day7WaitingForSync = false,
   });
 
   final Week1Progress progress;
@@ -32,6 +35,8 @@ class _ProgressOverview {
   final bool scheduleUnavailable;
   final PracticePlan? plan;
   final bool planUnavailable;
+  final Week1Results? results;
+  final bool day7WaitingForSync;
 }
 
 class Week1ProgressScreen extends StatefulWidget {
@@ -48,11 +53,26 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
   Future<List<RecentActivity>>? _recent;
 
   Future<_ProgressOverview> _load() async {
-    final api = ServicesScope.of(context).api;
+    final services = ServicesScope.of(context);
+    final api = services.api;
     final progress = await api.week1Progress(widget.child.id);
     final week1Complete =
         progress.totalDays > 0 &&
         progress.completedDayIndices.length >= progress.totalDays;
+
+    var day7WaitingForSync = false;
+    if (!week1Complete && _nextIncompleteDay(progress) == progress.totalDays) {
+      final store = PlayStartStore(services.onboardingStore, widget.child.id);
+      final pending = await store.pendingFinish();
+      final active = pending?.$1.dayIndex == null
+          ? await store.activeRun()
+          : null;
+      if (pending case (final run, _)) {
+        final day =
+            run.dayIndex ?? (active?.runId == run.id ? active?.dayIndex : null);
+        day7WaitingForSync = day == progress.totalDays;
+      }
+    }
 
     TodaySchedule? schedule;
     var scheduleUnavailable = false;
@@ -76,12 +96,23 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
       }
     }
 
+    Week1Results? results;
+    if (week1Complete) {
+      try {
+        results = await api.week1Results(widget.child.id);
+      } on ApiException {
+        // Keep progress and the plan visible if the breakdown is unavailable.
+      }
+    }
+
     return _ProgressOverview(
       progress: progress,
       schedule: schedule,
       scheduleUnavailable: scheduleUnavailable,
       plan: plan,
       planUnavailable: planUnavailable,
+      results: results,
+      day7WaitingForSync: day7WaitingForSync,
     );
   }
 
@@ -225,6 +256,16 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              if (week1Complete) ...[
+                _resultsCard(context, l10n, data.results),
+                const SizedBox(height: 12),
+              ] else if (data.day7WaitingForSync) ...[
+                SafarNotice(
+                  l10n.week1ResultsWaitingForSync,
+                  key: const Key('week1-results-waiting-sync'),
+                ),
+                const SizedBox(height: 12),
+              ],
               _recentCard(context),
               if (isRecheck) ...[
                 const SizedBox(height: 12),
@@ -296,6 +337,108 @@ class _Week1ProgressScreenState extends State<Week1ProgressScreen> {
       ),
     );
   }
+
+  Widget _resultsCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    Week1Results? results,
+  ) {
+    final scoreByDimension = {
+      for (final skill in results?.skills ?? const <Week1SkillResult>[])
+        skill.dimension: skill,
+    };
+    final labels = {
+      'sustained_attention': l10n.week1SkillAttention,
+      'impulse_control': l10n.week1SkillInhibition,
+      'working_memory': l10n.week1SkillMemory,
+      'auditory_comprehension': l10n.week1SkillListening,
+      'reading_comprehension': l10n.week1SkillReading,
+      'speech_perception': l10n.week1SkillPerception,
+      'emotion_recognition': l10n.week1SkillEmotion,
+      'social_problem_solving': l10n.week1SkillSocial,
+      'self_confidence': l10n.week1SkillConfidence,
+    };
+    return SafarPanel(
+      key: const Key('week1-results-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.week1ResultsTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          if (results == null) ...[
+            Text(l10n.week1ResultsUnavailable),
+            TextButton(onPressed: _reload, child: Text(l10n.tryAgain)),
+          ] else ...[
+            if (results.activities.any(
+              (row) => row.rejectedEvents > 0 || row.status == 'missing',
+            ))
+              SafarNotice(l10n.week1ResultsPartial),
+            if (results.activities.any(
+              (row) => row.promptLocale == 'en' && row.responses > 0,
+            ))
+              SafarNotice(l10n.week1ResultsEnglishContext),
+            for (final label in labels.entries)
+              ListTile(
+                dense: true,
+                title: Text(label.value),
+                subtitle: Text(switch (scoreByDimension[label.key]) {
+                  final score? => l10n.week1ResultScore(
+                    score.score.round(),
+                    score.evidenceCount,
+                  ),
+                  null => l10n.week1ResultNoScore,
+                }),
+              ),
+            ExpansionTile(
+              title: Text(l10n.week1ResultsActivities),
+              children: [
+                for (final row in results.activities)
+                  ListTile(
+                    dense: true,
+                    title: Text(activityLabel(l10n, row.activity)),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.week1Day(row.day)),
+                        Text(_resultStatus(l10n, row)),
+                        if (row.promptLocale == 'en')
+                          Text(l10n.week1ResultEnglishPrompts),
+                        if (row.rejectedEvents > 0)
+                          Text(
+                            l10n.week1ResultMissingEvents(row.rejectedEvents),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _resultStatus(AppLocalizations l10n, Week1ActivityResult row) =>
+      switch (row.status) {
+        'skipped' => l10n.week1ResultSkipped,
+        'stopped' => l10n.week1ResultStopped,
+        'comfort' => l10n.week1ResultComfort,
+        'recorded' => l10n.week1ResultRecordings(row.recordings),
+        'recording_declined' => l10n.week1ResultNoPermission,
+        'no_recording' => l10n.week1ResultNoRecording,
+        'reading_gate' => l10n.week1ResultReadingGate,
+        'unscored' => l10n.week1ResultUnscored,
+        'missing' => l10n.week1ResultNoRun,
+        'insufficient' => l10n.week1ResultInsufficient,
+        'responses_saved' =>
+          row.responses > 0
+              ? l10n.week1ResultResponses(row.responses)
+              : l10n.week1ResultEvidenceSaved,
+        _ => l10n.week1ResultNoScore,
+      };
 
   Widget _recentCard(BuildContext context) {
     final l10n = AppLocalizations.of(context);

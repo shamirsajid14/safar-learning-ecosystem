@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:safar_game_lab/safar_game_lab.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
@@ -70,8 +71,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_pendingRun == null) {
       final finish = await _starts.pendingFinish();
       if (finish != null) {
-        _pendingRun = finish.$1;
-        _pendingEvent = finish.$2;
+        final (run, event) = finish;
+        final active = _activeRun;
+        _pendingRun = (
+          id: run.id,
+          status: run.status,
+          activity: run.activity,
+          assignmentId: run.assignmentId,
+          dayIndex:
+              run.dayIndex ??
+              (active?.runId == run.id ? active?.dayIndex : null),
+        );
+        _pendingEvent = event;
         if (mounted) _scheduleRetry();
       }
     }
@@ -183,9 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
               body['session_id'] == resume.sessionId &&
               body['activity_run_id'] == resume.runId &&
               body['activity'] == activity &&
-              body['activity_version'] == resume.version &&
-              (body['event_type'] == 'response' ||
-                  body['event_type'] == 'quit')) {
+              body['activity_version'] == resume.version) {
             savedEventIds.add(event.eventId);
           }
         }
@@ -284,15 +293,14 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
       if (!mounted || status == null) return;
-      await _starts.clearActiveRun();
-      _activeRun = null;
       final finish = (
         id: run,
         status: status,
         activity: activity,
         assignmentId: assignmentId,
+        dayIndex: activeDayIndex,
       );
-      setState(() => _pendingRun = finish);
+      await _stageFinish(finish);
     } on Exception catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -354,9 +362,7 @@ class _HomeScreenState extends State<HomeScreen> {
               event.body['session_id'] == active.sessionId &&
               event.body['activity_run_id'] == active.runId &&
               event.body['activity'] == active.activity &&
-              event.body['activity_version'] == active.version &&
-              (event.body['event_type'] == 'response' ||
-                  event.body['event_type'] == 'quit'))
+              event.body['activity_version'] == active.version)
             event.eventId,
       };
       if (active.assignmentId != null) {
@@ -390,15 +396,14 @@ class _HomeScreenState extends State<HomeScreen> {
         manifest: manifest,
       );
       if (!mounted || status == null) return;
-      await _starts.clearActiveRun();
-      _activeRun = null;
       final finish = (
         id: active.runId,
         status: status,
         activity: active.activity,
         assignmentId: active.assignmentId,
+        dayIndex: active.dayIndex,
       );
-      setState(() => _pendingRun = finish);
+      await _stageFinish(finish);
     } on Exception catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -413,6 +418,25 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _runStart = null;
       _error = null;
+    });
+  }
+
+  Future<void> _stageFinish(RunFinish finish) async {
+    if (PracticeGame.forActivity(finish.activity) != null &&
+        finish.status != 'completed') {
+      _pendingEvent = QueuedEvent.create(
+        childId: widget.child.id,
+        sessionId: _sessionId!,
+        activityRunId: finish.id,
+        activity: finish.activity,
+        eventType: finish.status == 'skipped' ? 'skip' : 'quit',
+      );
+    }
+    await _starts.saveFinish(finish, _pendingEvent);
+    if (!mounted) return;
+    setState(() {
+      _pendingRun = finish;
+      _activeRun = null;
     });
   }
 
@@ -477,25 +501,35 @@ class _HomeScreenState extends State<HomeScreen> {
         final outcome = await queue.syncNow();
         if (!outcome.ok || !mounted) return;
         try {
-          await _services.api.endRun(run.id, run.status);
+          final rejected = run.dayIndex != null
+              ? await queue.parkedCountForRun(run.id)
+              : 0;
+          await _services.api.endRun(
+            run.id,
+            run.status,
+            week1RejectedEvents: rejected,
+          );
         } on ApiException catch (e) {
           if (e.statusCode != 409 &&
               !(run.assignmentId != null && e.statusCode == 403))
             rethrow;
           // Run already reached a different terminal status on the server.
-          await _starts.clearFinish();
           await _starts.clearActiveRun();
+          await _starts.clearFinish();
           if (!mounted) return;
           _activeRun = null;
           _pendingRun = null;
           _reload();
           return;
         }
-        await _starts.clearFinish();
         await _starts.clearActiveRun();
+        await _starts.clearFinish();
         if (!mounted) return;
         _activeRun = null;
-        if (run.assignmentId == null) _done.add(run.activity);
+        if (run.assignmentId == null &&
+            PracticeGame.forActivity(run.activity) == null) {
+          _done.add(run.activity);
+        }
         _pendingRun = null;
         if (run.assignmentId != null ||
             _scheduleIdentity?.$1 == 'recheck' ||
@@ -611,9 +645,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        l10n.offlineResumeBody(
-                          activityLabel(l10n, active.activity),
-                        ),
+                        _activePracticeGame != null
+                            ? l10n.practiceReplayRound
+                            : l10n.offlineResumeBody(
+                                activityLabel(l10n, active.activity),
+                              ),
                       ),
                       const SizedBox(height: 12),
                       FilledButton(
@@ -740,6 +776,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               if (_sessionId != null &&
+                  _activePracticeGame == null &&
                   _runStart == null &&
                   !_hasPending &&
                   (snapshot.data?.resumableRun == null ||
@@ -925,6 +962,12 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   List<Widget> _activities(AppLocalizations l10n, TodaySchedule schedule) {
+    final activePractice = _activePracticeGame;
+    final showPractice =
+        activePractice == null &&
+        _isGuardian &&
+        schedule.phase == 'plan' &&
+        _services.queue != null;
     final resumable = schedule.resumableRun?.activity;
     final pinned =
         resumable != null && !_done.contains(resumable) && _playable(resumable)
@@ -947,9 +990,15 @@ class _HomeScreenState extends State<HomeScreen> {
             )
             .firstOrNull;
     return [
+      if (activePractice != null)
+        ..._practiceGames(l10n, schedule, active: activePractice),
       if (pinned != null) _activity(l10n, schedule, pinned, next: true),
       ..._assignedPractice(l10n, schedule),
-      if (pinned == null && schedule.activities.isEmpty && reoffers.isEmpty)
+      if (pinned == null &&
+          schedule.activities.isEmpty &&
+          reoffers.isEmpty &&
+          activePractice == null &&
+          !showPractice)
         _notice(l10n.todayNoActivities),
       for (final activity in schedule.activities)
         if (activity != pinned)
@@ -963,7 +1012,124 @@ class _HomeScreenState extends State<HomeScreen> {
         for (final activity in reoffers)
           _activity(l10n, schedule, activity, next: activity == firstAvailable),
       ],
+      if (showPractice) ..._practiceGames(l10n, schedule),
     ];
+  }
+
+  PracticeGame? get _activePracticeGame =>
+      PracticeGame.forActivity(_activeRun?.activity);
+
+  List<Widget> _practiceGames(
+    AppLocalizations l10n,
+    TodaySchedule schedule, {
+    PracticeGame? active,
+  }) {
+    final enabled = !_busy && !_hasPending && _runStart == null;
+    if (active != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _practiceBanner(
+            l10n,
+            active,
+            onPlay: enabled ? _resumeSavedOffline : null,
+            resume: true,
+          ),
+        ),
+      ];
+    }
+    return [
+      const SizedBox(height: 8),
+      Semantics(header: true, child: _dayLabel(l10n.practiceGamesHeading)),
+      const SizedBox(height: 12),
+      LayoutBuilder(
+        key: const Key('practice-games'),
+        builder: (context, constraints) {
+          const gap = 12.0;
+          final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
+          final width = constraints.maxWidth;
+          final cardWidth = width >= 680 && !largeText
+              ? (width - gap) / 2
+              : width;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final game in PracticeGame.values)
+                SizedBox(
+                  width: cardWidth,
+                  child: _practiceBanner(
+                    l10n,
+                    game,
+                    onPlay: enabled && _activeRun == null
+                        ? () => _startActivity(
+                            schedule,
+                            game.activity,
+                            skip: false,
+                          )
+                        : null,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      const SizedBox(height: 12),
+    ];
+  }
+
+  Widget _practiceBanner(
+    AppLocalizations l10n,
+    PracticeGame game, {
+    required VoidCallback? onPlay,
+    bool resume = false,
+  }) {
+    final (color, icon) = switch (game) {
+      PracticeGame.mangoHarvest => (
+        SafarColors.peach,
+        Icons.shopping_basket_rounded,
+      ),
+      PracticeGame.memoryMatch => (SafarColors.lavender, Icons.style_rounded),
+      PracticeGame.shapeSort => (SafarColors.mint, Icons.category_rounded),
+      PracticeGame.fireflyRescue => (
+        SafarColors.lavender,
+        Icons.auto_awesome_rounded,
+      ),
+      PracticeGame.riverRangers => (SafarColors.mint, Icons.water_rounded),
+      PracticeGame.littleRailwayMaster => (
+        SafarColors.peach,
+        Icons.train_rounded,
+      ),
+      PracticeGame.jungleExpedition => (SafarColors.mint, Icons.park_rounded),
+      PracticeGame.penguinPicnic => (SafarColors.peach, Icons.ac_unit_rounded),
+      PracticeGame.gardenGuardian => (
+        SafarColors.mint,
+        Icons.local_florist_rounded,
+      ),
+      PracticeGame.potionPanic => (SafarColors.lavender, Icons.science_rounded),
+    };
+    return _ActivityBlock(
+      key: ValueKey('activity-${game.activity}'),
+      color: color,
+      icon: icon,
+      title: activityLabel(l10n, game.activity),
+      status: resume ? l10n.practiceReplayRound : null,
+      done: false,
+      compact: true,
+      actions: [
+        FilledButton(
+          key: resume
+              ? const Key('practice-resume')
+              : Key('play-${game.activity}'),
+          style: FilledButton.styleFrom(
+            backgroundColor: SafarColors.ivory,
+            foregroundColor: SafarColors.navy,
+          ),
+          onPressed: onPlay,
+          child: Text(resume ? l10n.todayContinueActivity : l10n.todayPlay),
+        ),
+      ],
+    );
   }
 
   bool _playable(String activity) =>
@@ -974,7 +1140,11 @@ class _HomeScreenState extends State<HomeScreen> {
     TodaySchedule schedule,
   ) {
     if (schedule.assignments.isEmpty) return const [];
-    final enabled = !_busy && !_hasPending && _runStart == null;
+    final enabled =
+        !_busy &&
+        !_hasPending &&
+        _runStart == null &&
+        _activePracticeGame == null;
     return [
       Semantics(header: true, child: _dayLabel(l10n.dashboardAssignments)),
       const SizedBox(height: 8),
@@ -1029,13 +1199,23 @@ class _HomeScreenState extends State<HomeScreen> {
     final done = _done.contains(activity);
     final canResume = schedule.resumableRun?.activity == activity;
     final playable = _playable(activity);
-    final enabled = !_busy && !_hasPending && _runStart == null;
+    final enabled =
+        !_busy &&
+        !_hasPending &&
+        _runStart == null &&
+        _activePracticeGame == null;
     final (color, icon) = switch (activity) {
       'sensory_setup' => (SafarColors.mint, Icons.settings_rounded),
       starsNotClouds => (SafarColors.peach, Icons.star_rounded),
       whichWord => (SafarColors.lavender, Icons.menu_book_rounded),
       watchThePond => (SafarColors.mint, Icons.water_rounded),
       'copy_the_pattern' => (SafarColors.peach, Icons.category_rounded),
+      'how_does_she_feel' => (SafarColors.mint, Icons.face_rounded),
+      'follow_instructions' => (SafarColors.lavender, Icons.hearing_rounded),
+      'oops_try_again' => (SafarColors.peach, Icons.stacked_bar_chart_rounded),
+      'level_choice' => (SafarColors.lavender, Icons.door_front_door_rounded),
+      'what_would_you_do' => (SafarColors.mint, Icons.groups_rounded),
+      'about_me' => (SafarColors.peach, Icons.favorite_rounded),
       'story_and_questions' ||
       'read_and_answer' ||
       'retell_the_story' => (SafarColors.lavender, Icons.auto_stories_rounded),
@@ -1104,6 +1284,7 @@ class _ActivityBlock extends StatelessWidget {
     required this.done,
     required this.actions,
     this.nextLabel,
+    this.compact = false,
   });
 
   final Color color;
@@ -1113,6 +1294,7 @@ class _ActivityBlock extends StatelessWidget {
   final bool done;
   final List<Widget> actions;
   final String? nextLabel;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -1125,13 +1307,14 @@ class _ActivityBlock extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
-            final stacked = constraints.maxWidth < 530 || largeText;
-            final glyphSize = stacked ? 38.0 : 55.0;
+            final stacked =
+                constraints.maxWidth < (compact ? 290 : 530) || largeText;
+            final glyphSize = stacked || compact ? 38.0 : 55.0;
             final content = Row(
               children: [
                 Icon(icon, color: SafarColors.navy, size: glyphSize),
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  margin: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
                   width: 3,
                   height: glyphSize,
                   decoration: BoxDecoration(
@@ -1147,7 +1330,9 @@ class _ActivityBlock extends StatelessWidget {
                         Text(label, style: type.labelLarge),
                       Text(
                         title,
-                        style: stacked ? type.titleLarge : type.headlineSmall,
+                        style: stacked || compact
+                            ? type.titleLarge
+                            : type.headlineSmall,
                       ),
                       if (status case final status?)
                         Row(
@@ -1182,6 +1367,15 @@ class _ActivityBlock extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [content, const SizedBox(height: 8), buttons],
+              );
+            }
+            if (compact) {
+              return Row(
+                children: [
+                  Expanded(child: content),
+                  const SizedBox(width: 8),
+                  buttons,
+                ],
               );
             }
             return ConstrainedBox(

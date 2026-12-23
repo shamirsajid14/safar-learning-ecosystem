@@ -14,6 +14,39 @@ Future<void> tapKey(WidgetTester tester, AppHarness harness, String key) async {
 
 void main() {
   testWidgets(
+    'admin unlock validates the phone and handles a missing lockout',
+    (tester) async {
+      final harness = AppHarness(signedIn: true);
+      var requests = 0;
+      harness.http
+        ..on(
+          'GET',
+          '/auth/me',
+          (_) => FakeResponse(200, {...meJson, 'role': 'admin'}),
+        )
+        ..on('POST', '/admin/otp/unlock', (request) {
+          expect(request.data, {'phone': '+923001234567'});
+          requests++;
+          return FakeResponse(requests == 1 ? 409 : 204);
+        });
+      await harness.pump(tester);
+      await tapKey(tester, harness, 'admin-otp-unlock');
+      await tapKey(tester, harness, 'confirm-otp-unlock');
+      expect(requests, 0);
+      await tester.enterText(
+        find.byKey(const Key('unlock-phone')),
+        '03001234567',
+      );
+      await tapKey(tester, harness, 'confirm-otp-unlock');
+      expect(find.textContaining('No eligible guardian'), findsOneWidget);
+      await tapKey(tester, harness, 'confirm-otp-unlock');
+      expect(requests, 2);
+      expect(find.byKey(const Key('unlock-phone')), findsNothing);
+      expect(find.textContaining('Sign-in unlocked'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'admin restores the last screen and saved staff status after restart',
     (tester) async {
       final harness = AppHarness(signedIn: true);

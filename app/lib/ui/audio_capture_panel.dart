@@ -8,6 +8,7 @@ import '../api/dashboard_models.dart';
 import '../audio/audio_capture_service.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services.dart';
+import 'activity_clay.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
@@ -42,6 +43,7 @@ class AudioCapturePanel extends StatefulWidget {
     required this.promptText,
     required this.onAttached,
     required this.onSkipped,
+    this.onSkipItem,
     this.activityRunId,
     this.ensureActivityRunId,
     this.initialConsentActive,
@@ -54,6 +56,7 @@ class AudioCapturePanel extends StatefulWidget {
   final String promptText;
   final ValueChanged<MediaAttachment> onAttached;
   final VoidCallback onSkipped;
+  final VoidCallback? onSkipItem;
   final String? activityRunId;
   final Future<String> Function()? ensureActivityRunId;
   final bool? initialConsentActive;
@@ -70,6 +73,8 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
   String? _resolvedRunId;
   MediaAttachment? _attachment;
   bool _playing = false;
+  bool _starting = false;
+  bool _stopping = false;
   String? _error;
   _SaveStep _saveStep = _SaveStep.prepare;
   bool _initialized = false;
@@ -98,10 +103,21 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
     _clip = null;
     if (clip != null) {
       unawaited(_capture.discardClip(clip));
-    } else {
+    } else if (_stage == _CaptureStage.recording && !_stopping) {
+      unawaited(_discardRecording());
+    } else if (_playing) {
       unawaited(_capture.stopPlayback());
     }
     super.dispose();
+  }
+
+  Future<void> _discardRecording() async {
+    try {
+      final clip = await _capture.stopRecording();
+      await _capture.discardClip(clip);
+    } on Object {
+      // The platform may have already closed the microphone on route exit.
+    }
   }
 
   Future<void> _checkConsent() async {
@@ -138,10 +154,12 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
   }
 
   Future<void> _startRecording() async {
-    await _discardCurrentClip();
-    if (!mounted) return;
-    setState(() => _error = null);
+    if (_starting) return;
+    _starting = true;
     try {
+      await _discardCurrentClip();
+      if (!mounted) return;
+      setState(() => _error = null);
       final perm = await _capture.requestPermission();
       if (!mounted) return;
       if (perm != AudioPermissionStatus.granted) {
@@ -153,7 +171,10 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
         return;
       }
       await _capture.startRecording();
-      if (!mounted) return;
+      if (!mounted) {
+        await _discardRecording();
+        return;
+      }
       setState(() => _stage = _CaptureStage.recording);
     } on Object {
       if (!mounted) return;
@@ -161,10 +182,14 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
         _error = AppLocalizations.of(context).audioRecordingFailed;
         _stage = _CaptureStage.ready;
       });
+    } finally {
+      _starting = false;
     }
   }
 
   Future<void> _stopRecording() async {
+    if (_stopping) return;
+    _stopping = true;
     try {
       final clip = await _capture.stopRecording();
       if (!mounted) {
@@ -182,6 +207,8 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
         _error = AppLocalizations.of(context).audioRecordingFailed;
         _stage = _CaptureStage.ready;
       });
+    } finally {
+      _stopping = false;
     }
   }
 
@@ -280,9 +307,11 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
     }
   }
 
-  Future<void> _skip() async {
+  Future<void> _skip({bool itemOnly = false}) async {
+    if (_starting || _stopping || _stage == _CaptureStage.uploading) return;
     await _discardCurrentClip();
-    if (mounted) widget.onSkipped();
+    if (!mounted) return;
+    (itemOnly ? widget.onSkipItem ?? widget.onSkipped : widget.onSkipped)();
   }
 
   Future<void> _copyStorageKey(String key) async {
@@ -302,170 +331,203 @@ class _AudioCapturePanelState extends State<AudioCapturePanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SafarPanel(
-      key: const Key('audio-capture-panel'),
-      color: SafarColors.ivory,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.promptText,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 14),
-          if (_stage == _CaptureStage.checkingConsent)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: CircularProgressIndicator(
-                  semanticsLabel: l10n.loadingLabel,
-                ),
-              ),
-            )
-          else if (_stage == _CaptureStage.consentCheckFailed) ...[
-            SafarNotice(l10n.audioConsentCheckFailed, error: true),
-            const SizedBox(height: 12),
-            BigButton(
-              key: const Key('audio-retry-consent'),
-              label: l10n.tryAgain,
-              onPressed: _checkConsent,
-            ),
-            TextButton(
-              key: const Key('audio-skip'),
-              onPressed: _skip,
-              child: Text(l10n.audioSkipNeutral),
-            ),
-          ] else if (_stage == _CaptureStage.consentOff ||
-              _stage == _CaptureStage.micDenied ||
-              _stage == _CaptureStage.micUnavailable) ...[
-            SafarNotice(switch (_stage) {
-              _CaptureStage.consentOff => l10n.audioConsentOffNotice,
-              _CaptureStage.micDenied => l10n.audioMicDeniedNotice,
-              _ => l10n.audioMicUnavailableNotice,
-            }, key: const Key('audio-unavailable-notice')),
-            const SizedBox(height: 12),
-            BigButton(
-              key: const Key('audio-skip'),
-              label: l10n.audioSkipNeutral,
-              onPressed: _skip,
-            ),
-          ] else if (_stage == _CaptureStage.saved) ...[
-            SafarNotice(l10n.audioUploadSaved, key: const Key('audio-saved')),
-            if (widget.showStorageKey && _attachment != null) ...[
-              const SizedBox(height: 8),
-              SelectableText(
-                ltrIsolate(_attachment!.storageKey),
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: SafarColors.muted),
-              ),
-              OutlinedButton.icon(
-                key: const Key('audio-copy-storage-key'),
-                onPressed: () => _copyStorageKey(_attachment!.storageKey),
-                icon: const Icon(Icons.copy_outlined),
-                label: Text(l10n.audioCopyStorageKey),
-              ),
-            ],
-          ] else ...[
-            if (_stage == _CaptureStage.uploadFailed || _error != null) ...[
-              SafarNotice(
-                _error ??
-                    switch (_saveStep) {
-                      _SaveStep.prepare => l10n.audioPrepareFailed,
-                      _SaveStep.upload => l10n.audioUploadFailed,
-                      _SaveStep.attach => l10n.audioAttachFailed,
-                    },
-                error: true,
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (_stage == _CaptureStage.ready) ...[
-              BigButton(
-                key: const Key('audio-record'),
-                label: l10n.audioRecordStart,
-                onPressed: _startRecording,
-              ),
-            ] else if (_stage == _CaptureStage.recording) ...[
-              SafarNotice(
-                l10n.audioRecordingInProgress,
-                key: const Key('audio-recording-status'),
-              ),
-              const SizedBox(height: 12),
-              BigButton(
-                key: const Key('audio-stop'),
-                label: l10n.audioRecordStop,
-                onPressed: _stopRecording,
-              ),
-            ] else if (_stage == _CaptureStage.recorded ||
-                _stage == _CaptureStage.uploadFailed) ...[
-              if (_clip != null) ...[
-                Text(
-                  l10n.audioClipReady(
-                    (_clip!.durationMs / 1000.0).toStringAsFixed(1),
+    return Theme(
+      data: clayControls(context),
+      child: ClayPanel(
+        key: const Key('audio-capture-panel'),
+        padding: 14,
+        tint: const Color(0xFFEEE0FF),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (!clayCalm(context)) ...[
+                  const SizedBox(
+                    width: 88,
+                    child: ClayArtwork(ActivityArt.speech),
                   ),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 10),
-              ],
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    key: const Key('audio-play'),
-                    onPressed: _togglePlayback,
-                    icon: Icon(_playing ? Icons.stop : Icons.play_arrow),
-                    label: Text(
-                      _playing ? l10n.audioStopPlayback : l10n.audioPlayBack,
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('audio-rerecord'),
-                    onPressed: _startRecording,
-                    icon: const Icon(Icons.mic_none),
-                    label: Text(l10n.audioRecordAgain),
-                  ),
+                  const SizedBox(width: 8),
                 ],
-              ),
+                Expanded(
+                  child: Text(
+                    widget.promptText,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (_stage == _CaptureStage.checkingConsent)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: CircularProgressIndicator(
+                    semanticsLabel: l10n.loadingLabel,
+                  ),
+                ),
+              )
+            else if (_stage == _CaptureStage.consentCheckFailed) ...[
+              SafarNotice(l10n.audioConsentCheckFailed, error: true),
               const SizedBox(height: 12),
               BigButton(
-                key: Key(
-                  _stage == _CaptureStage.uploadFailed
-                      ? 'audio-retry-upload'
-                      : 'audio-upload',
-                ),
-                label: _stage == _CaptureStage.uploadFailed
-                    ? l10n.audioUploadRetry
-                    : l10n.audioSaveUpload,
-                onPressed: _upload,
+                key: const Key('audio-retry-consent'),
+                label: l10n.tryAgain,
+                onPressed: _checkConsent,
               ),
-            ] else if (_stage == _CaptureStage.uploading) ...[
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(
-                      semanticsLabel: l10n.loadingLabel,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(switch (_saveStep) {
-                      _SaveStep.prepare => l10n.audioPreparingUpload,
-                      _SaveStep.upload => l10n.audioUploading,
-                      _SaveStep.attach => l10n.audioAttaching,
-                    }),
-                  ],
-                ),
-              ),
-            ],
-            if (_stage != _CaptureStage.uploading) ...[
-              const SizedBox(height: 8),
               TextButton(
                 key: const Key('audio-skip'),
                 onPressed: _skip,
                 child: Text(l10n.audioSkipNeutral),
               ),
+            ] else if (_stage == _CaptureStage.consentOff ||
+                _stage == _CaptureStage.micDenied ||
+                _stage == _CaptureStage.micUnavailable) ...[
+              SafarNotice(switch (_stage) {
+                _CaptureStage.consentOff => l10n.audioConsentOffNotice,
+                _CaptureStage.micDenied => l10n.audioMicDeniedNotice,
+                _ => l10n.audioMicUnavailableNotice,
+              }, key: const Key('audio-unavailable-notice')),
+              const SizedBox(height: 12),
+              BigButton(
+                key: const Key('audio-skip'),
+                label: l10n.audioSkipNeutral,
+                onPressed: _skip,
+              ),
+            ] else if (_stage == _CaptureStage.saved) ...[
+              SafarNotice(l10n.audioUploadSaved, key: const Key('audio-saved')),
+              if (widget.showStorageKey && _attachment != null) ...[
+                const SizedBox(height: 8),
+                SelectableText(
+                  ltrIsolate(_attachment!.storageKey),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: SafarColors.muted),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('audio-copy-storage-key'),
+                  onPressed: () => _copyStorageKey(_attachment!.storageKey),
+                  icon: const Icon(Icons.copy_outlined),
+                  label: Text(l10n.audioCopyStorageKey),
+                ),
+              ],
+            ] else ...[
+              if (_stage == _CaptureStage.uploadFailed || _error != null) ...[
+                SafarNotice(
+                  _error ??
+                      switch (_saveStep) {
+                        _SaveStep.prepare => l10n.audioPrepareFailed,
+                        _SaveStep.upload => l10n.audioUploadFailed,
+                        _SaveStep.attach => l10n.audioAttachFailed,
+                      },
+                  error: true,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (_stage == _CaptureStage.ready) ...[
+                BigButton(
+                  key: const Key('audio-record'),
+                  label: l10n.audioRecordStart,
+                  onPressed: _startRecording,
+                ),
+              ] else if (_stage == _CaptureStage.recording) ...[
+                SafarNotice(
+                  l10n.audioRecordingInProgress,
+                  key: const Key('audio-recording-status'),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  key: const Key('audio-stop'),
+                  label: l10n.audioRecordStop,
+                  onPressed: _stopRecording,
+                ),
+              ] else if (_stage == _CaptureStage.recorded ||
+                  _stage == _CaptureStage.uploadFailed) ...[
+                if (_clip != null) ...[
+                  Text(
+                    l10n.audioClipReady(
+                      (_clip!.durationMs / 1000.0).toStringAsFixed(1),
+                    ),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('audio-play'),
+                      onPressed: _togglePlayback,
+                      icon: Icon(_playing ? Icons.stop : Icons.play_arrow),
+                      label: Text(
+                        _playing ? l10n.audioStopPlayback : l10n.audioPlayBack,
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('audio-rerecord'),
+                      onPressed: _startRecording,
+                      icon: const Icon(Icons.mic_none),
+                      label: Text(l10n.audioRecordAgain),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  key: Key(
+                    _stage == _CaptureStage.uploadFailed
+                        ? 'audio-retry-upload'
+                        : 'audio-upload',
+                  ),
+                  label: _stage == _CaptureStage.uploadFailed
+                      ? l10n.audioUploadRetry
+                      : l10n.audioSaveUpload,
+                  onPressed: _upload,
+                ),
+              ] else if (_stage == _CaptureStage.uploading) ...[
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(
+                        semanticsLabel: l10n.loadingLabel,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(switch (_saveStep) {
+                        _SaveStep.prepare => l10n.audioPreparingUpload,
+                        _SaveStep.upload => l10n.audioUploading,
+                        _SaveStep.attach => l10n.audioAttaching,
+                      }),
+                    ],
+                  ),
+                ),
+              ],
+              if (_stage != _CaptureStage.uploading) ...[
+                const SizedBox(height: 8),
+                if (widget.onSkipItem != null &&
+                    (_stage == _CaptureStage.ready ||
+                        _stage == _CaptureStage.recorded ||
+                        _stage == _CaptureStage.uploadFailed))
+                  TextButton(
+                    key: const Key('audio-skip-item'),
+                    onPressed: _starting || _stopping
+                        ? null
+                        : () => _skip(itemOnly: true),
+                    child: Text(l10n.week1SkipPicture),
+                  ),
+                TextButton(
+                  key: const Key('audio-skip'),
+                  onPressed: _skip,
+                  child: Text(
+                    widget.onSkipItem == null
+                        ? l10n.audioSkipNeutral
+                        : l10n.starsStop,
+                  ),
+                ),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
   }

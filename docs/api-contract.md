@@ -6,6 +6,17 @@ The source of truth is the live OpenAPI schema at `/docs` (and `/openapi.json`) 
 
 Phone-OTP sign-in (`POST /auth/otp/request`, `POST /auth/otp/verify`) returns a bearer JWT access token and a rotating refresh token (`POST /auth/refresh`, `POST /auth/logout`). Roles are `guardian`, `teacher`, `therapist`, and `admin`.
 
+### Guardian sign-in recovery
+
+An active admin can use **Unlock guardian sign-in** after checking the guardian's identity and phone number. The dashboard sends `POST /admin/otp/unlock` with `{"phone":"03001234567"}`. The server normalizes the phone using the sign-in rules.
+
+- A successful reset returns 204 with no code or session. The guardian must request and verify a fresh code. The SMS request limit still applies. Defaults remain five attempts per code and ten daily failures per phone.
+- A missing or invalid login returns 401, a non-admin gets 403 and invalid phone input gets 422. Unknown numbers, inactive accounts, staff and guardians without a daily lockout all return the same 409.
+- The reset and the `otp_unlocked` entry in `admin_actions` commit together. The entry records the admin and guardian account IDs, time and status change. It contains no phone number or code.
+- Apply migration `c6a1f78bd934` before running this version. Once unlocks have been logged, the migration refuses a downgrade that would invalidate those audit entries.
+
+### Session refresh
+
 - Always send a single in-flight refresh per device; replaying an already-rotated refresh token revokes every refresh token for that user and requires a fresh OTP sign-in.
 - Access tokens are sent in the `Authorization: Bearer <token>` header (never cookies).
 
@@ -232,7 +243,8 @@ All therapist endpoints enforce per-child `Access.CLINICAL` with `roles=("therap
 Raw audio bytes live exclusively in MinIO/S3 object storage (never in PostgreSQL profile tables; Rule #6). Default recording format is Whisper-compatible **16 kHz mono 16-bit PCM WAV (`audio/wav`)** (allowlist: `audio/wav`, `audio/x-wav`, `audio/wave`, `audio/mp4`, `audio/m4a`, `audio/webm`, `audio/ogg`; max 10 MB, max 120 s). No public audio playback/download route is exposed.
 
 - `GET /children/{child_id}/audio-consent` (`Access.PLAY`): returns live `{audio_consent_active, allowed_activities, default_content_type, max_bytes, max_duration_ms}` so clients can offer a calm neutral skip path before requesting microphone permission.
-- `POST /media/upload-url` (`Access.PLAY`, `201`): validates child, run ownership, audio-enabled activity (`speak_this_line`, `name_the_picture`, `retell_the_story` → `422` otherwise), allowlisted audio MIME type (`422`), and live `consent.audio == true` (`403`). Accepts optional `clip_key` (`1..128` chars) backed by `UNIQUE (activity_run_id, clip_key)`: retrying with the same `clip_key` reuses the original `media_object_id` and `storage_key` without creating a second attachment (`already_attached: true` once linked).
-- `PUT /media/{media_object_id}/content` (`Access.PLAY`, `200`): consent-checked direct proxy upload to MinIO/S3 (works cleanly from Chrome and Android USB without MinIO CORS/port forwarding), enforcing live consent, MIME allowlist, and the 10 MB cap (`413`).
-- `POST /media/{media_object_id}/attach` (`Access.PLAY`, `200`): row-locked (`FOR UPDATE`), re-checks live `consent.audio == true` a second time (if revoked mid-upload, purges the MinIO/S3 blob, marks the row `abandoned`, and returns `403`), verifies the object exists in MinIO/S3 (`409` if missing), and links it (`status = "attached"`). Retrying `/attach` is idempotent.
+- `POST /media/upload-url` (`Access.PLAY`, `201`): validates child, run ownership, audio-enabled activity (`speak_this_line`, `name_the_picture`, `retell_the_story` → `422` otherwise), allowlisted audio MIME type (`422`), and live `consent.audio == true` (`403`). Accepts optional `clip_key` (`1..128` chars) backed by `UNIQUE (activity_run_id, clip_key)`: retrying with the same `clip_key` reuses the original `media_object_id` and `storage_key` without creating a second attachment (`already_attached: true` and `upload_url: null` once linked so saved recordings cannot be replaced).
+- `PUT /media/{media_object_id}/content` (`Access.PLAY`, `200`): consent-checked direct proxy upload to MinIO/S3 (works cleanly from Chrome and Android USB without MinIO CORS/port forwarding), enforcing live consent, MIME allowlist, expiry/abandoned checks (`409`), and early streaming 10 MB size rejection (`413` via `Content-Length` pre-check and chunked stream cutoff before buffering oversized payloads).
+- `POST /media/{media_object_id}/attach` (`Access.PLAY`, `200`): row-locked (`FOR UPDATE`), re-checks live `consent.audio == true` a second time (if revoked mid-upload, purges the MinIO/S3 blob, marks the row `abandoned`, and returns `403`), rejects expired/abandoned uploads (`409`, purging any unlinked blob), verifies the object exists in MinIO/S3 (`409` if missing), and links it (`status = "attached"`). Retrying `/attach` is idempotent.
 - `POST /admin/media/cleanup-unlinked` (admin-only): abandons expired `pending` uploads (`expires_at < now`) and deletes their unattached blobs from object storage.
+- **Consent withdrawal (`POST /children/{child_id}/consent`)** deletes that child's recordings of the withdrawn kind from MinIO/S3 and marks their `media_objects` rows as `removed` with a removal timestamp. Withdrawing audio consent also cancels speech attempts and clears each transcript, therapist rating, reviewer ID and review timestamp. Video-only withdrawal leaves audio reviews intact. Restoring consent does not restore removed recordings or reviews.

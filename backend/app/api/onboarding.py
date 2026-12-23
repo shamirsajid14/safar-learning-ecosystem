@@ -11,6 +11,7 @@ from app.db import get_db
 from app.models import Child, Consent, Guardian, School, User
 from app.onboarding import options
 from app.onboarding.age import age_band
+from app.onboarding.schools import school_visible_to
 from app.schemas.onboarding import OnboardingIn, OnboardingOut, OptionsOut, SchoolOut
 
 router = APIRouter(tags=["onboarding"])
@@ -20,11 +21,21 @@ CONSENT_VERSION = "1.0"
 
 
 @router.get("/onboarding/options", response_model=OptionsOut)
-def get_options(q: str | None = None, db: Session = Depends(get_db)) -> OptionsOut:
-    stmt = select(School)
-    if q:
-        stmt = stmt.where(School.name.ilike(f"%{q}%"))
-    schools = db.scalars(stmt.order_by(School.name)).all()
+def get_options(
+    q: str | None = None,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> OptionsOut:
+    query = (q or "").strip()
+    schools = []
+    if sum(char.isalpha() for char in query) >= 3:
+        stmt = (
+            select(School)
+            .where(school_visible_to(principal), School.name.icontains(query, autoescape=True))
+            .order_by(School.name, School.id)
+            .limit(10)
+        )
+        schools = list(db.scalars(stmt))
     return OptionsOut(
         areas=list(options.AREAS),
         relationships=list(options.RELATIONSHIPS),
@@ -73,7 +84,8 @@ def onboard(
 
         school_id = payload.school_id
         if school_id is not None:
-            if db.get(School, school_id) is None:
+            lookup = select(School.id).where(school_visible_to(principal), School.id == school_id)
+            if db.scalar(lookup) is None:
                 raise RequestValidationError(
                     [
                         {
@@ -86,7 +98,9 @@ def onboard(
                 )
         elif payload.schooling == "school":
             # OnboardingIn already guarantees school_name is set when school_id isn't.
-            school = School(name=payload.school_name, area=payload.area)
+            school = School(
+                name=payload.school_name, area=payload.area, submitted_by_guardian_id=guardian.id
+            )
             db.add(school)
             db.flush()
             school_id = school.id

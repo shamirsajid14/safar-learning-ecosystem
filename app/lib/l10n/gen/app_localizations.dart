@@ -99,6 +99,186 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @adminUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock guardian sign-in'**
+  String get adminUnlock;
+
+  /// No description provided for @adminUnlockHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the guardian’s identity and phone number first. This action is logged. Old codes will stop working and the guardian must request a new code.'**
+  String get adminUnlockHelp;
+
+  /// No description provided for @adminUnlockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm unlock'**
+  String get adminUnlockConfirm;
+
+  /// No description provided for @adminUnlockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in unlocked. Ask the guardian to request a new code.'**
+  String get adminUnlockDone;
+
+  /// No description provided for @adminUnlockUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible guardian lockout found for this number.'**
+  String get adminUnlockUnavailable;
+
+  /// No description provided for @practiceGuideMangoHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap ripe mangoes and let the leaves pass.'**
+  String get practiceGuideMangoHarvest;
+
+  /// No description provided for @practiceGuideMemoryMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn over two cards at a time to find matching pictures.'**
+  String get practiceGuideMemoryMatch;
+
+  /// No description provided for @practiceGuideShapeSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Match each shape to its container. Drag it or tap both.'**
+  String get practiceGuideShapeSort;
+
+  /// No description provided for @practiceGuideFireflyRescue.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the lantern, then tap fireflies that glow the same colour.'**
+  String get practiceGuideFireflyRescue;
+
+  /// No description provided for @practiceGuideRiverRangers.
+  ///
+  /// In en, this message translates to:
+  /// **'Help the turtle cross the river by hopping onto nearby platforms.'**
+  String get practiceGuideRiverRangers;
+
+  /// No description provided for @practiceGuideLittleRailwayMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the tracks to guide each train home.'**
+  String get practiceGuideLittleRailwayMaster;
+
+  /// No description provided for @practiceGuideJungleExpedition.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a path through the jungle to reach the treasure.'**
+  String get practiceGuideJungleExpedition;
+
+  /// No description provided for @practiceGuidePenguinPicnic.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the basket to catch the matching fish.'**
+  String get practiceGuidePenguinPicnic;
+
+  /// No description provided for @practiceGuideGardenGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Water plants when they need it.'**
+  String get practiceGuideGardenGuardian;
+
+  /// No description provided for @practiceGuidePotionPanic.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the recipe, then pick its ingredients in order.'**
+  String get practiceGuidePotionPanic;
+
+  /// No description provided for @practiceStartRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Start round'**
+  String get practiceStartRound;
+
+  /// No description provided for @practiceBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to activities'**
+  String get practiceBack;
+
+  /// No description provided for @practiceGamesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice games'**
+  String get practiceGamesHeading;
+
+  /// No description provided for @practiceReplayRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new round. Your earlier responses stay saved.'**
+  String get practiceReplayRound;
+
+  /// No description provided for @practiceSaveRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save your responses. Try going back again.'**
+  String get practiceSaveRetry;
+
+  /// No description provided for @practiceMangoHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Mango Harvest'**
+  String get practiceMangoHarvest;
+
+  /// No description provided for @practiceMemoryMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory Match'**
+  String get practiceMemoryMatch;
+
+  /// No description provided for @practiceShapeSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape Sort'**
+  String get practiceShapeSort;
+
+  /// No description provided for @practiceFireflyRescue.
+  ///
+  /// In en, this message translates to:
+  /// **'Firefly Rescue'**
+  String get practiceFireflyRescue;
+
+  /// No description provided for @practiceRiverRangers.
+  ///
+  /// In en, this message translates to:
+  /// **'River Rangers'**
+  String get practiceRiverRangers;
+
+  /// No description provided for @practiceLittleRailwayMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Little Railway Master'**
+  String get practiceLittleRailwayMaster;
+
+  /// No description provided for @practiceJungleExpedition.
+  ///
+  /// In en, this message translates to:
+  /// **'Jungle Expedition'**
+  String get practiceJungleExpedition;
+
+  /// No description provided for @practicePenguinPicnic.
+  ///
+  /// In en, this message translates to:
+  /// **'Penguin Picnic'**
+  String get practicePenguinPicnic;
+
+  /// No description provided for @practiceGardenGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden Guardian'**
+  String get practiceGardenGuardian;
+
+  /// No description provided for @practicePotionPanic.
+  ///
+  /// In en, this message translates to:
+  /// **'Potion Panic'**
+  String get practicePotionPanic;
+
   /// No description provided for @adminWelcome.
   ///
   /// In en, this message translates to:
@@ -4033,6 +4213,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to rate'**
   String get speechRatingUnable;
+
+  /// No description provided for @week1ResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Week 1 results'**
+  String get week1ResultsTitle;
+
+  /// No description provided for @week1ResultsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity results could not load.'**
+  String get week1ResultsUnavailable;
+
+  /// No description provided for @week1ResultsPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Week 1 is complete. Some evidence is missing from these results.'**
+  String get week1ResultsPartial;
+
+  /// No description provided for @week1ResultsActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'See activity evidence'**
+  String get week1ResultsActivities;
+
+  /// No description provided for @week1SkillAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Sustained attention'**
+  String get week1SkillAttention;
+
+  /// No description provided for @week1SkillInhibition.
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing before responding'**
+  String get week1SkillInhibition;
+
+  /// No description provided for @week1SkillMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Working memory'**
+  String get week1SkillMemory;
+
+  /// No description provided for @week1SkillListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening comprehension'**
+  String get week1SkillListening;
+
+  /// No description provided for @week1SkillReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading comprehension'**
+  String get week1SkillReading;
+
+  /// No description provided for @week1SkillPerception.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearing sound differences'**
+  String get week1SkillPerception;
+
+  /// No description provided for @week1SkillEmotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing emotions'**
+  String get week1SkillEmotion;
+
+  /// No description provided for @week1SkillSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Solving social situations'**
+  String get week1SkillSocial;
+
+  /// No description provided for @week1SkillConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence during play'**
+  String get week1SkillConfidence;
+
+  /// No description provided for @week1ResultScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} out of 100 · Evidence items used: {count}'**
+  String week1ResultScore(int score, int count);
+
+  /// No description provided for @week1ResultMissingEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence items not received: {count}'**
+  String week1ResultMissingEvents(int count);
+
+  /// No description provided for @week1ResultNoScore.
+  ///
+  /// In en, this message translates to:
+  /// **'No score available'**
+  String get week1ResultNoScore;
+
+  /// No description provided for @week1ResultSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get week1ResultSkipped;
+
+  /// No description provided for @week1ResultStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped early'**
+  String get week1ResultStopped;
+
+  /// No description provided for @week1ResultComfort.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfort check complete'**
+  String get week1ResultComfort;
+
+  /// No description provided for @week1ResultRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings saved: {count}. No speech score.'**
+  String week1ResultRecordings(int count);
+
+  /// No description provided for @week1ResultNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording permission was off.'**
+  String get week1ResultNoPermission;
+
+  /// No description provided for @week1ResultNoRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'No recording saved.'**
+  String get week1ResultNoRecording;
+
+  /// No description provided for @week1ResultReadingGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading check done. Passage comprehension was left unscored.'**
+  String get week1ResultReadingGate;
+
+  /// No description provided for @week1ResultUnscored.
+  ///
+  /// In en, this message translates to:
+  /// **'This activity is not scored yet.'**
+  String get week1ResultUnscored;
+
+  /// No description provided for @week1ResultResponses.
+  ///
+  /// In en, this message translates to:
+  /// **'Responses saved: {count}'**
+  String week1ResultResponses(int count);
+
+  /// No description provided for @week1ResultEvidenceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity evidence saved.'**
+  String get week1ResultEvidenceSaved;
+
+  /// No description provided for @week1EnglishAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'The spoken words in this activity are in English.'**
+  String get week1EnglishAudio;
+
+  /// No description provided for @week1ResultsWaitingForSync.
+  ///
+  /// In en, this message translates to:
+  /// **'A Day 7 activity is saved on this device. Results will be ready after Day 7 finishes syncing.'**
+  String get week1ResultsWaitingForSync;
+
+  /// No description provided for @week1ResultsEnglishContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Some listening activities used English recordings. Interpret their results in the context of how familiar the child is with English.'**
+  String get week1ResultsEnglishContext;
+
+  /// No description provided for @week1ResultEnglishPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken prompts were in English.'**
+  String get week1ResultEnglishPrompts;
+
+  /// No description provided for @week1ResultNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'No finished activity was recorded for this day.'**
+  String get week1ResultNoRun;
+
+  /// No description provided for @week1ResultInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Too little usable evidence was saved for a result.'**
+  String get week1ResultInsufficient;
+
+  /// No description provided for @week1ComfortIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose settings that feel comfortable. You can change them again later.'**
+  String get week1ComfortIntro;
+
+  /// No description provided for @week1SkipPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this picture'**
+  String get week1SkipPicture;
+
+  /// No description provided for @week1ElapsedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed time {time}'**
+  String week1ElapsedTime(String time);
+
+  /// No description provided for @week1RoundProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} finished'**
+  String week1RoundProgress(int done, int total);
+
+  /// No description provided for @week1PracticeExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a quick example'**
+  String get week1PracticeExample;
+
+  /// No description provided for @week1PracticeTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another choice.'**
+  String get week1PracticeTryAgain;
+
+  /// No description provided for @week1PracticeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Example complete. Start whenever you are ready.'**
+  String get week1PracticeDone;
+
+  /// No description provided for @week1StarsExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the star here. During the game, let the clouds pass.'**
+  String get week1StarsExample;
+
+  /// No description provided for @week1PondExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the fish here. During the game, let the leaves pass.'**
+  String get week1PondExample;
+
+  /// No description provided for @week1CopyExample.
+  ///
+  /// In en, this message translates to:
+  /// **'In this example, tap the circle, then the star. In the game, watch the blocks first.'**
+  String get week1CopyExample;
+
+  /// No description provided for @week1PracticeCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get week1PracticeCircle;
+
+  /// No description provided for @week1PracticeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get week1PracticeSquare;
+
+  /// No description provided for @week1ResumeStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue at step {step}.'**
+  String week1ResumeStep(int step);
+
+  /// No description provided for @week1ResumePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue from picture {picture}.'**
+  String week1ResumePicture(int picture);
+
+  /// No description provided for @week1ListeningPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio is playing.'**
+  String get week1ListeningPlaying;
+
+  /// No description provided for @week1ListeningReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for your answer.'**
+  String get week1ListeningReady;
+
+  /// No description provided for @week1ListeningStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen before answering.'**
+  String get week1ListeningStart;
+
+  /// No description provided for @week1ChoiceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Choice saved.'**
+  String get week1ChoiceSaved;
 }
 
 class _AppLocalizationsDelegate
