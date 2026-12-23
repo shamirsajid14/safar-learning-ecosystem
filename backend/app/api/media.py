@@ -1,8 +1,10 @@
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +14,15 @@ from app.auth.deps import current_principal, require_roles
 from app.catalog.week1 import CATALOG_ONLY
 from app.consent import active_consent as _active_consent
 from app.db import get_db
+from app.media.integrity import (
+    MediaIntegrityError,
+    lock_child_media,
+    pending_storage_key,
+    promote_verified_bytes,
+    purge_media_storage,
+    retry_failed_cleanups,
+    verify_pending_object,
+)
 from app.models import ActivityRun, Child, ChildSession, Consent, MediaObject
 from app.schemas.media import (
     AudioConsentStatusOut,
@@ -26,13 +37,11 @@ from app.schemas.media import (
 from app.speech.service import ACTIVITY, VERSION, register_attempt, wav_duration_ms
 from app.storage import (
     delete_object_quietly,
-    head_object_size,
-    presigned_upload_url,
     put_object_bytes,
-    read_object_bytes,
 )
 
 router = APIRouter(tags=["media"])
+logger = logging.getLogger("safar.api.media")
 
 # Universal Whisper-compatible default format: 16 kHz mono WAV.
 DEFAULT_AUDIO_CONTENT_TYPE = "audio/wav"
@@ -88,13 +97,22 @@ def _media_kind(value: str) -> Literal["audio", "video"]:
     return "video" if value == "video" else "audio"
 
 
+def _abandon_and_purge(media: MediaObject) -> None:
+    """Mark an unattached upload abandoned and purge its storage, retaining retry marker on error."""
+    media.status = "abandoned"
+    ok, _ = purge_media_storage(media)
+    if ok:
+        media.byte_size = None
+    elif media.byte_size is None:
+        media.byte_size = 1
+
+
 def _ensure_upload_active(db: Session, media: MediaObject) -> None:
     """Reject already-abandoned or expired pending uploads and purge any unlinked blob."""
     if media.status == "abandoned":
         raise HTTPException(status_code=409, detail="This upload expired. Please record again.")
     if media.expires_at is not None and media.expires_at <= datetime.now(UTC):
-        media.status = "abandoned"
-        delete_object_quietly(media.storage_key)
+        _abandon_and_purge(media)
         db.commit()
         raise HTTPException(status_code=409, detail="This upload expired. Please record again.")
 
@@ -176,6 +194,8 @@ def create_media_upload_url(
     if db.get(Child, payload.child_id) is None:
         raise HTTPException(status_code=404, detail="Child not found")
     authorize_child(db, principal, payload.child_id, Access.PLAY, request)
+    lock_child(db, payload.child_id)
+    lock_child_media(db, payload.child_id)
 
     # The activity_run must actually belong to a session for THIS child - otherwise a
     # client could attach media to another child's activity run just by guessing its id.
@@ -245,16 +265,26 @@ def create_media_upload_url(
                     content_type=existing.content_type,
                     expires_at=existing.expires_at,
                 )
+            previous_key = existing.storage_key
+            next_key = pending_storage_key(existing.kind, existing.id)
             existing.status = "pending"
             existing.consent_id = consent.id
             existing.content_type = content_type
+            existing.storage_key = next_key
+            existing.byte_size = None
             existing.expires_at = expires_at
-            upload_url = presigned_upload_url(existing.storage_key, content_type=content_type)
+            if previous_key != next_key:
+                try:
+                    delete_object_quietly(previous_key)
+                except (BotoCoreError, ClientError, OSError):
+                    logger.warning(
+                        "Deferred cleanup of previous pending key (media_id=%s)", existing.id
+                    )
             db.commit()
             return MediaUploadUrlOut(
                 media_object_id=existing.id,
-                upload_url=upload_url,
-                storage_key=existing.storage_key,
+                upload_url=None,
+                storage_key=next_key,
                 status="pending",
                 already_attached=False,
                 content_type=content_type,
@@ -262,10 +292,7 @@ def create_media_upload_url(
             )
 
     media_id = uuid.uuid4()
-    storage_key = f"{payload.kind}/{media_id}"
-    # Signed locally (no network call) - computed before the insert so a signing failure
-    # never leaves behind a media_objects row with no usable URL.
-    upload_url = presigned_upload_url(storage_key, content_type=content_type)
+    storage_key = pending_storage_key(payload.kind, media_id)
 
     db.add(
         MediaObject(
@@ -285,7 +312,7 @@ def create_media_upload_url(
 
     return MediaUploadUrlOut(
         media_object_id=media_id,
-        upload_url=upload_url,
+        upload_url=None,
         storage_key=storage_key,
         status="pending",
         already_attached=False,
@@ -307,6 +334,8 @@ async def upload_media_content(
         raise HTTPException(status_code=404, detail="Media upload not found")
     child_id = row.child_id
     authorize_child(db, principal, child_id, Access.PLAY, request)
+    lock_child(db, child_id)
+    lock_child_media(db, child_id)
 
     media = db.scalar(
         select(MediaObject).where(MediaObject.id == media_object_id).with_for_update()
@@ -317,9 +346,9 @@ async def upload_media_content(
     # Rule #6 double check: verify live consent before accepting any bytes.
     consent = _active_consent(db, media.child_id)
     if not _has_kind_consent(consent, media.kind):
-        media.status = "abandoned"
-        delete_object_quietly(media.storage_key)
-        db.commit()
+        if media.status not in ("attached", "removed"):
+            _abandon_and_purge(media)
+            db.commit()
         raise HTTPException(
             status_code=403, detail=f"No active {media.kind} consent for this child"
         )
@@ -380,6 +409,7 @@ def attach_media_object(
     child_id = row.child_id
     authorize_child(db, principal, child_id, Access.PLAY, request)
     lock_child(db, child_id)
+    lock_child_media(db, child_id)
 
     media = db.scalar(
         select(MediaObject).where(MediaObject.id == media_object_id).with_for_update()
@@ -390,9 +420,8 @@ def attach_media_object(
     # Rule #6 double check: if consent was disabled or revoked mid-upload, reject & purge blob.
     consent = _active_consent(db, media.child_id)
     if not _has_kind_consent(consent, media.kind):
-        if media.status != "attached":
-            media.status = "abandoned"
-            delete_object_quietly(media.storage_key)
+        if media.status not in ("attached", "removed"):
+            _abandon_and_purge(media)
             db.commit()
         raise HTTPException(
             status_code=403, detail=f"No active {media.kind} consent for this child"
@@ -410,33 +439,23 @@ def attach_media_object(
 
     _ensure_upload_active(db, media)
 
-    stored_size = head_object_size(media.storage_key)
-    if stored_size is None or stored_size <= 0:
-        raise HTTPException(
-            status_code=409,
-            detail="Uploaded audio file was not found in storage yet.",
-        )
-    if stored_size > MAX_AUDIO_BYTES:
-        media.status = "abandoned"
-        delete_object_quietly(media.storage_key)
-        db.commit()
-        raise HTTPException(
-            status_code=413,
-            detail=f"Audio clip exceeds the {MAX_AUDIO_BYTES // (1024 * 1024)} MB limit.",
-        )
+    try:
+        verified_bytes = verify_pending_object(media, max_bytes=MAX_AUDIO_BYTES)
+    except MediaIntegrityError as error:
+        if error.status_code == 413:
+            _abandon_and_purge(media)
+            db.commit()
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
-    media.status = "attached"
-    media.byte_size = stored_size
-    if body is not None and body.duration_ms is not None:
-        media.duration_ms = body.duration_ms
-    media.attached_at = datetime.now(UTC)
     run = db.get(ActivityRun, media.activity_run_id)
-    if (
+    is_speak_v2 = (
         media.kind == "audio"
-        and run
+        and run is not None
         and run.activity == ACTIVITY
         and run.activity_version == VERSION
-    ):
+    )
+    computed_duration_ms: int | None = None
+    if is_speak_v2:
         if (
             body is None
             or body.prompt_locale is None
@@ -446,9 +465,23 @@ def attach_media_object(
                 status_code=422, detail="A prompt locale and WAV recording are required"
             )
         try:
-            media.duration_ms = wav_duration_ms(read_object_bytes(media.storage_key))
+            computed_duration_ms = wav_duration_ms(verified_bytes)
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
+    else:
+        computed_duration_ms = body.duration_ms if body is not None else None
+
+    promote_verified_bytes(
+        media,
+        verified_bytes,
+        media.content_type
+        or (DEFAULT_AUDIO_CONTENT_TYPE if media.kind == "audio" else "application/octet-stream"),
+    )
+    media.status = "attached"
+    if computed_duration_ms is not None:
+        media.duration_ms = computed_duration_ms
+    media.attached_at = datetime.now(UTC)
+    if is_speak_v2 and run is not None and body is not None and body.prompt_locale is not None:
         register_attempt(db, media, run, body.prompt_locale)
     db.commit()
     db.refresh(media)
@@ -456,7 +489,7 @@ def attach_media_object(
 
 
 def cleanup_unlinked_media(db: Session, *, now: datetime | None = None) -> int:
-    """Abandon expired unlinked uploads and remove their unattached blobs from object storage."""
+    """Abandon expired unlinked uploads, retry failed purges, and sweep late pending objects."""
     cutoff = now or datetime.now(UTC)
     stale = list(
         db.scalars(
@@ -470,11 +503,11 @@ def cleanup_unlinked_media(db: Session, *, now: datetime | None = None) -> int:
         ).all()
     )
     for media in stale:
-        delete_object_quietly(media.storage_key)
-        media.status = "abandoned"
-    if stale:
+        _abandon_and_purge(media)
+    retry_report = retry_failed_cleanups(db, now=cutoff)
+    if stale or retry_report.processed_media_ids:
         db.commit()
-    return len(stale)
+    return len(stale) + len(retry_report.deleted_keys) + len(retry_report.orphaned_pending_deleted)
 
 
 @router.post(
