@@ -329,6 +329,10 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 Record every decision here with its date and reason.
 
+- 2026-12-23 (S18). Build the API from a digest-pinned Python 3.12 Alpine
+  image and the S19 runtime lock. Keep migrations separate from API startup
+  so the service can run without schema creation privileges. Ship no credentials.
+
 - 2026-12-21: School searches require three letters and return at most ten literal matches to limit disclosure.
 
 - 2026-12-17: Week 1 elapsed time is an on-screen play cue. Stars, not
@@ -472,6 +476,10 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
 
+The S18 [staging runbook](docs/staging-runbook.md) covers the non-root Docker
+image, TLS-only rehearsal, single-run daily job and rollback. Live staging
+and owner-managed infrastructure verification remain outstanding.
+
 Guardians can search and reuse only school entries they submitted. Search requires at least
 three letters and returns up to ten matches. Other signed-in users still receive static
 options. Onboarding and child edits treat another family's school ID as unknown (422).
@@ -536,6 +544,14 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 School search, onboarding and child edits now enforce the same guardian ownership rule.
 Apply migration `f51a728e6b39` before starting the updated backend. It leaves historical
 ownership unset because selecting a school does not prove who submitted its name.
+
+### 2026-12-23 (S18, staging image and release rehearsal)
+
+Added a restricted build context, Compose example and disposable PostgreSQL
+and MinIO exercise. Verified separate migrations at `e4a6bd271c03`, invalid
+JWT rejection, TLS, health, private object round trips, restart and recovery
+from a deliberately unhealthy image. Trivy reported zero high or critical
+findings on the patched build. Repeat on the combined release commit.
 
 ### 2026-12-21 (Task 8, admin score audit)
 

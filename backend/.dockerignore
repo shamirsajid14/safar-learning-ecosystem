@@ -1,0 +1,11 @@
+**
+!requirements.lock
+!alembic.ini
+!alembic/**/*.py
+!alembic/script.py.mako
+!app/**/*.py
+**/__pycache__/
+**/.env*
+**/.git/
+**/.venv/
+**/tests/
