@@ -407,6 +407,7 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 | 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
 | 2026-12-21 | Require HTTPS for object storage outside development | Use the same transport for signed uploads and backend reads while supporting local HTTP MinIO. |
 | 2026-12-23 | Isolate pending uploads from finalized recordings (`pending/{kind}/{id}/{attempt}` → `final/{kind}/{id}`), retire client direct storage PUT links, and track retryable storage purges | Ensures a pre-issued or late upload cannot overwrite a finalized clip or revive a withdrawn recording, serializes uploads against consent withdrawal, and exposes a structured `MediaCleanupReport` for child deletion (S09/S17). |
+| 2026-12-23 | Enforce startup credential validation, 1-hour access tokens, production docs gating, and PostgreSQL-backed cross-worker rate limits (S13–S16) | Fails fast on sample/missing production secrets without leaking values, keeps multi-worker rate limiting atomic without adding Redis, isolates signed-in users sharing NAT IPs, and hides `/docs`/`/redoc`/`/openapi.json` outside development. |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -475,6 +476,8 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 ## 13. Current status
 
 S09 media integrity is implemented on `feat/safar-i1-media-integrity`: pending uploads stage under unique `pending/{kind}/{id}/{attempt}` keys via the controlled `PUT /media/{id}/content` route (`upload_url: null`), `POST /media/{id}/attach` verifies size and WAV integrity before promoting to immutable `final/{kind}/{id}` and deleting staging copies, consent withdrawal serializes via exclusive `lock_child_media` (`pg_advisory_xact_lock`) and degrades gracefully on MinIO outages with retryable cleanup (`retry_media_cleanup` / `purge_child_all_media` / `POST /admin/media/cleanup-unlinked`).
+
+S13–S16 and S20 production API controls are implemented on `feat/safar-i2-api-controls`: startup rejects missing/sample DB, storage, signing, CORS, and proxy settings outside `ENV=development` (reporting field names only); default access token TTL is 1 hour (`TOKEN_TTL_HOURS=1`) with refresh rotation; `/docs`, `/redoc`, and `/openapi.json` are disabled outside development; and PostgreSQL-backed rate limiting (`rate_limit_buckets`, migration `9b3f2e7a4c11`) shares OTP, batch-event, and general budgets across workers with trusted-proxy-only header parsing.
 
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
@@ -548,6 +551,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 - Files: `backend/app/storage.py`, `backend/app/media/__init__.py`, `backend/app/media/integrity.py`, `backend/app/media/service.py`, `backend/app/api/media.py`, `backend/tests/test_media_api.py`, `docs/api-contract.md`, `PROJECT.md`.
 - Next: Intern 2 (`S13–S16, S20` — production API controls) on a separate branch off `origin/feat/game-lab-integration`.
 - Notes/gotchas: Zero Alembic migrations added (pending purge retries are tracked via `status IN ('removed', 'abandoned') AND byte_size IS NOT NULL`), keeping migration history clean for Intern 4. Flutter `AudioCapturePanel` already uses `PUT /media/{id}/content` exclusively and parses nullable `upload_url`.
+
+### 2026-12-23 (Intern 2 / S13–S16, S20, harden production API access)
+
+- Built: Added S13 startup validation (`app/security/startup.py`) rejecting missing/sample `DATABASE_URL`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_ENDPOINT`, `MINIO_USE_HTTPS`, `JWT_SECRET`, `CORS_ORIGINS`, and `TRUSTED_PROXIES` outside `ENV=development` without printing values; added S14 PostgreSQL-backed cross-worker rate limiting (`app/security/rate_limit.py`, `app/models/rate_limit.py`, migration `9b3f2e7a4c11`) with trusted-proxy-only IP parsing, per-user isolation, and `429` + `Retry-After`; changed default `TOKEN_TTL_HOURS` from 12 to 1 (`3600` s, S15); disabled `/docs`, `/redoc`, `/openapi.json` outside development via `create_app()` (S16); added isolated no-`.env` S20 tests including 2-worker shared counter verification.
+- Files: `backend/app/config.py`, `backend/app/auth/tokens.py`, `backend/app/main.py`, `backend/app/security/__init__.py`, `backend/app/security/startup.py`, `backend/app/security/rate_limit.py`, `backend/app/models/rate_limit.py`, `backend/app/models/__init__.py`, `backend/alembic/versions/9b3f2e7a4c11_add_rate_limit_buckets.py`, `backend/tests/conftest.py`, `backend/tests/test_refresh_and_cors.py`, `backend/tests/test_production_controls.py`, `.env.example`, `docs/api-contract.md`, `PROJECT.md`.
+- Next: Coordinate with Intern 4 to register `app/api/privacy.py` in `app/main.py` at Stage 2 integration and with Intern 5 on required production env vars.
+- Notes/gotchas: Apply migration `9b3f2e7a4c11` (`alembic upgrade head`) before running the backend. Proposed rate-limit defaults (`20/min` OTP per IP, `60/min` events per user, `120/min` general per user, `60/min` general anon per IP) should be tuned after staging load tests.
 
 ### 2026-12-22 (Task 5A, private school submissions)
 
