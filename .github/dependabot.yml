@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    target-branch: feat/game-lab-integration
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: feat/game-lab-integration
+    schedule:
+      interval: weekly
+  - package-ecosystem: pub
+    directories:
+      - /app
+      - /app/packages/safar_game_lab
+    target-branch: feat/game-lab-integration
+    schedule:
+      interval: weekly

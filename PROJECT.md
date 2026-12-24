@@ -324,6 +324,11 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-23 (S10–S12, S19). Generate Python 3.12 runtime and dev locks from
+  pyproject.toml with shared runtime pins. Use read-only PR checks with pinned
+  actions and checksum-verified scanner binaries. Report an absent S18 image
+  explicitly so reviewers can distinguish missing evidence from a clean scan.
+
 - 2026-12-21. Default the backend to production when `ENV` is unset so startup
   requires a deployment JWT secret and OTP responses omit the development code.
 
@@ -479,6 +484,10 @@ S09 media integrity is implemented on `feat/safar-i1-media-integrity`: pending u
 
 S13–S16 and S20 production API controls are implemented on `feat/safar-i2-api-controls`: startup rejects missing/sample DB, storage, signing, CORS, and proxy settings outside `ENV=development` (reporting field names only); default access token TTL is 1 hour (`TOKEN_TTL_HOURS=1`) with refresh rotation; `/docs`, `/redoc`, and `/openapi.json` are disabled outside development; and PostgreSQL-backed rate limiting (`rate_limit_buckets`, migration `9b3f2e7a4c11`) shares OTP, batch-event, and general budgets across workers with trusted-proxy-only header parsing.
 
+Intern 3 adds hashed Python locks, weekly dependency update configuration and
+PR security checks. The actual backend image scan awaits S18. See
+[security checks](docs/security-checks.md) for the proposed review thresholds.
+
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
 
@@ -558,6 +567,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 - Files: `backend/app/config.py`, `backend/app/auth/tokens.py`, `backend/app/main.py`, `backend/app/security/__init__.py`, `backend/app/security/startup.py`, `backend/app/security/rate_limit.py`, `backend/app/models/rate_limit.py`, `backend/app/models/__init__.py`, `backend/alembic/versions/9b3f2e7a4c11_add_rate_limit_buckets.py`, `backend/tests/conftest.py`, `backend/tests/test_refresh_and_cors.py`, `backend/tests/test_production_controls.py`, `.env.example`, `docs/api-contract.md`, `PROJECT.md`.
 - Next: Coordinate with Intern 4 to register `app/api/privacy.py` in `app/main.py` at Stage 2 integration and with Intern 5 on required production env vars.
 - Notes/gotchas: Apply migration `9b3f2e7a4c11` (`alembic upgrade head`) before running the backend. Proposed rate-limit defaults (`20/min` OTP per IP, `60/min` events per user, `120/min` general per user, `60/min` general anon per IP) should be tuned after staging load tests.
+
+### 2026-12-23 (Intern 3, security CI and dependency locks)
+
+Installed both locks twice in clean Python 3.12 environments. Both pairs
+matched. Verified migrations and 506 backend tests with disposable PostgreSQL
+and MinIO. Checked scanner failures with temporary synthetic fixtures outside
+Git. The Trivy fixture contained package metadata only. No app schema change.
 
 ### 2026-12-22 (Task 5A, private school submissions)
 
