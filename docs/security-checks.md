@@ -74,9 +74,9 @@ nonzero exit and the expected finding. A scanner startup error fails the test.
 - Scan a scratch image containing only synthetic requests 2.19.0 package
   metadata. Expect a high severity finding. Remove the image after testing.
 
-Until S18 adds `backend/Dockerfile`, check the job summary for the missing
-image warning. On the combined branch require an actual successful build
-and Trivy scan before release. The job never pushes an image.
+Require a successful build of `backend/Dockerfile` and a passing Trivy
+scan before release. A missing image warning means the scan did not run.
+The job never pushes an image.
 
 To roll back, revert the workflow, lock and documentation changes together
 and rerun CI. No database migration or data rollback is involved.

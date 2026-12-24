@@ -9,6 +9,7 @@ import '../services.dart';
 import 'color_blocks_page.dart';
 import 'common.dart';
 import 'safar_theme.dart';
+import 'privacy_screen.dart';
 
 /// Phone OTP sign-in: phone number → code. One question per screen.
 class LoginFlow extends StatefulWidget {
@@ -141,6 +142,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
           busyLabel: l10n.loginSending,
           onPressed: _submit,
         ),
+        if (AppConfig.privacyDeletion) const DeletionReceipt(),
         if (AppConfig.showDevCode) ...[
           const SizedBox(height: 12),
           ExpansionTile(

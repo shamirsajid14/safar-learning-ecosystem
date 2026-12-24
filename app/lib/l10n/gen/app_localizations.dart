@@ -99,6 +99,114 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and deletion'**
+  String get privacyTitle;
+
+  /// No description provided for @privacyChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete one child’s data'**
+  String get privacyChild;
+
+  /// No description provided for @privacyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account and all children’s data'**
+  String get privacyAccount;
+
+  /// No description provided for @privacyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes profiles, activities, scores, plans, recordings, transcripts and shared access for the children shown below. You will lose access as soon as you submit. This cannot be undone.'**
+  String get privacyHelp;
+
+  /// No description provided for @privacyAccountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This also removes your guardian profile, sign-in and sessions on all devices.'**
+  String get privacyAccountHelp;
+
+  /// No description provided for @privacyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand and want to permanently delete this data.'**
+  String get privacyConfirm;
+
+  /// No description provided for @privacySubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit deletion request'**
+  String get privacySubmit;
+
+  /// No description provided for @privacyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Six-digit verification code'**
+  String get privacyCode;
+
+  /// No description provided for @privacyPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Request received. Deletion is pending.'**
+  String get privacyPending;
+
+  /// No description provided for @privacyProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup is in progress. It will retry automatically.'**
+  String get privacyProcessing;
+
+  /// No description provided for @privacyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion is incomplete. Contact support if this continues.'**
+  String get privacyFailed;
+
+  /// No description provided for @privacyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion completed.'**
+  String get privacyDone;
+
+  /// No description provided for @privacyRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check deletion status'**
+  String get privacyRefresh;
+
+  /// No description provided for @privacyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm the request. Refresh the status before trying again.'**
+  String get privacyError;
+
+  /// No description provided for @privacyNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion has not been confirmed on this device.'**
+  String get privacyNotConfirmed;
+
+  /// No description provided for @privacyCodeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the code or request a new one.'**
+  String get privacyCodeError;
+
+  /// No description provided for @privacyBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get privacyBack;
+
+  /// No description provided for @privacyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get privacyHistory;
+
   /// No description provided for @adminUnlock.
   ///
   /// In en, this message translates to:

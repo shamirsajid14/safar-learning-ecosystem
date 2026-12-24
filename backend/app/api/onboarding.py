@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth.access import Principal
 from app.auth.deps import current_principal
 from app.db import get_db
-from app.models import Child, Consent, Guardian, School, User
+from app.models import Child, Consent, DeletionRequest, Guardian, School, User
 from app.onboarding import options
 from app.onboarding.age import age_band
 from app.onboarding.schools import school_visible_to
@@ -64,6 +64,16 @@ def onboard(
 
     # Guardian + child + consent in one transaction: all or nothing.
     try:
+        if principal.user_id is not None:
+            owner = db.scalar(select(User.id).where(User.id == principal.user_id).with_for_update())
+            if not owner or db.scalar(
+                select(DeletionRequest.id).where(
+                    DeletionRequest.owner_id == owner,
+                    DeletionRequest.scope == "account",
+                    DeletionRequest.status != "completed",
+                )
+            ):
+                raise HTTPException(409, "Account unavailable")
         # A second sibling onboards with the same phone and reuses the guardian row
         # instead of failing on the phone-unique constraint. Existing name/relationship
         # are kept as-is (not overwritten by whatever this onboarding call typed in).

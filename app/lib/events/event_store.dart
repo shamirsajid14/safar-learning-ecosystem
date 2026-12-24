@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import 'queued_event.dart';
 
 abstract interface class EventStorage {
+  Future<void> purgeChildren(Set<String> ids);
   Future<void> close();
   Future<void> add(QueuedEvent event);
   Future<List<StoredEvent>> pending(int? limit);
@@ -37,6 +38,22 @@ class StoredEvent {
 /// answered for them (accepted or duplicate). Events the server refuses are kept with
 /// status `parked`, never deleted, so nothing a child did is ever lost on the device.
 class EventStore implements EventStorage {
+  @override
+  Future<void> purgeChildren(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    await _db.transaction((txn) async {
+      final rows = await txn.query(_table, columns: ['seq', 'body']);
+      final batch = txn.batch();
+      for (final row in rows) {
+        final body = jsonDecode(row['body'] as String) as Map;
+        if (ids.contains(body['child_id'])) {
+          batch.delete(_table, where: 'seq = ?', whereArgs: [row['seq']]);
+        }
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
   EventStore._(this._db);
 
   final Database _db;

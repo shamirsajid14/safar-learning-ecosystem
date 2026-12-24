@@ -60,8 +60,11 @@ jobs:
           test "$heads" -eq 1
           alembic upgrade head
           alembic check
-          alembic downgrade -1
+          # On this empty CI database exercise both branches of the S14/S17
+          # merge. A relative -1 has two possible parents at that revision.
+          alembic downgrade e4a6bd271c03
           alembic upgrade head
+          alembic check
       - name: Start local S3 for backend media tests
         run: |
           docker run -d --name minio \

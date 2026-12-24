@@ -25,6 +25,7 @@ from app.api import (
     onboarding,
     plans,
     practice_review,
+    privacy,
     profile,
     reviews,
     scoring,
@@ -105,6 +106,7 @@ def create_app(
     application.include_router(profile.router)
     application.include_router(plans.router)
     application.include_router(practice_review.router)
+    application.include_router(privacy.router)
     application.include_router(scoring.router)
     application.include_router(onboarding.router)
     application.include_router(children.router)

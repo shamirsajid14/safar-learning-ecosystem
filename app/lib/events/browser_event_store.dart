@@ -8,6 +8,18 @@ import 'queued_event.dart';
 
 /// Browser-backed storage for the same queue used by the tablet.
 class BrowserEventStore implements EventStorage {
+  @override
+  Future<void> purgeChildren(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    for (final entry in (await _storage.readAll()).entries) {
+      if (!entry.key.startsWith(_prefix)) continue;
+      final row = jsonDecode(entry.value) as Map;
+      if (ids.contains((row['body'] as Map)['child_id'])) {
+        await _storage.delete(key: entry.key);
+      }
+    }
+  }
+
   BrowserEventStore([
     this._storage = const FlutterSecureStorage(
       webOptions: WebOptions(publicKey: 'SafarEventQueue'),

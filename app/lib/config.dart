@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 /// build points at a backend on the development machine: `10.0.2.2` is the host's
 /// loopback as seen from the Android emulator, and `localhost` works for the web build.
 class AppConfig {
+  static const privacyDeletion =
+      kDebugMode && bool.fromEnvironment('PRIVACY_DELETION');
   const AppConfig({required this.apiBaseUrl});
 
   final String apiBaseUrl;

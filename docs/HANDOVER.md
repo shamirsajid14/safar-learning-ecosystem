@@ -240,7 +240,7 @@ On the Android emulator the app reaches your computer's backend at `10.0.2.2`, w
 
 - One Alembic migration per schema change. **Never edit a migration that is already on `main`.** Write a new one.
 - **Rebase onto the latest `main` before you run `alembic revision --autogenerate`.** Two people creating migrations from the same parent makes two heads.
-- Before you open the PR, test on a clean database: `docker compose down -v`, `docker compose up -d`, `alembic upgrade head`, then `alembic downgrade -1` and `alembic upgrade head` again.
+- Before you open the PR, use a disposable database. Run `alembic upgrade head`, then `alembic downgrade -1` and `alembic upgrade head` again. At the two-parent revision `af21c80e5a17`, use `alembic downgrade e4a6bd271c03` to exercise both branches because a single step is ambiguous.
 - `alembic check` must show no drift.
 
 ### 8.4 Shared contracts: tell the team before you change them

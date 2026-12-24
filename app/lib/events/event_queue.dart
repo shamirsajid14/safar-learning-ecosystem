@@ -76,6 +76,16 @@ class EventQueue extends ChangeNotifier {
   }) : _random = random ?? Random();
 
   final EventStorage store;
+  Future<void> Function()? beforeSync;
+  final _deleted = <String>{};
+
+  Future<void> forgetChildren(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    _deleted.addAll(ids);
+    await store.purgeChildren(ids);
+    await refreshCounts();
+  }
+
   final SendBatch send;
   final int batchSize;
   final Duration debounce;
@@ -120,7 +130,11 @@ class EventQueue extends ChangeNotifier {
   }
 
   Future<void> enqueue(QueuedEvent event) async {
+    if (_deleted.contains(event.childId)) return;
     await store.add(event);
+    if (_deleted.contains(event.childId)) {
+      await store.purgeChildren({event.childId});
+    }
     await refreshCounts();
     // Keep the current deadline while trials are arriving continuously.
     if (_consecutiveFailures == 0 && _timer?.isActive != true) {
@@ -157,6 +171,14 @@ class EventQueue extends ChangeNotifier {
     var duplicates = 0;
     var parked = 0;
     ApiErrorKind? error;
+
+    try {
+      await beforeSync?.call();
+    } on ApiException catch (e) {
+      error = e.kind;
+    } on Object {
+      error = ApiErrorKind.other;
+    }
 
     while (error == null) {
       final batch = await store.pending(batchSize);

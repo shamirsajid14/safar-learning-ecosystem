@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:safar_game_lab/safar_game_lab.dart';
 
 import '../api/api_client.dart';
+import '../config.dart';
+import 'privacy_screen.dart';
 import '../events/event_queue.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../locale_controller.dart';
@@ -125,6 +127,10 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 16),
             SyncStatusPanel(queue: queue, showWhenClear: true),
           ],
+          if (AppConfig.privacyDeletion &&
+              services.auth.user?.role == 'guardian' &&
+              services.children.playing == null)
+            const PrivacyLink(),
           if (kDebugMode) ...[
             const SizedBox(height: 16),
             Card(

@@ -324,10 +324,20 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-24. Register the privacy router inside the production app factory
+  so startup validation and rate limits also cover deletion requests. Join
+  both independent migrations without rewriting either revision.
+
 - 2026-12-23 (S10–S12, S19). Generate Python 3.12 runtime and dev locks from
   pyproject.toml with shared runtime pins. Use read-only PR checks with pinned
   actions and checksum-verified scanner binaries. Report an absent S18 image
   explicitly so reviewers can distinguish missing evidence from a clean scan.
+
+- 2026-12-23 (S17). A guardian verifies deletion with a fresh phone code and
+  confirms the exact target IDs. Requests go to a retryable worker. S09 alone
+  confirms storage deletion. Keep S17 gated to opt-in development with synthetic
+  records pending retention and restore approval. The device keeps a random
+  receipt for account completion because the original login will cease to exist.
 
 - 2026-12-21. Default the backend to production when `ENV` is unset so startup
   requires a deployment JWT secret and OTP responses omit the development code.
@@ -485,8 +495,12 @@ S09 media integrity is implemented on `feat/safar-i1-media-integrity`: pending u
 S13–S16 and S20 production API controls are implemented on `feat/safar-i2-api-controls`: startup rejects missing/sample DB, storage, signing, CORS, and proxy settings outside `ENV=development` (reporting field names only); default access token TTL is 1 hour (`TOKEN_TTL_HOURS=1`) with refresh rotation; `/docs`, `/redoc`, and `/openapi.json` are disabled outside development; and PostgreSQL-backed rate limiting (`rate_limit_buckets`, migration `9b3f2e7a4c11`) shares OTP, batch-event, and general budgets across workers with trusted-proxy-only header parsing.
 
 Intern 3 adds hashed Python locks, weekly dependency update configuration and
-PR security checks. The actual backend image scan awaits S18. See
+PR security checks. The S18 Dockerfile now enables the Trivy image scan. See
 [security checks](docs/security-checks.md) for the proposed review thresholds.
+
+S17 uses S09's media cleanup service for guardian deletion. The feature remains
+opt-in for synthetic development data. The combined migration head is
+`af21c80e5a17`. See [guardian deletion](docs/guardian-deletion.md).
 
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
@@ -554,6 +568,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 
 ## 14. Build log
 
+### 2026-12-24 (production-readiness integration)
+
+Combined PRs #16, #18, #19, #20 and #21. Resolved shared API and project
+notes and wired privacy into the app factory. Verified upgrade, rollback to
+`e4a6bd271c03` and re-upgrade on an empty database. CI uses this explicit
+common parent because Alembic cannot choose a unique relative downgrade.
+
 ### 2026-12-23 (Intern 1 / S09, protect saved recordings)
 
 - Built: Separated temporary upload keys (`pending/{kind}/{id}/{attempt}`) from immutable finalized keys (`final/{kind}/{id}`), retired direct client storage write URLs (`upload_url: null` in `POST /media/upload-url`), serialized upload/content/attach against consent withdrawal with exclusive `lock_child_media` (`pg_advisory_xact_lock`), added outage-safe withdrawal purge with retryable cleanup (`retry_media_cleanup`, `purge_child_all_media`, `MediaCleanupReport`) and stale `pending/` sweeping in `cleanup_unlinked_media`.
@@ -574,6 +595,12 @@ Installed both locks twice in clean Python 3.12 environments. Both pairs
 matched. Verified migrations and 506 backend tests with disposable PostgreSQL
 and MinIO. Checked scanner failures with temporary synthetic fixtures outside
 Git. The Trivy fixture contained package metadata only. No app schema change.
+
+### 2026-12-23 (Intern 4, local guardian deletion)
+
+Added verified child and account requests, immediate access blocking, status,
+retry and completion receipts. Tested against disposable data and simulated
+S09 reports. The combined storage test activates when S09 is available.
 
 ### 2026-12-22 (Task 5A, private school submissions)
 
