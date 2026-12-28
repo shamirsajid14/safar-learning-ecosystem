@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from threading import Lock
 from typing import Literal, Protocol
 
 from fastapi import Request, Response
@@ -15,6 +16,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.types import ASGIApp
 
@@ -55,6 +57,7 @@ class PostgresRateLimitStore:
 
     def __init__(self, session_factory: sessionmaker[Session] = SessionLocal) -> None:
         self._session_factory = session_factory
+        self._prune_lock = Lock()
         self._hits_since_prune = 0
 
     def hit(
@@ -88,9 +91,12 @@ class PostgresRateLimitStore:
             )
             count = int(db.execute(stmt).scalar_one())
 
-            self._hits_since_prune += 1
-            if self._hits_since_prune >= _PRUNE_INTERVAL:
-                self._hits_since_prune = 0
+            with self._prune_lock:
+                self._hits_since_prune += 1
+                prune = self._hits_since_prune >= _PRUNE_INTERVAL
+                if prune:
+                    self._hits_since_prune = 0
+            if prune:
                 cutoff = datetime.fromtimestamp(now_ts, tz=UTC)
                 db.execute(delete(RateLimitBucket).where(RateLimitBucket.expires_at < cutoff))
 
@@ -257,7 +263,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         cfg = self._active_settings()
         trusted_proxies = parse_trusted_proxies(cfg.parsed_trusted_proxies)
-        decision = evaluate_request_limit(
+        decision = await run_in_threadpool(
+            evaluate_request_limit,
             request,
             cfg=cfg,
             trusted_proxies=trusted_proxies,

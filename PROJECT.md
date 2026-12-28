@@ -324,6 +324,13 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-28. Require a successful storage inventory as well as individual
+  purges before confirming deletion. Retry incomplete purges during daily
+  maintenance. Retire direct upload links offline to prevent overlapping
+  writes, and verify each copy before committing a new reference. Run
+  synchronous rate-limit database work in the worker pool so slow counters
+  do not stall other requests on the API event loop.
+
 - 2026-12-24. Register the privacy router inside the production app factory
   so startup validation and rate limits also cover deletion requests. Join
   both independent migrations without rewriting either revision.
@@ -490,6 +497,11 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+- 2026-12-28. The existing daily job now expires uploads and retries media
+  cleanup. Staging smoke checks block unresolved legacy recordings. See
+  `docs/staging-runbook.md` for the offline transition and scheduling.
+  Guardian deletion remains restricted to opted-in development environments.
+
 S09 media integrity is implemented on `feat/safar-i1-media-integrity`: pending uploads stage under unique `pending/{kind}/{id}/{attempt}` keys via the controlled `PUT /media/{id}/content` route (`upload_url: null`), `POST /media/{id}/attach` verifies size and WAV integrity before promoting to immutable `final/{kind}/{id}` and deleting staging copies, consent withdrawal serializes via exclusive `lock_child_media` (`pg_advisory_xact_lock`) and degrades gracefully on MinIO outages with retryable cleanup (`retry_media_cleanup` / `purge_child_all_media` / `POST /admin/media/cleanup-unlinked`).
 
 S13–S16 and S20 production API controls are implemented on `feat/safar-i2-api-controls`: startup rejects missing/sample DB, storage, signing, CORS, and proxy settings outside `ENV=development` (reporting field names only); default access token TTL is 1 hour (`TOKEN_TTL_HOURS=1`) with refresh rotation; `/docs`, `/redoc`, and `/openapi.json` are disabled outside development; and PostgreSQL-backed rate limiting (`rate_limit_buckets`, migration `9b3f2e7a4c11`) shares OTP, batch-event, and general budgets across workers with trusted-proxy-only header parsing.
@@ -567,6 +579,13 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 23. [ ] Full physical Android Week 1 QA. The debug APK installed in place, connected to the isolated local API over USB, and completed fictional sign-in and onboarding. The timed phone smoke test and backend results are in the Android QA report.
 
 ## 14. Build log
+
+### 2026-12-28 (production-readiness follow-up)
+
+Propagated incomplete sweeps through S09 and S17, added a resumable offline
+storage transition, shared daily and admin cleanup, and moved S14 database
+work off the event loop. Added regression coverage for interrupted copies,
+cleanup failures, retry after restart and concurrent requests. No schema change.
 
 ### 2026-12-24 (production-readiness integration)
 

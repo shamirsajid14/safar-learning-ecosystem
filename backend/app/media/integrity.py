@@ -45,14 +45,15 @@ class MediaCleanupReport:
     deleted_keys: tuple[str, ...]
     failed_media_ids: tuple[UUID, ...]
     orphaned_pending_deleted: tuple[str, ...] = ()
+    sweep_failed: bool = False
 
     @property
     def completed(self) -> bool:
-        return len(self.failed_media_ids) == 0
+        return self.pending_retry_count == 0
 
     @property
     def pending_retry_count(self) -> int:
-        return len(self.failed_media_ids)
+        return len(self.failed_media_ids) + int(self.sweep_failed)
 
 
 def lock_child_media(db: Session, child_id: UUID) -> None:
@@ -218,6 +219,9 @@ def sweep_stale_pending_objects(
             continue
         try:
             delete_object_quietly(key)
+            if head_object_size(key) is not None:
+                all_ok = False
+                continue
             deleted.append(key)
         except _STORAGE_ERRORS:
             all_ok = False
@@ -256,10 +260,11 @@ def retry_failed_cleanups(
         else:
             failed_ids.append(media.id)
 
-    _, orphaned = sweep_stale_pending_objects(db, child_id=child_id, now=now)
+    swept, orphaned = sweep_stale_pending_objects(db, child_id=child_id, now=now)
     return MediaCleanupReport(
         processed_media_ids=tuple(processed_ids),
         deleted_keys=tuple(deleted_keys),
         failed_media_ids=tuple(failed_ids),
         orphaned_pending_deleted=tuple(orphaned),
+        sweep_failed=not swept,
     )

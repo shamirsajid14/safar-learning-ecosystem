@@ -435,7 +435,7 @@ def test_b05_audio_upload_attach_retry_idempotency_and_cleanup() -> None:
             stale_row.expires_at = datetime.now(UTC) - timedelta(minutes=5)
             stale_db.commit()
             cleaned = cleanup_unlinked_media(stale_db)
-            assert cleaned >= 1
+            assert cleaned == 1
             stale_db.refresh(stale_row)
             assert stale_row.status == "abandoned"
         assert head_object_size(stale_key) is None

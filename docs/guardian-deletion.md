@@ -29,6 +29,10 @@ explicitly for both processes.
 
 ### S09 integration
 
+If the final temporary-object inventory or cleanup fails, the request stays
+in processing even after individual object removal succeeds. Rerun the
+deletion worker after storage recovers to verify the sweep and finish.
+
 The combined branch includes the S09 exports. If they are unavailable the
 worker records a retryable failure for requests with children.
 **Do not submit against an account you need to use again.**

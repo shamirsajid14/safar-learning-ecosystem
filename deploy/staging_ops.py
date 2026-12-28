@@ -3,7 +3,8 @@
 import sys
 from uuid import uuid4
 
-from app.db import engine
+from app.db import SessionLocal, engine
+from app.jobs.transition_media import require_transition_complete
 from app.jobs import daily
 from app.storage import (
     delete_object_quietly,
@@ -29,6 +30,9 @@ def smoke() -> None:
         ).scalar_one()
         db.execute(text("SELECT 1 FROM children LIMIT 0"))
         print("Database ready at revision", revision)
+
+    with SessionLocal() as session:
+        require_transition_complete(session)
 
     key = "staging-probe/" + uuid4().hex
     payload = b"synthetic storage check"

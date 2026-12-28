@@ -79,6 +79,35 @@ approved limits on the combined build. Proxy headers are disabled by default.
 Verify the deployment's trusted proxy configuration with Intern 2 before
 testing client-specific limits. Tutor and destructive privacy jobs remain off.
 
+## Upgrade from direct uploads
+
+For an existing installation that issued signed uploads to `audio/{id}` or
+`video/{id}`, keep ingress closed and pause API replicas, workers and jobs.
+Record the UTC time when the last signer stopped. Revoke the old signing
+credentials or deny legacy PUTs at storage, drain in-flight writes and wait
+at least 300 seconds from shutdown (longer for custom expiry or clock skew).
+Use separate credentials for the transition. Verify an isolated backup of
+both the database and storage and compare the old inventory with trusted
+records. The copy check cannot establish authenticity of historical bytes.
+
+After the schema migration below and before starting the candidate API,
+set `SIGNER_STOPPED_AT` to that ISO 8601 timestamp including its UTC offset.
+Run the candidate image once with the application role and the correct
+private bucket. No transition is needed for a fresh empty installation.
+
+```sh
+docker compose -f deploy/compose.staging.yml run --rm daily python -m app.jobs.transition_media --signer-stopped-at "$SIGNER_STOPPED_AT"
+```
+
+The command checks the minimum interval, verifies attached and pending
+copies byte for byte, commits the new pointer, then removes the legacy
+object. Removed or abandoned objects are purged without copying. Investigate
+missing recordings, conflicting copies or unmatched objects offline.
+Rerun after interruption and require a clean second pass and smoke check
+before reopening traffic. Preserve the deny rule on old upload paths.
+Use only a rollback image compatible with the new keys. Keep ingress closed
+if recovery requires an isolated restore and reconciliation of deletions.
+
 ## Promote and verify
 
 Record the candidate and previous image digests, matching deployment files,
@@ -105,7 +134,10 @@ Repeat after an API restart. Hold traffic if any step fails.
 Schedule the following command once daily at 02:00 UTC using one external
 scheduler with overlap disabled. The wrapper holds a PostgreSQL advisory
 lock across the job's commits. Alert on nonzero exit or missing completion.
-Investigate failures before rerunning the idempotent job.
+The daily job also abandons expired uploads, retries failed purges and
+sweeps temporary objects. An incomplete pass preserves retry markers and
+exits nonzero. Check storage connectivity and permissions, then rerun.
+The job does not enable or process guardian deletion requests.
 
 ```sh
 docker compose -f deploy/compose.staging.yml run --rm daily

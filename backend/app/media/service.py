@@ -124,6 +124,7 @@ def purge_child_all_media(
         deleted_keys=deleted,
         failed_media_ids=tuple(sorted(still_failed, key=str)),
         orphaned_pending_deleted=retry_report.orphaned_pending_deleted,
+        sweep_failed=retry_report.sweep_failed,
     )
 
 
@@ -135,3 +136,29 @@ def retry_media_cleanup(
 ) -> MediaCleanupReport:
     """Retry any failed media storage purges and sweep expired/late ``pending/`` objects."""
     return retry_failed_cleanups(db, child_id=child_id, now=now)
+
+
+def maintain_media(db: Session, *, now: datetime | None = None) -> tuple[int, MediaCleanupReport]:
+    """Abandon expired unlinked uploads, retry failed purges, and sweep late pending objects."""
+    cutoff = now or datetime.now(UTC)
+    stale = list(
+        db.scalars(
+            select(MediaObject)
+            .where(
+                MediaObject.status == "pending",
+                MediaObject.expires_at.is_not(None),
+                MediaObject.expires_at < cutoff,
+            )
+            .with_for_update()
+        ).all()
+    )
+    for media in stale:
+        media.status = "abandoned"
+        if media.byte_size is None:
+            media.byte_size = 1
+    # SessionLocal disables autoflush. Include newly expired rows in this pass.
+    db.flush()
+    retry_report = retry_failed_cleanups(db, now=cutoff)
+    if stale or retry_report.processed_media_ids:
+        db.commit()
+    return len(stale), retry_report
