@@ -10,6 +10,67 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get privacyTitle => 'Privacy and deletion';
+
+  @override
+  String get privacyChild => 'Delete one child’s data';
+
+  @override
+  String get privacyAccount => 'Delete my account and all children’s data';
+
+  @override
+  String get privacyHelp =>
+      'This removes profiles, activities, scores, plans, recordings, transcripts and shared access for the children shown below. You will lose access as soon as you submit. This cannot be undone.';
+
+  @override
+  String get privacyAccountHelp =>
+      'This also removes your guardian profile, sign-in and sessions on all devices.';
+
+  @override
+  String get privacyConfirm =>
+      'I understand and want to permanently delete this data.';
+
+  @override
+  String get privacySubmit => 'Submit deletion request';
+
+  @override
+  String get privacyCode => 'Six-digit verification code';
+
+  @override
+  String get privacyPending => 'Request received. Deletion is pending.';
+
+  @override
+  String get privacyProcessing =>
+      'Cleanup is in progress. It will retry automatically.';
+
+  @override
+  String get privacyFailed =>
+      'Deletion is incomplete. Contact support if this continues.';
+
+  @override
+  String get privacyDone => 'Deletion completed.';
+
+  @override
+  String get privacyRefresh => 'Check deletion status';
+
+  @override
+  String get privacyError =>
+      'Could not confirm the request. Refresh the status before trying again.';
+
+  @override
+  String get privacyNotConfirmed =>
+      'Account deletion has not been confirmed on this device.';
+
+  @override
+  String get privacyCodeError => 'Check the code or request a new one.';
+
+  @override
+  String get privacyBack => 'Go back';
+
+  @override
+  String get privacyHistory => 'Your requests';
+
+  @override
   String get adminUnlock => 'Unlock guardian sign-in';
 
   @override

@@ -18,7 +18,9 @@ from app.models.content import ActivityContentVersion
 from app.models.events import SignalEvent
 from app.models.identity import Child, Consent, Guardian, School
 from app.models.media import MediaObject
+from app.models.privacy import DeletionRequest
 from app.models.progress import GuardianNotice, Recheck
+from app.models.rate_limit import RateLimitBucket
 from app.models.safety import SafetyFlag
 from app.models.scoring import Plan, PlanModule, SkillScore
 from app.models.sessions import ActivityRun, ChildSession, Week1Progress
@@ -42,6 +44,7 @@ __all__ = [
     "Child",
     "ChildSession",
     "Consent",
+    "DeletionRequest",
     "Guardian",
     "GuardianNotice",
     "MediaObject",
@@ -54,6 +57,7 @@ __all__ = [
     "PracticeGoalEvent",
     "PracticeNote",
     "PracticeNoteEvent",
+    "RateLimitBucket",
     "Recheck",
     "RefreshToken",
     "SafetyFlag",

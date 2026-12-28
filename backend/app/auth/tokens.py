@@ -7,36 +7,59 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 
-from app.config import settings
+from app.config import Settings, settings
 
 ALGORITHM = "HS256"
 DEV_SECRET = "dev-only-secret-change-me-for-any-real-deployment"
+_SAMPLE_SECRETS = frozenset(
+    {
+        DEV_SECRET,
+        "changeme",
+        "secret",
+        "password",
+        "test",
+        "development",
+    }
+)
 
 
 class InvalidToken(Exception):
     pass
 
 
-def check_secret_configured() -> None:
-    if settings.is_development:
+def is_valid_signing_secret(secret: str) -> bool:
+    stripped = secret.strip()
+    if len(stripped) < 32:
+        return False
+    lowered = stripped.lower()
+    if lowered in _SAMPLE_SECRETS or lowered.startswith("dev-only"):
+        return False
+    return len(set(stripped)) >= 6
+
+
+def check_secret_configured(cfg: Settings | None = None) -> None:
+    active = cfg or settings
+    if active.is_development:
         return
-    if settings.jwt_secret == DEV_SECRET or len(settings.jwt_secret) < 32:
+    if not is_valid_signing_secret(active.jwt_secret):
         raise RuntimeError("JWT_SECRET must be set (32+ characters) outside development")
 
 
-def issue_token(user_id: uuid.UUID) -> str:
+def issue_token(user_id: uuid.UUID, *, cfg: Settings | None = None) -> str:
+    active = cfg or settings
     now = datetime.now(UTC)
     claims = {
         "sub": str(user_id),
         "iat": now,
-        "exp": now + timedelta(seconds=settings.access_token_ttl_seconds),
+        "exp": now + timedelta(seconds=active.access_token_ttl_seconds),
     }
-    return jwt.encode(claims, settings.jwt_secret, algorithm=ALGORITHM)
+    return jwt.encode(claims, active.jwt_secret, algorithm=ALGORITHM)
 
 
-def read_token(token: str) -> uuid.UUID:
+def read_token(token: str, *, cfg: Settings | None = None) -> uuid.UUID:
+    active = cfg or settings
     try:
-        claims = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM])
+        claims = jwt.decode(token, active.jwt_secret, algorithms=[ALGORITHM])
         return uuid.UUID(claims["sub"])
     except (jwt.PyJWTError, KeyError, ValueError) as exc:
         raise InvalidToken(str(exc)) from exc

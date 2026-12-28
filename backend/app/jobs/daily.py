@@ -1,5 +1,5 @@
 """The daily job: open due re-checks, raise tier-2 struggle flags, create guardian
-notices. Run once a day from cron or a systemd timer:
+notices and retry media cleanup. Run once a day from cron or a systemd timer:
 
     python -m app.jobs.daily
 
@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
+from app.media.service import maintain_media
 from app.models import Week1Progress
 from app.models.sessions import WEEK1_DAYS
 from app.rechecks.service import schedule_if_due
@@ -38,7 +39,12 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     db = SessionLocal()
     try:
-        logger.info("daily job: %s", run(db, datetime.now(UTC)))
+        now = datetime.now(UTC)
+        logger.info("daily job: %s", run(db, now))
+        expired, report = maintain_media(db, now=now)
+        logger.info("Media expired=%d retries_pending=%d", expired, report.pending_retry_count)
+        if not report.completed:
+            raise SystemExit("Incomplete media cleanup. Check storage and rerun daily.")
     finally:
         db.close()
 

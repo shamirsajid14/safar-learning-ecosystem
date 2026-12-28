@@ -118,6 +118,24 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test('deletion clears parked and pending events before reconnect, preserving siblings', () async {
+    final queue = await openQueue();
+    final parked = _event();
+    await queue.enqueue(parked);
+    await queue.store.park(parked.eventId, 'no_access');
+    await queue.enqueue(_event());
+    final sibling = _event(child: _otherChild);
+    await queue.enqueue(sibling);
+    queue.beforeSync = () => queue.forgetChildren({_child});
+    final outcome = await queue.syncNow();
+    expect(outcome.delivered, 1);
+    expect(server.stored.keys, [sibling.eventId]);
+    expect(queue.parkedCount, 0);
+    await queue.enqueue(_event());
+    expect(queue.pendingCount, 0);
+    queue.dispose();
+  });
+
   group('QueuedEvent', () {
     test('gets a client UUID v4, UTC timestamp and no source field', () {
       final json = _event().toJson();

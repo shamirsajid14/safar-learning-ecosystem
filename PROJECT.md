@@ -324,10 +324,36 @@ python -m app.jobs.daily        # once a day (cron): re-checks, struggle flags, 
 
 ## 11. Decision log
 
+- 2026-12-28. Require a successful storage inventory as well as individual
+  purges before confirming deletion. Retry incomplete purges during daily
+  maintenance. Retire direct upload links offline to prevent overlapping
+  writes, and verify each copy before committing a new reference. Run
+  synchronous rate-limit database work in the worker pool so slow counters
+  do not stall other requests on the API event loop.
+
+- 2026-12-24. Register the privacy router inside the production app factory
+  so startup validation and rate limits also cover deletion requests. Join
+  both independent migrations without rewriting either revision.
+
+- 2026-12-23 (S10–S12, S19). Generate Python 3.12 runtime and dev locks from
+  pyproject.toml with shared runtime pins. Use read-only PR checks with pinned
+  actions and checksum-verified scanner binaries. Report an absent S18 image
+  explicitly so reviewers can distinguish missing evidence from a clean scan.
+
+- 2026-12-23 (S17). A guardian verifies deletion with a fresh phone code and
+  confirms the exact target IDs. Requests go to a retryable worker. S09 alone
+  confirms storage deletion. Keep S17 gated to opt-in development with synthetic
+  records pending retention and restore approval. The device keeps a random
+  receipt for account completion because the original login will cease to exist.
+
 - 2026-12-21. Default the backend to production when `ENV` is unset so startup
   requires a deployment JWT secret and OTP responses omit the development code.
 
 Record every decision here with its date and reason.
+
+- 2026-12-23 (S18). Build the API from a digest-pinned Python 3.12 Alpine
+  image and the S19 runtime lock. Keep migrations separate from API startup
+  so the service can run without schema creation privileges. Ship no credentials.
 
 - 2026-12-21: School searches require three letters and return at most ten literal matches to limit disclosure.
 
@@ -402,6 +428,8 @@ The December 17 merge keeps both Game Lab entry points. The host app retains its
 | 2026-12-16 | Enable the remaining 11 Week 1 players in a debug-only local build | Exercise the full scripted schedule with draft content and fictional learners before content review |
 | 2026-12-16 | Render the assessment result without building the trial board | A fully answered run has no current trial, including when Today reopens it after a refresh |
 | 2026-12-21 | Require HTTPS for object storage outside development | Use the same transport for signed uploads and backend reads while supporting local HTTP MinIO. |
+| 2026-12-23 | Isolate pending uploads from finalized recordings (`pending/{kind}/{id}/{attempt}` → `final/{kind}/{id}`), retire client direct storage PUT links, and track retryable storage purges | Ensures a pre-issued or late upload cannot overwrite a finalized clip or revive a withdrawn recording, serializes uploads against consent withdrawal, and exposes a structured `MediaCleanupReport` for child deletion (S09/S17). |
+| 2026-12-23 | Enforce startup credential validation, 1-hour access tokens, production docs gating, and PostgreSQL-backed cross-worker rate limits (S13–S16) | Fails fast on sample/missing production secrets without leaking values, keeps multi-worker rate limiting atomic without adding Redis, isolates signed-in users sharing NAT IPs, and hides `/docs`/`/redoc`/`/openapi.json` outside development. |
 
 ## 12. Tutor-agent delivery model (per module)
 
@@ -469,8 +497,29 @@ Cost/latency per tutor turn also isn't estimated yet — flagged, not blocking t
 
 ## 13. Current status
 
+- 2026-12-28. The existing daily job now expires uploads and retries media
+  cleanup. Staging smoke checks block unresolved legacy recordings. See
+  `docs/staging-runbook.md` for the offline transition and scheduling.
+  Guardian deletion remains restricted to opted-in development environments.
+
+S09 media integrity is implemented on `feat/safar-i1-media-integrity`: pending uploads stage under unique `pending/{kind}/{id}/{attempt}` keys via the controlled `PUT /media/{id}/content` route (`upload_url: null`), `POST /media/{id}/attach` verifies size and WAV integrity before promoting to immutable `final/{kind}/{id}` and deleting staging copies, consent withdrawal serializes via exclusive `lock_child_media` (`pg_advisory_xact_lock`) and degrades gracefully on MinIO outages with retryable cleanup (`retry_media_cleanup` / `purge_child_all_media` / `POST /admin/media/cleanup-unlinked`).
+
+S13–S16 and S20 production API controls are implemented on `feat/safar-i2-api-controls`: startup rejects missing/sample DB, storage, signing, CORS, and proxy settings outside `ENV=development` (reporting field names only); default access token TTL is 1 hour (`TOKEN_TTL_HOURS=1`) with refresh rotation; `/docs`, `/redoc`, and `/openapi.json` are disabled outside development; and PostgreSQL-backed rate limiting (`rate_limit_buckets`, migration `9b3f2e7a4c11`) shares OTP, batch-event, and general budgets across workers with trusted-proxy-only header parsing.
+
+Intern 3 adds hashed Python locks, weekly dependency update configuration and
+PR security checks. The S18 Dockerfile now enables the Trivy image scan. See
+[security checks](docs/security-checks.md) for the proposed review thresholds.
+
+S17 uses S09's media cleanup service for guardian deletion. The feature remains
+opt-in for synthetic development data. The combined migration head is
+`af21c80e5a17`. See [guardian deletion](docs/guardian-deletion.md).
+
 The backend defaults to production. The local environment template, development
 launcher, and CI explicitly select development mode.
+
+The S18 [staging runbook](docs/staging-runbook.md) covers the non-root Docker
+image, TLS-only rehearsal, single-run daily job and rollback. Live staging
+and owner-managed infrastructure verification remain outstanding.
 
 Guardians can search and reuse only school entries they submitted. Search requires at least
 three letters and returns up to ten matches. Other signed-in users still receive static
@@ -531,11 +580,60 @@ post–Week 1 practice section. See [practice evidence](docs/activity-signal-map
 
 ## 14. Build log
 
+### 2026-12-28 (production-readiness follow-up)
+
+Propagated incomplete sweeps through S09 and S17, added a resumable offline
+storage transition, shared daily and admin cleanup, and moved S14 database
+work off the event loop. Added regression coverage for interrupted copies,
+cleanup failures, retry after restart and concurrent requests. No schema change.
+
+### 2026-12-24 (production-readiness integration)
+
+Combined PRs #16, #18, #19, #20 and #21. Resolved shared API and project
+notes and wired privacy into the app factory. Verified upgrade, rollback to
+`e4a6bd271c03` and re-upgrade on an empty database. CI uses this explicit
+common parent because Alembic cannot choose a unique relative downgrade.
+
+### 2026-12-23 (Intern 1 / S09, protect saved recordings)
+
+- Built: Separated temporary upload keys (`pending/{kind}/{id}/{attempt}`) from immutable finalized keys (`final/{kind}/{id}`), retired direct client storage write URLs (`upload_url: null` in `POST /media/upload-url`), serialized upload/content/attach against consent withdrawal with exclusive `lock_child_media` (`pg_advisory_xact_lock`), added outage-safe withdrawal purge with retryable cleanup (`retry_media_cleanup`, `purge_child_all_media`, `MediaCleanupReport`) and stale `pending/` sweeping in `cleanup_unlinked_media`.
+- Files: `backend/app/storage.py`, `backend/app/media/__init__.py`, `backend/app/media/integrity.py`, `backend/app/media/service.py`, `backend/app/api/media.py`, `backend/tests/test_media_api.py`, `docs/api-contract.md`, `PROJECT.md`.
+- Next: Intern 2 (`S13–S16, S20` — production API controls) on a separate branch off `origin/feat/game-lab-integration`.
+- Notes/gotchas: Zero Alembic migrations added (pending purge retries are tracked via `status IN ('removed', 'abandoned') AND byte_size IS NOT NULL`), keeping migration history clean for Intern 4. Flutter `AudioCapturePanel` already uses `PUT /media/{id}/content` exclusively and parses nullable `upload_url`.
+
+### 2026-12-23 (Intern 2 / S13–S16, S20, harden production API access)
+
+- Built: Added S13 startup validation (`app/security/startup.py`) rejecting missing/sample `DATABASE_URL`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_ENDPOINT`, `MINIO_USE_HTTPS`, `JWT_SECRET`, `CORS_ORIGINS`, and `TRUSTED_PROXIES` outside `ENV=development` without printing values; added S14 PostgreSQL-backed cross-worker rate limiting (`app/security/rate_limit.py`, `app/models/rate_limit.py`, migration `9b3f2e7a4c11`) with trusted-proxy-only IP parsing, per-user isolation, and `429` + `Retry-After`; changed default `TOKEN_TTL_HOURS` from 12 to 1 (`3600` s, S15); disabled `/docs`, `/redoc`, `/openapi.json` outside development via `create_app()` (S16); added isolated no-`.env` S20 tests including 2-worker shared counter verification.
+- Files: `backend/app/config.py`, `backend/app/auth/tokens.py`, `backend/app/main.py`, `backend/app/security/__init__.py`, `backend/app/security/startup.py`, `backend/app/security/rate_limit.py`, `backend/app/models/rate_limit.py`, `backend/app/models/__init__.py`, `backend/alembic/versions/9b3f2e7a4c11_add_rate_limit_buckets.py`, `backend/tests/conftest.py`, `backend/tests/test_refresh_and_cors.py`, `backend/tests/test_production_controls.py`, `.env.example`, `docs/api-contract.md`, `PROJECT.md`.
+- Next: Coordinate with Intern 4 to register `app/api/privacy.py` in `app/main.py` at Stage 2 integration and with Intern 5 on required production env vars.
+- Notes/gotchas: Apply migration `9b3f2e7a4c11` (`alembic upgrade head`) before running the backend. Proposed rate-limit defaults (`20/min` OTP per IP, `60/min` events per user, `120/min` general per user, `60/min` general anon per IP) should be tuned after staging load tests.
+
+### 2026-12-23 (Intern 3, security CI and dependency locks)
+
+Installed both locks twice in clean Python 3.12 environments. Both pairs
+matched. Verified migrations and 506 backend tests with disposable PostgreSQL
+and MinIO. Checked scanner failures with temporary synthetic fixtures outside
+Git. The Trivy fixture contained package metadata only. No app schema change.
+
+### 2026-12-23 (Intern 4, local guardian deletion)
+
+Added verified child and account requests, immediate access blocking, status,
+retry and completion receipts. Tested against disposable data and simulated
+S09 reports. The combined storage test activates when S09 is available.
+
 ### 2026-12-22 (Task 5A, private school submissions)
 
 School search, onboarding and child edits now enforce the same guardian ownership rule.
 Apply migration `f51a728e6b39` before starting the updated backend. It leaves historical
 ownership unset because selecting a school does not prove who submitted its name.
+
+### 2026-12-23 (S18, staging image and release rehearsal)
+
+Added a restricted build context, Compose example and disposable PostgreSQL
+and MinIO exercise. Verified separate migrations at `e4a6bd271c03`, invalid
+JWT rejection, TLS, health, private object round trips, restart and recovery
+from a deliberately unhealthy image. Trivy reported zero high or critical
+findings on the patched build. Repeat on the combined release commit.
 
 ### 2026-12-21 (Task 8, admin score audit)
 

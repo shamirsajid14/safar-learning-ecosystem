@@ -20,10 +20,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from fastapi import HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import any_, literal, select
 from sqlalchemy.orm import Session
 
-from app.models import AccessLog, CareTeamGrant, Child, Consent
+from app.models import AccessLog, CareTeamGrant, Child, Consent, DeletionRequest
 
 
 class Access(StrEnum):
@@ -57,7 +57,21 @@ class Principal:
 SYSTEM = Principal(role="system")
 
 
+def deletion_pending(db: Session, child_id: uuid.UUID) -> bool:
+    blocked = db.scalar(
+        select(DeletionRequest.id)
+        .where(
+            DeletionRequest.status != "completed",
+            literal(child_id) == any_(DeletionRequest.child_ids),
+        )
+        .limit(1)
+    )
+    return blocked is not None
+
+
 def _has_relationship(db: Session, principal: Principal, child: Child) -> bool:
+    if deletion_pending(db, child.id):
+        return False
     if principal.role in ("admin", "system"):
         return True
     if principal.role == "guardian":

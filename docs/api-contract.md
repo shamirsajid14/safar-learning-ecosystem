@@ -2,6 +2,27 @@
 
 The source of truth is the live OpenAPI schema at `/docs` (and `/openapi.json`) once the API is running. This file holds behavioral contracts that don't fit cleanly in OpenAPI: auth flow, idempotency semantics, offline sync, and client failure recovery.
 
+## Guardian deletion (S17, development only)
+
+- `POST /privacy/deletion-requests` requires a guardian bearer token and a fresh
+  UUIDv4 `Idempotency-Key`. Send `scope` (`child` or `account`), `child_ids`
+  (one owned child or every current child) and a six-digit `code` from
+  `POST /auth/otp/request` for the signed-in phone. The submission consumes
+  the code. Retry an uncertain submission with exactly the same key.
+- HTTP 202 returns `id`, `scope`, `child_ids`, `status`, `created_at` and
+  `completed_at`. States are pending, processing, failed (retryable) and
+  completed. HTTP 403 means denied access or invalid verification, 409 means
+  conflicting scope or stale targets and 503 means deletion is disabled.
+- `GET /privacy/deletion-requests` lists the guardian's own requests.
+  `GET /privacy/deletion-requests/{id}` returns one or 404. Staff cannot
+  use these routes. Existing recording consent withdrawal stays independent.
+- After account deletion, `POST /privacy/deletion-requests/receipt` with
+  `{"key":"<original UUIDv4>"}` returns only a completion boolean. Protect
+  the key like a credential. Keep it in secure storage and out of URLs and
+  logs. False also covers unknown keys and conveys no account information.
+
+See [local rehearsal and remaining release decisions](guardian-deletion.md).
+
 ## Auth
 
 Phone-OTP sign-in (`POST /auth/otp/request`, `POST /auth/otp/verify`) returns a bearer JWT access token and a rotating refresh token (`POST /auth/refresh`, `POST /auth/logout`). Roles are `guardian`, `teacher`, `therapist`, and `admin`.
@@ -238,13 +259,27 @@ All therapist endpoints enforce per-child `Access.CLINICAL` with `roles=("therap
   - `POST /children/{child_id}/practice-notes/{note_id}/share`: explicit row-locked share action (`draft` → `shared`, stamps `shared_by` and `shared_at`, appends `shared` event; `409` if already shared).
   - `GET /children/{child_id}/shared-practice-notes` (guardian-only) and `shared_notes` on `GET /children/{child_id}/learning-history`: returns **only** `status == "shared"` notes for that child (`author_name`, `activity`, `what_helped`, `try_next`, `shared_at`), never drafts or internal history.
 
-## Consent-Checked Audio Capture & Upload (B05)
+## Consent-Checked Audio Capture & Upload (B05 / S09)
 
-Raw audio bytes live exclusively in MinIO/S3 object storage (never in PostgreSQL profile tables; Rule #6). Default recording format is Whisper-compatible **16 kHz mono 16-bit PCM WAV (`audio/wav`)** (allowlist: `audio/wav`, `audio/x-wav`, `audio/wave`, `audio/mp4`, `audio/m4a`, `audio/webm`, `audio/ogg`; max 10 MB, max 120 s). No public audio playback/download route is exposed.
+Raw audio bytes live exclusively in MinIO/S3 object storage (never in PostgreSQL profile tables; Rule #6). Default recording format is Whisper-compatible **16 kHz mono 16-bit PCM WAV (`audio/wav`)** (allowlist: `audio/wav`, `audio/x-wav`, `audio/wave`, `audio/mp4`, `audio/m4a`, `audio/webm`, `audio/ogg`; max 10 MB, max 120 s). No public audio playback/download route is exposed, and clients never receive direct object-storage write URLs.
 
 - `GET /children/{child_id}/audio-consent` (`Access.PLAY`): returns live `{audio_consent_active, allowed_activities, default_content_type, max_bytes, max_duration_ms}` so clients can offer a calm neutral skip path before requesting microphone permission.
-- `POST /media/upload-url` (`Access.PLAY`, `201`): validates child, run ownership, audio-enabled activity (`speak_this_line`, `name_the_picture`, `retell_the_story` → `422` otherwise), allowlisted audio MIME type (`422`), and live `consent.audio == true` (`403`). Accepts optional `clip_key` (`1..128` chars) backed by `UNIQUE (activity_run_id, clip_key)`: retrying with the same `clip_key` reuses the original `media_object_id` and `storage_key` without creating a second attachment (`already_attached: true` and `upload_url: null` once linked so saved recordings cannot be replaced).
-- `PUT /media/{media_object_id}/content` (`Access.PLAY`, `200`): consent-checked direct proxy upload to MinIO/S3 (works cleanly from Chrome and Android USB without MinIO CORS/port forwarding), enforcing live consent, MIME allowlist, expiry/abandoned checks (`409`), and early streaming 10 MB size rejection (`413` via `Content-Length` pre-check and chunked stream cutoff before buffering oversized payloads).
-- `POST /media/{media_object_id}/attach` (`Access.PLAY`, `200`): row-locked (`FOR UPDATE`), re-checks live `consent.audio == true` a second time (if revoked mid-upload, purges the MinIO/S3 blob, marks the row `abandoned`, and returns `403`), rejects expired/abandoned uploads (`409`, purging any unlinked blob), verifies the object exists in MinIO/S3 (`409` if missing), and links it (`status = "attached"`). Retrying `/attach` is idempotent.
-- `POST /admin/media/cleanup-unlinked` (admin-only): abandons expired `pending` uploads (`expires_at < now`) and deletes their unattached blobs from object storage.
-- **Consent withdrawal (`POST /children/{child_id}/consent`)** deletes that child's recordings of the withdrawn kind from MinIO/S3 and marks their `media_objects` rows as `removed` with a removal timestamp. Withdrawing audio consent also cancels speech attempts and clears each transcript, therapist rating, reviewer ID and review timestamp. Video-only withdrawal leaves audio reviews intact. Restoring consent does not restore removed recordings or reviews.
+- `POST /media/upload-url` (`Access.PLAY`, `201`): serializes on `lock_child` + exclusive `lock_child_media` advisory lock, validates child, run ownership, audio-enabled activity (`speak_this_line`, `name_the_picture`, `retell_the_story` → `422` otherwise), allowlisted audio MIME type (`422`), and live `consent.audio == true` (`403`). Allocates a unique temporary staging key `pending/{kind}/{media_id}/{attempt_uuid}` and always returns `upload_url: null` (all uploads go through the controlled `/content` route). Accepts optional `clip_key` (`1..128` chars) backed by `UNIQUE (activity_run_id, clip_key)`: retrying with the same `clip_key` reuses the original `media_object_id` with a fresh pending attempt key until attached (`already_attached: true` and `upload_url: null` once linked so saved recordings cannot be replaced).
+- `PUT /media/{media_object_id}/content` (`Access.PLAY`, `200`): serializes on `lock_child` + `lock_child_media`, consent-checked direct proxy upload into the temporary `pending/` key (works cleanly from Chrome and Android USB without MinIO CORS/port forwarding), enforcing live consent, MIME allowlist, expiry/abandoned checks (`409`), and early streaming 10 MB size rejection (`413` via `Content-Length` pre-check and chunked stream cutoff before buffering oversized payloads).
+- `POST /media/{media_object_id}/attach` (`Access.PLAY`, `200`): acquires `lock_child` + `lock_child_media` + `FOR UPDATE`, re-checks live `consent.audio == true` a second time (if revoked mid-upload, purges all staging/final blobs, marks the row `abandoned`, and returns `403`), rejects expired/abandoned uploads (`409`), verifies the temporary `pending/` object exists (`409` if missing) and is within the exact 10 MB byte limit (`413` if oversized, abandoning and purging), validates `speak_this_line` v2.0.0 WAV duration, and then promotes verified bytes to an immutable private final key `final/{kind}/{media_id}` while deleting temporary `pending/` copies. Retrying `/attach` is idempotent. Any late write to an older temporary `pending/` key can never alter `final/` or restore a removed recording.
+- `POST /admin/media/cleanup-unlinked` (admin-only) runs the same maintenance as the daily job. It abandons expired uploads, retries failed purges and sweeps late or orphaned temporary objects. Incomplete purges or sweeps return HTTP 503 after saving retry markers. Retry once storage recovers.
+- **Consent withdrawal (`POST /children/{child_id}/consent`)** acquires `lock_child` + `lock_child_media`, deletes that child's recordings of the withdrawn kind (both `pending/` and `final/`/legacy keys) from MinIO/S3, and marks their `media_objects` rows as `removed` with a removal timestamp. Withdrawing audio consent also cancels speech attempts and clears each transcript, therapist rating, reviewer ID and review timestamp in the same transaction. Video-only withdrawal leaves audio reviews intact. Restoring consent does not restore removed recordings or reviews. If object storage is temporarily unavailable during withdrawal, access is still blocked immediately and failed purges retain a retry marker (`byte_size IS NOT NULL`) until `retry_media_cleanup` or `POST /admin/media/cleanup-unlinked` confirms deletion.
+- **Child deletion handoff (S09 → S17):** `app.media.purge_child_all_media(db, child_id)` and `app.media.retry_media_cleanup(db, child_id=...)` return a structured `MediaCleanupReport` (`processed_media_ids`, `deleted_keys`, `failed_media_ids`, `orphaned_pending_deleted`, `.completed`, `.pending_retry_count`) so the child deletion worker only marks deletion completed once storage cleanup is confirmed.
+
+## Production API Controls (S13–S16, S20)
+
+- **Startup validation (`S13`):** Outside `ENV=development`, startup fails fast (`RuntimeError`) if `DATABASE_URL`, `MINIO_ENDPOINT`, `MINIO_USE_HTTPS`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `JWT_SECRET`, `CORS_ORIGINS`, or `TRUSTED_PROXIES` are missing, weak, or using local sample defaults (`learning:learning`, `minioadmin`, dev JWT secret, wildcard `*`, or non-HTTPS origins). Errors report environment variable names only — never secret values. Explicit `ENV=development` preserves local defaults.
+- **Shared cross-worker rate limiting (`S14`):** Backed by PostgreSQL (`rate_limit_buckets`, Alembic revision `9b3f2e7a4c11`) so multiple Uvicorn/Gunicorn workers share exact counters with no extra broker dependency.
+  - **Proxy headers:** `X-Forwarded-For` and `X-Real-IP` are trusted **only** when the direct peer IP matches a configured CIDR/IP in `TRUSTED_PROXIES` (empty by default); untrusted spoofed headers are ignored.
+  - **Default route budgets (60 s fixed window, configurable via env and tunable after staging load tests):**
+    - OTP routes (`POST /auth/otp/request`, `POST /auth/otp/verify`): `20 req / 60s` per client IP (`RATE_LIMIT_OTP_PER_WINDOW`), layered on top of existing per-phone OTP request/failure limits.
+    - Batch events (`POST /events/batch`): `60 req / 60s` per authenticated user or per IP (`RATE_LIMIT_EVENTS_PER_WINDOW`). Offline retries after `429` stay duplicate-safe via `event_id` deduplication.
+    - General API traffic: `120 req / 60s` per authenticated user (`RATE_LIMIT_GENERAL_PER_WINDOW`, isolating families behind shared NAT IPs) or `60 req / 60s` per unauthenticated IP (`RATE_LIMIT_GENERAL_ANON_PER_WINDOW`). `GET /health` and `OPTIONS` preflight requests are exempt.
+  - Exceeding a budget returns HTTP `429 Too Many Requests` with `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining: 0`, and `X-Request-ID` (exposed in CORS `Access-Control-Expose-Headers`).
+- **Access token lifetime (`S15`):** Default access token TTL is **1 hour** (`TOKEN_TTL_HOURS=1`, `expires_in=3600`), renewed transparently via rotating refresh tokens (`POST /auth/refresh`, 90 days).
+- **Public documentation gating (`S16`):** `/docs`, `/redoc`, and `/openapi.json` return `404` outside `ENV=development` and remain enabled in `ENV=development`.

@@ -6,15 +6,26 @@ import uuid
 from collections.abc import Iterator
 
 import pytest
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.access import SYSTEM
 from app.auth.deps import current_principal
 from app.main import app
+from app.security.rate_limit import clear_rate_limit_buckets
 from tests.fixtures.children import real_child
 
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "auth: run with real authentication and access rules")
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limit_buckets() -> Iterator[None]:
+    try:
+        clear_rate_limit_buckets()
+    except SQLAlchemyError:
+        pass
+    yield
 
 
 @pytest.fixture(autouse=True)

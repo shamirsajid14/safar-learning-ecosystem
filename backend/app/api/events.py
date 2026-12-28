@@ -6,10 +6,17 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.auth.access import Access, Principal, check_child_access, lock_child, log_access
+from app.auth.access import (
+    Access,
+    Principal,
+    check_child_access,
+    deletion_pending,
+    lock_child,
+    log_access,
+)
 from app.auth.deps import current_principal
 from app.db import get_db
-from app.models import ActivityRun, ChildSession, SignalEvent
+from app.models import ActivityRun, Child, ChildSession, SignalEvent
 from app.practice_assignments import live_assignment
 from app.request_id import get_request_id
 from app.schemas.events import (
@@ -104,8 +111,14 @@ def ingest_events(
             for run_id, _, child_id, _, assignment_id, version, _ in run_rows
             if assignment_id is not None
         }
-    for child_id in sorted({item[0] for item in assigned_runs.values()}):
-        lock_child(db, child_id)
+    # Recheck after access logging commits. Serialize ingestion with deletion.
+    for child_id in sorted(allowed):
+        if allowed[child_id]:
+            lock_child(db, child_id)
+            if deletion_pending(db, child_id) or (
+                not principal.is_system and db.get(Child, child_id) is None
+            ):
+                allowed[child_id] = False
     denied_assignments = {
         run_id
         for run_id, (child_id, assignment_id, _) in assigned_runs.items()

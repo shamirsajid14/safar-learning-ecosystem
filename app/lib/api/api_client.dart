@@ -312,6 +312,32 @@ class ApiClient {
     ];
   }
 
+  static const _privacy = '/privacy/deletion-requests';
+
+  Future<List<DeletionStatus>> deletionHistory() async {
+    final rows = await _authedList((o) => _dio.get(_privacy, options: o));
+    return [
+      for (final row in rows)
+        DeletionStatus.fromJson(row as Map<String, dynamic>),
+    ];
+  }
+
+  Future<DeletionStatus> requestDeletion({
+    required String key,
+    required String code,
+    required bool account,
+    required List<String> childIds,
+  }) async => DeletionStatus.fromJson(
+    await postJson(_privacy, {
+      'scope': account ? 'account' : 'child',
+      'child_ids': childIds,
+      'code': code,
+    }, idempotencyKey: key),
+  );
+
+  Future<bool> accountDeleted(String key) async =>
+      (await _public('$_privacy/receipt', {'key': key}))['completed'] == true;
+
   Future<GuardianProfile?> guardianProfile() async {
     try {
       final data = await _authed(

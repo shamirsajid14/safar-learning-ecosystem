@@ -61,6 +61,23 @@ Future<Services> createServices(
           queueDbPath ?? p.join(await getDatabasesPath(), 'event_queue.db'),
         );
   final queue = EventQueue(store: store, send: api.postEventBatch);
+  if (AppConfig.privacyDeletion) {
+    queue.beforeSync = () async {
+      final user = auth.user;
+      if (user?.role != 'guardian') return;
+      final history = await api.deletionHistory();
+      if (user != auth.user) {
+        throw const ApiException(ApiErrorKind.unauthorized);
+      }
+      final ids = history.expand((r) => r.childIds).toSet();
+      await queue.forgetChildren(ids);
+      await onboarding.clearPlay(ids);
+      if (history.any((r) => r.account)) await onboarding.clearAll();
+      if (children.children.any((c) => ids.contains(c.id))) {
+        await children.refresh();
+      }
+    };
+  }
   auth.addListener(() {
     if (auth.status == AuthStatus.signedIn && auth.user?.role == 'guardian') {
       queue.start();

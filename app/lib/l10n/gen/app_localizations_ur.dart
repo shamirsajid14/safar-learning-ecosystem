@@ -10,6 +10,66 @@ class AppLocalizationsUr extends AppLocalizations {
   AppLocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get privacyTitle => 'رازداری اور ڈیٹا حذف کرنا';
+
+  @override
+  String get privacyChild => 'ایک بچے کا ڈیٹا حذف کریں';
+
+  @override
+  String get privacyAccount => 'میرا اکاؤنٹ اور تمام بچوں کا ڈیٹا حذف کریں';
+
+  @override
+  String get privacyHelp =>
+      'نیچے دیے گئے بچوں کے پروفائل، سرگرمیاں، اسکور، منصوبے، ریکارڈنگ، تحریری نقل اور مشترکہ رسائی ختم ہو جائیں گے۔ درخواست دیتے ہی رسائی بند ہو جائے گی۔ یہ عمل واپس نہیں ہو سکتا۔';
+
+  @override
+  String get privacyAccountHelp =>
+      'آپ کا سرپرست پروفائل، لاگ ان اور تمام آلات پر سیشن بھی ختم ہو جائیں گے۔';
+
+  @override
+  String get privacyConfirm =>
+      'میں سمجھتا ہوں اور یہ ڈیٹا مستقل حذف کرنا چاہتا ہوں۔';
+
+  @override
+  String get privacySubmit => 'حذف کرنے کی درخواست دیں';
+
+  @override
+  String get privacyCode => 'چھ ہندسوں کا تصدیقی کوڈ';
+
+  @override
+  String get privacyPending => 'درخواست موصول ہوگئی۔ ڈیٹا حذف ہونا باقی ہے۔';
+
+  @override
+  String get privacyProcessing => 'صفائی جاری ہے۔ دوبارہ کوشش خود ہو گی۔';
+
+  @override
+  String get privacyFailed =>
+      'ڈیٹا مکمل حذف نہیں ہوا۔ مسئلہ برقرار رہے تو مدد لیں۔';
+
+  @override
+  String get privacyDone => 'ڈیٹا حذف ہو گیا۔';
+
+  @override
+  String get privacyRefresh => 'درخواست کی صورت حال دیکھیں';
+
+  @override
+  String get privacyError =>
+      'درخواست کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش سے پہلے صورت حال دیکھیں۔';
+
+  @override
+  String get privacyNotConfirmed =>
+      'اس آلے پر اکاؤنٹ حذف ہونے کی تصدیق نہیں ہوئی۔';
+
+  @override
+  String get privacyCodeError => 'کوڈ چیک کریں یا نیا کوڈ منگوائیں۔';
+
+  @override
+  String get privacyBack => 'واپس جائیں';
+
+  @override
+  String get privacyHistory => 'آپ کی درخواستیں';
+
+  @override
   String get adminUnlock => 'سرپرست کا سائن اِن بحال کریں';
 
   @override
@@ -2452,6 +2512,66 @@ class AppLocalizationsUr extends AppLocalizations {
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
 class AppLocalizationsUrLatn extends AppLocalizationsUr {
   AppLocalizationsUrLatn() : super('ur_Latn');
+
+  @override
+  String get privacyTitle => 'Raazdaari aur data mitana';
+
+  @override
+  String get privacyChild => 'Aik bachay ka data mitayen';
+
+  @override
+  String get privacyAccount => 'Mera account aur sab bachon ka data mitayen';
+
+  @override
+  String get privacyHelp =>
+      'Neeche diye gaye bachon ki profiles, sargarmiyan, scores, plans, recordings, tehreeri naqal aur mushtarka rasai mit jayegi. Darkhwast dete hi rasai band ho jayegi. Yeh wapas nahi ho sakta.';
+
+  @override
+  String get privacyAccountHelp =>
+      'Aap ka guardian profile, sign-in aur sab devices ke sessions bhi mit jayenge.';
+
+  @override
+  String get privacyConfirm =>
+      'Main samajhta hoon aur yeh data hamesha ke liye mitana chahta hoon.';
+
+  @override
+  String get privacySubmit => 'Mitanay ki darkhwast bhejen';
+
+  @override
+  String get privacyCode => 'Chhay hindson ka tasdeeqi code';
+
+  @override
+  String get privacyPending => 'Darkhwast mil gayi. Data mitana baqi hai.';
+
+  @override
+  String get privacyProcessing => 'Safai jari hai. Dobara koshish khud hogi.';
+
+  @override
+  String get privacyFailed =>
+      'Data mukammal nahi mita. Masla barqarar rahay to madad lein.';
+
+  @override
+  String get privacyDone => 'Data mit gaya.';
+
+  @override
+  String get privacyRefresh => 'Darkhwast ki haalat dekhein';
+
+  @override
+  String get privacyError =>
+      'Tasdeeq nahi ho saki. Dobara koshish se pehle haalat dekhein.';
+
+  @override
+  String get privacyNotConfirmed =>
+      'Is device par account mitne ki tasdeeq nahi hui.';
+
+  @override
+  String get privacyCodeError => 'Code check karein ya naya code mangwayen.';
+
+  @override
+  String get privacyBack => 'Wapas jayen';
+
+  @override
+  String get privacyHistory => 'Aap ki darkhwastein';
 
   @override
   String get adminUnlock => 'Sarparast ka sign-in bahaal karein';

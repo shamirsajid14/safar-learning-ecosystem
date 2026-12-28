@@ -38,6 +38,22 @@ class KnownGuardian {
 /// so the real one is the platform's encrypted secure storage, and everything is
 /// cleared on sign-out. Tests use [MemoryOnboardingStore].
 abstract class OnboardingStore {
+  static const receiptKey = 'safar.deletion.receipt';
+  Future<Iterable<String>> keys();
+
+  Future<void> clearPlay(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    for (final key in (await keys()).toList()) {
+      if (ids.any(
+        (id) =>
+            key.startsWith('safar.play.$id.') ||
+            key.startsWith('safar.play.debug.$id.'),
+      )) {
+        await delete(key);
+      }
+    }
+  }
+
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
@@ -109,6 +125,8 @@ abstract class OnboardingStore {
 }
 
 class SecureOnboardingStore extends OnboardingStore {
+  @override
+  Future<Iterable<String>> keys() async => (await _storage.readAll()).keys;
   SecureOnboardingStore([FlutterSecureStorage? storage])
     : _storage = storage ?? const FlutterSecureStorage();
 
@@ -126,6 +144,8 @@ class SecureOnboardingStore extends OnboardingStore {
 }
 
 class MemoryOnboardingStore extends OnboardingStore {
+  @override
+  Future<Iterable<String>> keys() async => values.keys;
   final values = <String, String>{};
 
   @override

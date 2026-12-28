@@ -6,6 +6,8 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../auth/auth_controller.dart';
 import '../children_controller.dart';
+import '../config.dart';
+import 'privacy_screen.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../onboarding/onboarding_controller.dart';
 import '../services.dart';
@@ -57,6 +59,15 @@ class ChildrenGate extends StatelessWidget {
             break;
         }
         if (children.children.isEmpty) {
+          if (AppConfig.privacyDeletion &&
+              services.auth.user?.role == 'guardian') {
+            return const Column(
+              children: [
+                Expanded(child: _FirstChildOnboarding()),
+                Material(child: SafeArea(top: false, child: PrivacyLink())),
+              ],
+            );
+          }
           return const _FirstChildOnboarding();
         }
         final playing = children.playing;
