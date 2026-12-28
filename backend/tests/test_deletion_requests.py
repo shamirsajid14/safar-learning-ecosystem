@@ -194,7 +194,8 @@ def test_account_waits_for_every_child(family, monkeypatch):
 
 def test_s09_combined_storage_outage(family, monkeypatch):
     """Runs automatically on the combined S09/S17 checkout."""
-    integrity = pytest.importorskip("app.media.integrity", reason="S09 integration pending")
+    from app.media import integrity
+
     w, key = family
     target, sibling = w.children["child_a"], w.children["sibling"]
     keys = {}
@@ -231,6 +232,21 @@ def test_s09_combined_storage_outage(family, monkeypatch):
             assert marker.status == "removed" and marker.byte_size is not None
             assert db.get(Child, target)
         assert head_object_size(keys[target]) == 9
+        # The per-object purge succeeds, but the final inventory fails.
+        real_list = integrity.list_object_keys
+
+        def fail_sweep(prefix):
+            if prefix == "pending/":
+                outage()
+            return real_list(prefix)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(integrity, "list_object_keys", fail_sweep)
+            assert process_one(rid) == "processing"
+        with SessionLocal() as db:
+            assert db.get(Child, target) is not None
+            assert db.get(DeletionRequest, rid).completed_at is None
+        assert head_object_size(keys[target]) is None
         assert process_one(rid) == "completed"
         assert head_object_size(keys[target]) is None
         assert head_object_size(keys[sibling]) == 9

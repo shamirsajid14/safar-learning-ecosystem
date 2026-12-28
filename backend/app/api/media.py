@@ -20,9 +20,9 @@ from app.media.integrity import (
     pending_storage_key,
     promote_verified_bytes,
     purge_media_storage,
-    retry_failed_cleanups,
     verify_pending_object,
 )
+from app.media.service import maintain_media
 from app.models import ActivityRun, Child, ChildSession, Consent, MediaObject
 from app.schemas.media import (
     AudioConsentStatusOut,
@@ -489,25 +489,11 @@ def attach_media_object(
 
 
 def cleanup_unlinked_media(db: Session, *, now: datetime | None = None) -> int:
-    """Abandon expired unlinked uploads, retry failed purges, and sweep late pending objects."""
-    cutoff = now or datetime.now(UTC)
-    stale = list(
-        db.scalars(
-            select(MediaObject)
-            .where(
-                MediaObject.status == "pending",
-                MediaObject.expires_at.is_not(None),
-                MediaObject.expires_at < cutoff,
-            )
-            .with_for_update()
-        ).all()
-    )
-    for media in stale:
-        _abandon_and_purge(media)
-    retry_report = retry_failed_cleanups(db, now=cutoff)
-    if stale or retry_report.processed_media_ids:
-        db.commit()
-    return len(stale) + len(retry_report.deleted_keys) + len(retry_report.orphaned_pending_deleted)
+    _, report = maintain_media(db, now=now)
+    if not report.completed:
+        raise HTTPException(503, "Media cleanup incomplete. Retry later.")
+    # Newly expired rows are already included among the processed media IDs.
+    return len(report.processed_media_ids) + len(report.orphaned_pending_deleted)
 
 
 @router.post(

@@ -91,7 +91,7 @@ def read_object_bytes(storage_key: str, *, max_bytes: int = 10 * 1024 * 1024) ->
 
 
 def list_object_keys(prefix: str) -> list[str]:
-    """List all object keys in the media bucket under ``prefix`` (empty if bucket missing)."""
+    """Require a complete inventory before confirming cleanup."""
     client = _client()
     keys: list[str] = []
     continuation: str | None = None
@@ -99,12 +99,7 @@ def list_object_keys(prefix: str) -> list[str]:
         params: dict[str, object] = {"Bucket": settings.minio_bucket, "Prefix": prefix}
         if continuation is not None:
             params["ContinuationToken"] = continuation
-        try:
-            page = client.list_objects_v2(**params)
-        except ClientError as exc:
-            if exc.response.get("Error", {}).get("Code") in _NOT_FOUND_CODES:
-                return []
-            raise
+        page = client.list_objects_v2(**params)
         for entry in page.get("Contents", []):
             key = entry.get("Key")
             if isinstance(key, str):
@@ -112,8 +107,8 @@ def list_object_keys(prefix: str) -> list[str]:
         if not page.get("IsTruncated"):
             break
         token = page.get("NextContinuationToken")
-        if not isinstance(token, str):
-            break
+        if not isinstance(token, str) or not token or token == continuation:
+            raise OSError("Incomplete storage listing")
         continuation = token
     return keys
 
